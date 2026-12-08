@@ -1,7 +1,7 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
-import {viewIndex} from '~/content/views';
+import {DesertBackdropPreload, hasDesertBackdrop} from '~/components/DesertBackdrop';
 import skeletonStyles from '~/styles/skeleton.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 import {siteForAccess} from '~/lib/regional-site';
@@ -18,13 +18,14 @@ export function links() {return [{rel: 'stylesheet', href: 'https://use.typekit.
 
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
-  const {pathname, search} = useLocation();
-  const desert = pathname === '/network' && viewIndex('network', new URLSearchParams(search).get('view')) === 0;
+  const {pathname} = useLocation();
+  const desert = hasDesertBackdrop(pathname);
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
+        {desert && <DesertBackdropPreload/>}
         <Meta />
         <Links />
       </head>

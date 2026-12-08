@@ -6,7 +6,7 @@ import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
 import {ViewToggle} from './ViewToggle';
-import {DesertBackdrop} from './DesertBackdrop';
+import {DesertBackdrop, hasDesertBackdrop} from './DesertBackdrop';
 import {RegionalSites} from './RegionalSites';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
@@ -68,7 +68,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const productData = useRouteLoaderData<typeof productLoader>('routes/products.$slug');
   const [params] = useSearchParams();
   const galleryPage = /^\/gallery\/?$/.test(pathname);
-  const networkEntrance = /^\/network\/?$/.test(pathname);
+  const desert = hasDesertBackdrop(pathname);
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
   const home = pathname === '/';
   const productPage = pathname.startsWith('/products/');
@@ -76,10 +76,10 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
   const flower = <>
-    <img src={networkEntrance || networkArchive ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
+    <img src={desert ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
   </>;
-  return <div className={`site-shell${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
-    {networkEntrance && <DesertBackdrop />}
+  return <div className={`site-shell${desert ? ' has-desert-backdrop' : ''}${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
+    {desert && <DesertBackdrop />}
     <a href="#main" className="skip-link">Skip to content</a>
     <WorldClocks activeId={activeId}/>
     <header className="site-header compact-header">

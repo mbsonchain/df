@@ -4,11 +4,22 @@
   position: absolute;
   inset: auto 4% 5%;
   color: var(--pink);
+  background: transparent;
   text-align: center;
-  font: 400 min(4.1cqi, 19px)/1.25 var(--mono);
+  font: normal 400 min(3.55cqi, 14px)/1.25 var(--mono);
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 85%);
+  text-shadow: none;
   pointer-events: none;
+}
+
+.network-intro-stage video::cue {
+  color: var(--pink);
+  background-color: transparent;
+  font-family: var(--mono);
+  font-style: normal;
+  font-weight: 400;
+  font-size: min(3.55cqi, 14px);
+  text-shadow: none;
 }
 .network-intro-stage > * { grid-area: 1 / 1; }
 
@@ -64,21 +75,6 @@
 
 .site-shell.is-desert-archive {
   --quiet: var(--ink);
-  isolation: isolate;
-}
-
-/* Share the landscape or portrait camo across the archive. */
-.is-desert-archive::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: #cbb98f var(--desert-camo-image) center / cover no-repeat;
-}
-
-.is-desert-archive > :is(.world-clock, .site-header, .site-footer) {
-  background: transparent;
 }
 
 html:has(.is-desert-archive),

@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {Link} from 'react-router';
 import {identity} from '~/content/site';
 import {mediaLibrary} from '~/content/media';
 import {FormalVideo} from './FormalVideo';
@@ -57,8 +58,8 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
         </div> : <p role="status">the film is temporarily unavailable.</p>}
         <div className="network-entrance-actions">
           <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
-          <a className="desert-join-link" href="/network/archive" target={embedded ? '_blank' : undefined}
-            rel={embedded ? 'noopener noreferrer' : undefined} aria-label={embedded ? 'Enter the network in a new tab' : undefined}>enter</a>
+          <Link className="desert-join-link" to="/network/archive" target={embedded ? '_blank' : undefined}
+            rel={embedded ? 'noopener noreferrer' : undefined} aria-label={embedded ? 'Enter the network in a new tab' : undefined}>enter</Link>
         </div>
       </div>
       <img className="desert-bloom bloom-three" src={identity.flowerTransparent} alt="" width="110" height="118"/>

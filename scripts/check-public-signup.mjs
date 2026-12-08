@@ -15,10 +15,25 @@ const env = {
 globalThis.caches = {open: async () => new InMemoryCache()};
 globalThis.fetch = () => {throw new Error('Public pages must render without a provider request.');};
 
-const captionPath = '/captions/carlos-en.vtt?v=2';
+const captionPath = '/captions/carlos-en.vtt?v=3';
 
 function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
+}
+
+function checkNetworkBackdrop(html, path) {
+  const hints = Array.from(html.matchAll(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/gi), match => match[0]);
+  const picture = html.match(/<picture\b[^>]*class="desert-backdrop"[^>]*>(.*?)<\/picture>/s)?.[1];
+  assert.ok(picture, path + ' serves the background before hydration');
+  for (const orientation of ['portrait', 'landscape']) {
+    const hint = hints.find(tag => tag.includes('media="(orientation: ' + orientation + ')"'));
+    assert.ok(hint, path + ' preloads the ' + orientation + ' artwork');
+    const srcSet = hint.match(/imagesrcset="([^"]+)"/i)?.[1];
+    const sizes = hint.match(/imagesizes="([^"]+)"/i)?.[1];
+    assert.ok(srcSet && sizes && srcSet.includes('desert-camo-' + orientation), path);
+    assert.ok(picture.includes('srcSet="' + srcSet + '"') || picture.includes('srcset="' + srcSet + '"'), path);
+    assert.ok(picture.includes('sizes="' + sizes + '"'), path);
+  }
 }
 
 for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
@@ -43,6 +58,7 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(html, /require a separate opt-in/);
     assert.match(html, /href="\/join"/);
   } else if (path.includes('network')) {
+    checkNetworkBackdrop(html, path);
     assert.match(html, /carlosattempt2\.mp4/, path);
     assert.ok(html.includes(`src="${captionPath}"`), path);
     assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
@@ -61,12 +77,15 @@ for (const cue of captionText.trim().split(/\r?\n\r?\n/).slice(1)) {
   const lines = cue.split(/\r?\n/);
   assert.equal(lines.length, 2, 'Each timed cue displays one line');
   assert.match(lines[1], /^(?:carlos|FORMAL): \S/);
+  assert.equal(lines[1], lines[1].toLowerCase().replace(/\bformal\b/g, 'FORMAL'), 'Only FORMAL is capitalized');
+  assert.ok(lines[1].length <= 37, 'Caption fits the inline player on a phone');
 }
 
 const workIds = ['conamore', 'ghost-town'];
 const archive = await get('/network/archive');
 assert.equal(archive.status, 200);
 const feed = await archive.text();
+checkNetworkBackdrop(feed, '/network/archive');
 const cards = Array.from(feed.matchAll(/<article\b[^>]*\bid="offering-([^"]+)"/g), match => match[1]);
 assert.deepEqual(cards.sort(), workIds);
 for (const id of workIds) {
@@ -75,6 +94,7 @@ for (const id of workIds) {
   const detail = await get(path);
   assert.equal(detail.status, 200, path);
   const html = await detail.text();
+  checkNetworkBackdrop(html, path);
   assert.ok(html.includes(`href="/network/archive#offering-${id}"`), path);
   if (id === 'ghost-town') {
     assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
