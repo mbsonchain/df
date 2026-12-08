@@ -216,6 +216,38 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .site-shell:has(.desert-camo) .site-header nav a.active{color:var(--pink)}
 .network-page.desert-camo{height:100%;min-height:0;padding:0}
 
+/* Safari can show scrolling document pixels beneath its translucent controls.
+   Keep the one-screen panel at a snap point inside a taller photograph. */
+@media (pointer: coarse) {
+  html.network-canvas[data-network-panel] {
+    overflow-x: clip;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+  html.network-canvas[data-network-panel]::-webkit-scrollbar { display: none; }
+  html.network-canvas[data-network-panel] > body {
+    --photo-reserve: max(128px, 16vh);
+    --photo-reserve: max(128px, 16lvh, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    position: relative;
+    height: auto;
+    padding-block: var(--photo-reserve);
+    overflow: visible;
+  }
+  html.network-canvas[data-network-panel] .desert-backdrop {
+    position: absolute;
+    /* This box belongs to the scrollable document, including the reserved space. */
+    inset: 0;
+    height: auto;
+  }
+  html.network-canvas[data-network-panel] .site-shell {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    touch-action: pinch-zoom;
+  }
+  html.network-canvas[data-network-panel] .desert-feed { touch-action: pan-y pinch-zoom; }
+}
+
 /* On phones, view all is a fixed four-by-five collection within the screen. */
 @media(max-width:760px){
   html:has(.gallery-view-1),body:has(.gallery-view-1){overflow:hidden;overscroll-behavior:none}

@@ -20,8 +20,9 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const {pathname} = useLocation();
   const desert = hasDesertBackdrop(pathname);
+  const networkPanel = /^\/network(?:\/archive(?:\/[^/]+)?)?\/?$/.test(pathname);
   return (
-    <html lang="en" className={desert ? 'network-canvas' : undefined}>
+    <html lang="en" className={desert ? 'network-canvas' : undefined} data-network-panel={networkPanel ? '' : undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
@@ -30,7 +31,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <Links />
       </head>
       <body>
-        {desert && <DesertBackdrop/>}
+        {desert && <DesertBackdrop networkPanel={networkPanel}/>}
         {children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
