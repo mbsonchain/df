@@ -1,122 +1,74 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {useNonce} from '@shopify/hydrogen';
-import {isProductionSmsOrigin, requestCollectiveSms} from '~/lib/collective-sms';
+import {collectiveSmsConsentVersion, normalizeCollectivePhone, supportsCollectiveSms} from '~/lib/collective-phone';
+import {requestCollectiveSms} from '~/lib/collective-sms';
 
-const scriptId = 'formal-klaviyo';
+type SignupConfig = {applicationReady: boolean; smsListId: string | null; smsCountries: string[]};
+type SavedApplication = {phone: string; promotional: boolean; eligible: boolean};
 
-function LegacySmsForm() {
-  const nonce = useNonce();
-  const container = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-
-  useEffect(() => {
-    const host = container.current;
-    if (!host) return;
-    const detectForm = () => {
-      if (host.querySelector('form')) setStatus('ready');
-    };
-    const observer = new MutationObserver(detectForm);
-    observer.observe(host, {childList: true, subtree: true});
-    detectForm();
-    const timeout = window.setTimeout(() => {
-      if (!host.querySelector('form')) setStatus('unavailable');
-    }, 15000);
-
-    let script = document.getElementById(scriptId) as HTMLScriptElement | null;
-    const onError = () => setStatus('unavailable');
-    if (!script) {
-      script = document.createElement('script');
-      script.id = scriptId;
-      script.async = true;
-      script.src = 'https://static.klaviyo.com/onsite/js/R97gaz/klaviyo.js';
-      if (nonce) script.nonce = nonce;
-      script.addEventListener('error', onError);
-      document.head.appendChild(script);
-    } else {
-      script.addEventListener('error', onError);
-    }
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timeout);
-      script?.removeEventListener('error', onError);
-    };
-  }, [nonce]);
-
-  return <div>
-    <div ref={container} className="klaviyo-form-T9ERha"/>
-    {status === 'loading' && <p role="status">opening text signup…</p>}
-    {status === 'unavailable' && <p role="status">text signup is temporarily unavailable. please try again, or contact <a href="mailto:mb@strikeout.us">mb@strikeout.us</a>.</p>}
-    <noscript><p>Please enable JavaScript to open text signup.</p></noscript>
-  </div>;
-}
-
-type SignupConfig = {applicationReady: boolean; smsListId: string | null; allowLegacySms: boolean};
-type SavedApplication = {email: string; smsPhone?: string};
-
-function SmsPolicyLinks() {
-  return <nav className="network-signup-policies" aria-label="SMS policies">
-    <a href="/sms-privacy" target="_blank" rel="noopener noreferrer">privacy</a>
-    <a href="/sms-terms" target="_blank" rel="noopener noreferrer">SMS terms</a>
-  </nav>;
-}
-
-export function NetworkSignup() {
-  const [config, setConfig] = useState<SignupConfig | null>(null);
+export function NetworkSignup({initialConfig}: {initialConfig?: SignupConfig}) {
+  const [config, setConfig] = useState<SignupConfig | null>(initialConfig ?? null);
+  const [hydrated, setHydrated] = useState(false);
+  const [rawPhone, setRawPhone] = useState('');
   const [saved, setSaved] = useState<SavedApplication | null>(null);
-  const [withSms, setWithSms] = useState(false);
-  const [legacySms, setLegacySms] = useState(false);
   const [sending, setSending] = useState(false);
   const [smsResult, setSmsResult] = useState<'pending' | 'requested' | 'failed'>('pending');
   const [error, setError] = useState('');
   const submitting = useRef(false);
+  const requestingSms = useRef(false);
+  const normalized = normalizeCollectivePhone(rawPhone);
+  const eligible = Boolean(normalized && config?.smsListId && supportsCollectiveSms(normalized, config.smsCountries));
 
   useEffect(() => {
+    setHydrated(true);
+    if (initialConfig) return;
     const controller = new AbortController();
     void fetch('/api/collective/apply', {signal: controller.signal, credentials: 'same-origin'})
       .then(async response => {
         if (!response.ok) throw new Error('Unavailable');
         const settings = await response.json() as SignupConfig;
-        if (!controller.signal.aborted) setConfig({
-          ...settings, allowLegacySms: settings.allowLegacySms && isProductionSmsOrigin(window.location.href),
-        });
+        if (!controller.signal.aborted) setConfig(settings);
       }).catch(() => {
-        if (!controller.signal.aborted) setConfig({applicationReady: false, smsListId: null, allowLegacySms: false});
+        if (!controller.signal.aborted) setConfig({applicationReady: false, smsListId: null, smsCountries: []});
       });
     return () => controller.abort();
-  }, []);
+  }, [initialConfig]);
 
   async function sendSms(applicant: SavedApplication) {
-    if (!applicant.smsPhone || !config?.smsListId) return;
+    if (!applicant.eligible || !config?.smsListId || requestingSms.current) return;
+    requestingSms.current = true;
     setSmsResult('pending');
     try {
-      await requestCollectiveSms(applicant.email, applicant.smsPhone, config.smsListId);
+      await requestCollectiveSms(applicant.phone, applicant.promotional, config.smsListId);
       setSmsResult('requested');
     } catch { setSmsResult('failed'); }
+    finally { requestingSms.current = false; }
   }
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || !config?.applicationReady) return;
     const fields = new FormData(event.currentTarget);
-    const email = String(fields.get('email') || '').trim().toLowerCase();
-    const smsPhone = withSms ? String(fields.get('phone') || '').replace(/[\s()-]/g, '') : undefined;
-    if (withSms && !/^\+[1-9]\d{6,14}$/.test(smsPhone ?? '')) {
-      setError('include your country code, for example +1 or +39.');
+    const phone = normalizeCollectivePhone(fields.get('phone'));
+    if (!phone) {
+      setError('enter a valid mobile number with its country code, for example +1 or +39.');
       return;
     }
+    const applicationSmsConsent = fields.get('applicationSmsConsent') === 'on';
+    if (!applicationSmsConsent) { setError('confirm permission for application texts to apply.'); return; }
+    const applicant = {phone, eligible: Boolean(config.smsListId && supportsCollectiveSms(phone, config.smsCountries)),
+      promotional: fields.get('promotional') === 'on'};
     submitting.current = true;
     setSending(true);
     setError('');
     try {
       const response = await fetch('/api/collective/apply', {
         method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({email}),
+        body: JSON.stringify({phone, applicationSmsConsent, consentVersion: collectiveSmsConsentVersion}),
       });
       if (response.status !== 204) {
         setError(response.status === 429 ? 'too many requests. please try again later.' : 'your application could not be confirmed. please try again.');
         return;
       }
-      const applicant = {email, smsPhone};
       setSaved(applicant);
       await sendSms(applicant);
     } catch { setError('your application could not be confirmed. please try again.'); }
@@ -125,31 +77,32 @@ export function NetworkSignup() {
 
   return <div className="network-signup">
     {!config && <p role="status">opening the application…</p>}
-    {config && !config.applicationReady && <p>online applications are temporarily unavailable. <a href="mailto:mb@strikeout.us?subject=FORMAL%20collective%20application">apply by email</a>.</p>}
-    {config?.applicationReady && !saved && <form className="collective-application-form" onSubmit={apply}>
-      <label>application email<input type="email" name="email" required autoComplete="email" maxLength={254}/></label>
-      <p>if approved, you’ll receive an invitation at this address.</p>
-      {config.smsListId && <>
-        <label className="collective-sms-check"><input type="checkbox" checked={withSms} onChange={event => setWithSms(event.currentTarget.checked)}/>send me FORMAL texts (optional)</label>
-        {withSms && <>
-          <label>phone with country code<input type="tel" name="phone" required autoComplete="tel" maxLength={32} placeholder="+1 …"/></label>
-          <p>by applying with this option selected, you agree to recurring automated promotional texts from FORMAL. consent is optional. message frequency varies. message and data rates may apply. reply STOP to cancel and HELP for help.</p>
-          <SmsPolicyLinks/>
-        </>}
-      </>}
-      <button type="submit" disabled={sending}>{sending ? 'submitting…' : 'apply'}</button>
+    {config && !config.applicationReady && <p>applications are temporarily unavailable. please check back.</p>}
+    {config?.applicationReady && !saved && <form method="post" action="/api/collective/apply" className="collective-application-form" onSubmit={apply}>
+      <label>mobile number with country code<input type="tel" name="phone" required autoComplete="tel"
+        maxLength={48} placeholder="+1 …" value={rawPhone} onChange={event => setRawPhone(event.currentTarget.value)}/></label>
+      <label className="collective-sms-check"><input type="checkbox" name="applicationSmsConsent" required/>
+        send me automated texts from FORMAL about my collective application, including my decision and an account setup link if approved.</label>
+      {config.smsListId && (!normalized || eligible) && <label className="collective-sms-check"><input type="checkbox" name="promotional"/>
+        also send me recurring promotional texts from FORMAL about art, releases and events (optional).</label>}
+      {normalized && !eligible && <p role="status">we can save your application. text delivery to this number is currently unavailable.</p>}
+      <p>message frequency varies. message and data rates may apply. consent is optional for purchases.
+        use the unsubscribe link to stop texts, or reply STOP or HELP where replies are supported.</p>
+      <button type="submit" disabled={sending || !hydrated}>{sending ? 'submitting…' : 'apply'}</button>
       {error && <p role="alert">{error}</p>}
     </form>}
     {saved && <div className="collective-application-result" role="status">
-      <p>application received. if approved, your invitation will arrive by email.</p>
-      {saved.smsPhone && smsResult === 'pending' && <p>requesting text signup…</p>}
-      {saved.smsPhone && smsResult === 'requested' && <p>text signup requested. follow any confirmation message from FORMAL.</p>}
-      {saved.smsPhone && smsResult === 'failed' && <p>text signup could not be confirmed. <button type="button" onClick={() => void sendSms(saved)}>retry text signup</button></p>}
+      <p>application received for review.</p>
+      {!saved.eligible && <p>text delivery to this number is currently unavailable. you can return here with the same number to request texts when service opens.</p>}
+      {saved.eligible && smsResult === 'pending' && <p>requesting text signup…</p>}
+      {saved.eligible && smsResult === 'requested' && <p>text signup requested. follow any confirmation message from FORMAL.
+        if approved, your account setup link will be sent by text when delivery is available.</p>}
+      {saved.eligible && smsResult === 'failed' && <p>your text signup could not be confirmed. <button type="button" onClick={() => void sendSms(saved)}>retry text signup</button></p>}
     </div>}
-    {config?.allowLegacySms && (!config.applicationReady || !config.smsListId) && <div className="collective-legacy-sms">
-      {legacySms ? <><p>FORMAL SMS updates</p><LegacySmsForm/><SmsPolicyLinks/></>
-        : <button type="button" onClick={() => setLegacySms(true)}>get SMS updates</button>}
-    </div>}
-    <noscript><p>To apply, email <a href="mailto:mb@strikeout.us">mb@strikeout.us</a>.</p></noscript>
+    <nav className="network-signup-policies" aria-label="SMS policies">
+      <a href="/sms-privacy" target="_blank" rel="noopener noreferrer">privacy</a>
+      <a href="/sms-terms" target="_blank" rel="noopener noreferrer">SMS terms &amp; help</a>
+    </nav>
+    <noscript><p>enable JavaScript to apply with your mobile number.</p></noscript>
   </div>;
 }

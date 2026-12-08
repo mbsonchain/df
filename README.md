@@ -32,10 +32,10 @@ See PROGRESS.md for the accepted direction. Preserve the original Strikeout them
 ## Collective operations
 
 1. Install a dedicated custom app owned by the store’s Shopify organization on the store. Its **app-installation metafields** hold applications, review decisions and membership. Use the same installation across production deployments. Record its client ID and secret in the corresponding Oxygen environment. The server obtains and renews Admin tokens with the client credentials grant. Keep preview applications in a different installation. The public Storefront API token is for commerce.
-2. Configure Clerk for restricted, invitation-only signup with required username, password and verified email. Set the production frontend domain and allow the storefront origin. Create Matteo’s staff identity through the Clerk dashboard and copy its `user_…` ID to the staff allowlist. Staff can review applications without belonging to the collective. Use a Clerk development instance for rehearsal.
+2. Configure Clerk for restricted signup, verified mobile numbers and SMS codes. Enable usernames and passwords for members who set them. Keep email optional and disable email-based member verification and recovery. Set the production frontend domain and allow the storefront origin. Add the operator's Clerk user ID to the staff allowlist. Staff can review applications without belonging to the collective. Use a Clerk development instance for rehearsal.
 3. Configure the Oxygen runtime environment below. Set `FORMAL_SITE_ORIGIN` to the exact HTTPS storefront origin for each environment. Use a stable preview hostname when rehearsing invitation links. Deploy after changing environment variables.
-4. Configure the existing Klaviyo account for SMS opt-in and decision messages following [the Klaviyo setup](docs/collective-klaviyo.md). The application email is the address used for review and the Clerk invitation. Only a reviewer can grant access. A subscription, Shopify purchase or ordinary sign-in alone never grants membership.
-5. Open `/admin/collective`, sign in as staff and review a pending application. Approval issues a time-limited invitation by email. The applicant opens it, sets up their own credentials and activates membership. The review page supports holding, declining, resending, and revoking. Revocation takes effect on the next protected request. Signing out clears the login.
+4. Configure the existing Klaviyo account for application texts and decision messages following [the Klaviyo setup](docs/collective-klaviyo.md). The application and review are tied to the applicant’s mobile number. Keep consent for promotional texts separate. A reviewer decides who can enter.
+5. Open `/admin/collective` as staff. Approval queues an SMS containing an expiring invitation. The applicant opens it and verifies the invited number with a code sent by SMS. The review page supports holding, declining, resending and revoking. The next protected request checks the current membership.
 
 | Oxygen setting | Use |
 | --- | --- |
@@ -45,9 +45,11 @@ See PROGRESS.md for the accepted direction. Preserve the original Strikeout them
 | `FORMAL_SITE_ORIGIN` | Exact storefront origin, such as `https://desertformal.com`. |
 | `FORMAL_STAFF_USER_IDS` | Comma-separated Clerk user IDs authorized to review applications. |
 | `SESSION_SECRET` | Hydrogen’s existing session secret. Keep it stable. |
-| `PUBLIC_KLAVIYO_TEST_LIST_ID` | Optional separate double-opt-in test list for preview SMS. Without it, previews accept email-only applications. The production list, its override and the live embed are excluded from previews. |
+| `PUBLIC_KLAVIYO_TEST_LIST_ID` | Optional separate double-opt-in test list for preview SMS. Without it, previews record test applications with SMS delivery paused. The production list, its override and the live embed are excluded from previews. |
 | `PUBLIC_KLAVIYO_APPLICATION_LIST_ID` | Optional production override. The live storefront defaults to FORMAL Collective Applications (`S2VUPr`, double opt-in) in account `R97gaz`. |
-| `KLAVIYO_PRIVATE_API_KEY` | Server-only `events:write` key for optional application decision notices. |
+| `KLAVIYO_PRIVATE_API_KEY` | Server-only `events:write` key for production application decisions and invitation SMS events. |
+| `KLAVIYO_TEST_PRIVATE_API_KEY` | Server-only test event key for the preview decision flow. |
+| `FORMAL_SMS_SENDING_COUNTRIES` | Comma-separated country codes for verified, active SMS senders. Enable US and CA once Klaviyo confirms the shared number is active. |
 | `KLAVIYO_APPLICATION_WEBHOOK_SECRET` | Shared secret if using an authenticated Klaviyo-hosted intake flow. |
 
 Before publishing, submit a designated test application on the preview, approve it as staff, activate the invitation, open both works, return to the same card and revoke the test member. Keep production subscriber lists and production roster data separate from preview tests.

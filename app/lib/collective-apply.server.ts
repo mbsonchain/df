@@ -1,3 +1,4 @@
+import {collectiveSmsConsentVersion, normalizeCollectivePhone, smsSendingCountries} from './collective-phone';
 import {readCollectiveJson} from './collective-json.server';
 import {collectiveProductionList, isProductionSmsOrigin, isVerifiedProductionList} from './collective-sms';
 import {shopifyRosterConfigured} from './collective-shopify-config';
@@ -9,7 +10,7 @@ declare global {
   }
 }
 
-type Submit = (env: Env, email: string, visitorKey: string) => Promise<boolean>;
+type Submit = (env: Env, phone: string, visitorKey: string) => Promise<boolean>;
 
 function validListId(value?: string) {
   return value && /^[a-zA-Z0-9]{6,32}$/.test(value) ? value : null;
@@ -25,7 +26,7 @@ export function applicationConfig(env: Env, requestUrl: string) {
   return {
     applicationReady: Boolean(shopifyRosterConfigured(env) && env.SESSION_SECRET),
     smsListId: production ? liveList : separateTestList,
-    allowLegacySms: production,
+    smsCountries: smsSendingCountries(env),
   };
 }
 
@@ -50,13 +51,14 @@ export async function applyForCollective(request: Request, env: Env, submit: Sub
   let body: unknown;
   try { body = await readCollectiveJson(request); }
   catch (error) { return new Response(null, {status: error instanceof Response ? error.status : 400, headers}); }
-  const email = body && typeof body === 'object' && 'email' in body && typeof body.email === 'string'
-    ? body.email.trim().toLowerCase() : '';
-  if (!email || email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(email)) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return new Response(null, {status: 422, headers});
+  const fields = body as Record<string, unknown>;
+  const phone = normalizeCollectivePhone(fields.phone);
+  if (!phone || fields.consentVersion !== collectiveSmsConsentVersion || fields.applicationSmsConsent !== true) {
     return new Response(null, {status: 422, headers});
   }
   try {
-    const accepted = await submit(env, email, await visitorKey(request, env.SESSION_SECRET));
+    const accepted = await submit(env, phone, await visitorKey(request, env.SESSION_SECRET));
     return new Response(null, {status: accepted ? 204 : 429, headers});
   } catch {
     return new Response(null, {status: 503, headers});

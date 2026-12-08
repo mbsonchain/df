@@ -1,39 +1,84 @@
-import {data, redirect, useLoaderData} from 'react-router';
+import {useState} from 'react';
+import {data, Form, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/network.activate';
-import {CollectiveActivation} from '~/components/CollectiveLogin';
-import {getCollectiveIdentity} from '~/lib/collective-auth.server';
+import {CollectiveActivation, CollectiveSignOut, VerifyInvitedPhone} from '~/components/CollectiveLogin';
+import {prepareInvitedPhone, resolveCollectiveIdentity} from '~/lib/collective-auth.server';
+import {normalizeCollectivePhone} from '~/lib/collective-phone';
+import {getInvitationPhone} from '~/lib/collective-roster.server';
 
 export function headers() {return {'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'};}
 export function meta() {return [{title: 'Collective invitation — FORMAL'}];}
 
+const invalidInvitation = 'open your latest collective invitation text to set up your account.';
+const unavailable = 'account setup is temporarily unavailable. please try your invitation again later.';
+
 export async function loader({request, context}: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const claim = url.searchParams.get('claim');
-  if (claim !== null) {
-    if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(claim)) {
-      context.session.set('collectiveInvitation', claim);
-    }
-    url.searchParams.delete('claim');
-    return redirect(url.pathname + url.search, {headers: headers()});
+  const incoming = url.searchParams.get('claim');
+  if (incoming !== null) {
+    context.session.unset('collectiveSetupReady');
+    if (/^[0-9a-f]{64}$/.test(incoming)) context.session.set('collectiveInvitation', incoming);
+    else context.session.unset('collectiveInvitation');
+    return redirect('/network/activate', {headers: headers()});
   }
   try {
-    if (await getCollectiveIdentity(request, context.env)) {
-      return redirect('/network/activate/complete', {headers: headers()});
+    const claim = context.session.get('collectiveInvitation');
+    const phone = typeof claim === 'string' ? await getInvitationPhone(context.env, claim) : null;
+    if (!phone) return data({status: 'missing' as const}, {status: 403, headers: headers()});
+    const identity = await resolveCollectiveIdentity(request, context.env);
+    if (identity) {
+      if (identity !== 'restricted') {
+        if ('phone' in identity && identity.phone === phone) return redirect('/network/activate/complete', {headers: headers()});
+        if ('unverifiedPhone' in identity && identity.unverifiedPhone === phone) return data({status: 'verify-primary' as const}, {headers: headers()});
+      }
+      return data({status: 'switch' as const}, {headers: headers()});
     }
+    const ready = context.session.get('collectiveSetupReady') === claim;
+    return data({status: ready ? 'verify' as const : 'phone' as const}, {headers: headers()});
   } catch (error) {
     if (error instanceof Response && error.headers.has('Location')) throw error;
     return data({status: 'unavailable' as const}, {status: 503, headers: headers()});
   }
-  const status = url.searchParams.has('__clerk_ticket')
-    ? (url.searchParams.get('__clerk_status') === 'sign_in' ? 'sign-in' : 'sign-up') : 'missing';
-  return data({status}, {headers: headers()});
+}
+
+export async function action({request, context}: Route.ActionArgs) {
+  if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin) {
+    throw new Response('Request rejected.', {status: 403, headers: headers()});
+  }
+  try {
+    const claim = context.session.get('collectiveInvitation');
+    const expected = typeof claim === 'string' ? await getInvitationPhone(context.env, claim) : null;
+    const input = (await request.formData()).get('phone');
+    const phone = normalizeCollectivePhone(input);
+    if (!expected || expected !== phone) {
+      return data({error: 'enter the mobile number with its country code from your latest invitation.'}, {status: 403, headers: headers()});
+    }
+    await prepareInvitedPhone(context.env, expected);
+    context.session.set('collectiveSetupReady', claim);
+    return data({error: null}, {headers: headers()});
+  } catch {
+    return data({error: unavailable}, {status: 503, headers: headers()});
+  }
 }
 
 export default function CollectiveInvitation() {
   const {status} = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  const pending = useNavigation().state !== 'idle';
+  const [phone, setPhone] = useState('');
   return <section className="sms-policy-page" aria-label="collective invitation">
-    {status === 'missing' ? <p>open the invitation sent to your email to set up your account.</p>
-      : status === 'unavailable' ? <p>account setup is temporarily unavailable. please try your invitation again later.</p>
-      : <CollectiveActivation existingAccount={status === 'sign-in'}/>}
+    {status === 'missing' ? <p>{invalidInvitation}</p>
+      : status === 'unavailable' ? <p>{unavailable}</p>
+      : status === 'verify-primary' ? <VerifyInvitedPhone/>
+      : status === 'switch' ? <><p>sign in with the mobile number that received this invitation.</p><CollectiveSignOut returnTo="/network/activate"/></>
+      : status === 'verify' || result?.error === null ? <CollectiveActivation phone={normalizeCollectivePhone(phone) ?? undefined}/>
+      : <Form method="post">
+        <h1>activate your membership</h1>
+        <label htmlFor="activation-phone">mobile number with country code</label>
+        <input id="activation-phone" name="phone" type="tel" autoComplete="tel" placeholder="+1 202 555 0100"
+          required maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)}/>
+        <button type="submit" disabled={pending}>{pending ? 'opening…' : 'verify your phone'}</button>
+        {result?.error && <p role="status">{result.error}</p>}
+      </Form>}
   </section>;
 }

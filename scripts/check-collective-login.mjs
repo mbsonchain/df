@@ -7,7 +7,8 @@ const site = 'https://collective-check.invalid';
 const frontend = 'clerk.collective-check.invalid';
 const issuer = `https://${frontend}`;
 const userId = 'user_collective_check';
-const email = 'reader@example.invalid';
+const phone = '+12025550142';
+let verifiedPhone = phone;
 const {privateKey, publicKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
 const kid = 'collective-check';
 const env = {
@@ -30,9 +31,10 @@ function token(extraClaims = {}) {
 }
 let active = false;
 let verified = true;
-const claim = 'b7b6ec83-81e2-4777-a50b-7ce317e290bf';
+const claim = 'ab'.repeat(32);
+let accountsCreated = 0;
 const recordKey = value => createHash('sha256').update(value).digest('hex');
-const member = {id: recordKey(email), email, revision: 1, status: 'invited', invite_key: claim, invite_expires_at: new Date(Date.now() + 60_000).toISOString()};
+const member = {id: recordKey(phone), phone, sms_consent_version: 'test-v1', sms_consented_at: new Date().toISOString(), revision: 1, status: 'invited', invite_digest: recordKey(claim), invite_expires_at: new Date(Date.now() + 60_000).toISOString()};
 const originalFetch = globalThis.fetch;
 const originalCaches = globalThis.caches;
 try {
@@ -45,10 +47,26 @@ try {
     if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/jwks') {
       return Response.json({keys: [{...publicKey.export({format: 'jwk'}), alg: 'RS256', use: 'sig', kid}]});
     }
-    if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/users/' + userId) {
-      return Response.json({object: 'user', id: userId, primary_email_address_id: 'test-email', public_metadata: {}, email_addresses: [
-        {object: 'email_address', id: 'test-email', email_address: email, linked_to: [], verification: {status: verified ? 'verified' : 'unverified', strategy: 'email_code'}},
-      ]});
+    const clerkUser = {object: 'user', id: userId, primary_phone_number_id: 'test-phone', email_addresses: [], phone_numbers: [
+      {object: 'phone_number', id: 'test-phone', phone_number: verifiedPhone, linked_to: [], verification: {status: verified ? 'verified' : 'reserved', strategy: 'phone_code'}},
+    ]};
+    if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/users/' + userId) return Response.json(clerkUser);
+    if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/users/count') {
+      assert.equal(url.searchParams.get('phone_number'), phone);
+      return Response.json({object: 'total_count', total_count: accountsCreated});
+    }
+    if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/users') {
+      if ((init?.method ?? input.method) === 'POST') {
+        const payload = JSON.parse(init?.body ?? await input.text());
+        assert.deepEqual(payload.phone_number, [phone]);
+        assert.deepEqual(payload.phone_number_identification_status, ['reserved']);
+        assert.equal(payload.skip_password_requirement, true);
+        assert.equal(payload.password, undefined);
+        assert.equal(payload.email_address, undefined);
+        accountsCreated++;
+        return Response.json(clerkUser);
+      }
+      return Response.json(accountsCreated ? [clerkUser] : []);
     }
     if (url.hostname === env.FORMAL_SHOPIFY_SHOP && url.pathname === '/admin/oauth/access_token') {
       return Response.json({access_token: 'test', expires_in: 86399});
@@ -64,9 +82,17 @@ try {
         return Response.json({data: {metafieldsSet: {userErrors: []}}});
       }
       assert.match(body.query, /query CollectiveField\b/);
-      const isIdentity = body.variables.namespace === 'formal_preview_identities';
-      assert.equal(body.variables.key, recordKey(isIdentity ? userId : email));
-      const value = isIdentity ? (active ? {recordId: member.id, active} : null) : member;
+      const {namespace, key} = body.variables;
+      let value;
+      if (namespace.endsWith('_sms_identities')) {
+        assert.equal(key, recordKey(userId));
+        value = active ? {recordId: member.id, active} : null;
+      } else if (namespace.endsWith('_sms_members')) {
+        value = key === member.id ? member : null;
+      } else {
+        assert.ok(namespace.endsWith('_sms_claims'));
+        value = key === claim.slice(0, 32) ? {recordId: member.id} : null;
+      }
       const metafield = value ? {value: JSON.stringify(value), compareDigest: 'test'} : null;
       return Response.json({data: {currentAppInstallation: {id: 'gid://shopify/AppInstallation/1', metafield}}});
     }
@@ -93,18 +119,51 @@ try {
   const notStaff = await visit('/admin/collective');
   assert.equal(notStaff.status, 403, 'A collective member is not automatically staff');
   verified = false;
-  assert.equal((await visit('/network/work/conamore')).status, 302, 'A verified primary email is required');
+  assert.equal((await visit('/network/work/conamore')).status, 302, 'A verified primary phone is required');
   verified = true;
+  verifiedPhone = '+12025550143';
+  assert.equal((await visit('/network/work/ghost-town')).status, 302, 'A verified replacement phone does not match the approval');
+  verifiedPhone = phone;
   active = false;
   assert.equal((await visit('/network/work/ghost-town')).status, 302, 'Revocation takes effect on an existing session');
   assert.match(work.headers.get('Cache-Control') || '', /no-store/);
-  const received = await visit('/network/activate?claim=' + claim + '&__clerk_ticket=local-fixture', {});
+  assert.equal((await visit('/network/activate', {})).status, 403, 'A generic URL cannot show account setup');
+  const received = await visit('/network/activate?claim=' + claim, {});
   assert.equal(received.status, 302);
-  assert.equal(received.headers.get('Location'), '/network/activate?__clerk_ticket=local-fixture');
+  assert.equal(received.headers.get('Location'), '/network/activate');
   assert.match(received.headers.get('Set-Cookie') || '', /HttpOnly/i);
   assert.equal(received.headers.get('Referrer-Policy'), 'no-referrer');
-  const complete = await visit('/network/activate', {authorization, cookie: received.headers.get('Set-Cookie').split(';')[0]});
+  const invitationCookie = received.headers.get('Set-Cookie').split(';')[0];
+  const replacement = await visit('/network/activate?claim=' + claim.slice(0, 32) + 'cd'.repeat(16), {});
+  const replacementCookie = replacement.headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await visit('/network/activate', {cookie: replacementCookie})).status, 403, 'A stale or incorrect rotating secret cannot start setup');
+  const invitation = await visit('/network/activate', {cookie: invitationCookie});
+  assert.equal(invitation.status, 200);
+  const html = await invitation.text();
+  assert.match(html, /verify your phone/);
+  assert.ok(!html.includes(phone), 'The roster phone is never disclosed by opening the link');
+  async function preparePhone(number) {
+    return worker.fetch(new Request(site + '/network/activate', {method: 'POST', headers: {origin: site, cookie: invitationCookie}, body: new URLSearchParams({phone: number})}), env, {waitUntil() {}});
+  }
+  assert.equal((await preparePhone('+12025550143')).status, 403);
+  assert.equal(accountsCreated, 0, 'A different phone cannot provision an account');
+  assert.equal((await preparePhone(phone)).status, 200);
+  assert.equal((await preparePhone(phone)).status, 200);
+  assert.equal(accountsCreated, 1, 'An existing invited phone is reused');
+  verified = false;
+  const needsCode = await visit('/network/activate', {authorization, cookie: invitationCookie});
+  assert.equal(needsCode.status, 200);
+  assert.match(await needsCode.text(), /text me a code/, 'An invited reserved phone can verify through SMS');
+  verified = true;
+  const complete = await visit('/network/activate', {authorization, cookie: invitationCookie});
   assert.equal(complete.headers.get('Location'), '/network/activate/complete');
+  verifiedPhone = '+12025550143';
+  const wrongUser = await worker.fetch(new Request(site + '/network/activate/complete', {
+    method: 'POST', headers: {authorization, origin: site, cookie: invitationCookie},
+  }), env, {waitUntil() {}});
+  assert.ok(wrongUser.status === 403 || new URL(wrongUser.headers.get('location') ?? '/', site).pathname === '/network/activate');
+  assert.equal(active, false, 'A copied link cannot activate a different verified number');
+  verifiedPhone = phone;
   const wrongSite = await worker.fetch(new Request(site + '/network/activate/complete', {
     method: 'POST', headers: {authorization, origin: 'https://unrelated.invalid'},
   }), env, {waitUntil() {}});
@@ -116,7 +175,7 @@ try {
   assert.equal(accepted.headers.get('Location'), '/network');
   assert.match(accepted.headers.get('Set-Cookie') || '', /HttpOnly/i);
   assert.equal((await visit('/network/work/ghost-town')).status, 200);
-  console.log('Collective sign-in checks passed: verified session, active roster, protected detail, staff separation and immediate revocation.');
+  console.log('SMS collective sign-in checks passed: phone-only account reservation, matching verified phone, invitation activation, protected detail, staff separation and immediate revocation.');
 } finally {
   globalThis.fetch = originalFetch;
   globalThis.caches = originalCaches;

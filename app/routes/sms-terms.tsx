@@ -5,9 +5,10 @@ export function meta() {return [{title: 'FORMAL SMS terms'}];}
 export default function SmsTerms() {
   return <article className="sms-policy-page" aria-labelledby="sms-policy-title">
 <h1 id="sms-policy-title">FORMAL SMS terms</h1>
-<p>Last updated: October 16, 2026</p>
-<p>The desert FORMAL network text-message program is operated by Matteo Salvadei under the FORMAL name. By opting in, you agree to receive recurring promotional text messages from FORMAL about art, offerings, and the collective, including messages sent using automated technology, at the number you provide.</p>
+<p>Last updated December 8, 2026</p>
+<p>The desert FORMAL network text-message program is operated by Matteo Salvadei under the FORMAL name. When you apply with your mobile number and select application texts, you authorize automated messages about your FORMAL collective application, including your decision and a private account setup link if approved. If you also select promotional texts, you authorize recurring automated messages about FORMAL art, releases and events. These are separate choices.</p>
 <h2>joining</h2>
+<p>On the <Link to="/join">collective application page</Link>, enter your mobile number with its country code and choose the texts you want to receive.</p>
 <p>Consent to receive text messages is not a condition of purchasing anything. Message frequency varies. Message and data rates may apply according to your mobile plan. Only provide a number that you own or are authorized to use, and let us know if your number changes.</p>
 <h2>leaving and getting help</h2>
 <p>To unsubscribe, reply STOP where replies are supported or follow the unsubscribe link in a message. You may receive a final message confirming your opt-out. For help, reply HELP where supported or email <a href="mailto:mb@strikeout.us">mb@strikeout.us</a>. Branded sender IDs may not accept replies; use the unsubscribe link or email us in that case.</p>

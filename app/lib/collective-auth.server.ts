@@ -16,15 +16,35 @@ export function clerkFrontendOrigin(env: Env) {
   return host && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(host) ? `https://${host}` : null;
 }
 
-export type CollectiveIdentity = {userId: string; email: string; invitationKey: string | null};
+export type CollectiveIdentity = {userId: string; phone: string};
 
-async function resolveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | 'restricted' | null> {
+function clerkClient(env: Env) {
+  if (!env.CLERK_SECRET_KEY || !clerkFrontendOrigin(env)) throw new Error('Collective sign-in is unavailable.');
+  return createClerkClient({secretKey: env.CLERK_SECRET_KEY, publishableKey: env.PUBLIC_CLERK_PUBLISHABLE_KEY});
+}
+
+// Called only after a currently invited applicant has supplied their matching phone.
+// An existing account keeps its own credentials. Clerk reserves a new phone without
+// verifying it, so a separate SMS code is needed before membership can be activated.
+export async function prepareInvitedPhone(env: Env, phone: string) {
+  const {users} = clerkClient(env);
+  const find = async () => await users.getCount({phoneNumber: [phone]}) > 0;
+  if (await find()) return;
+  try {
+    await users.createUser({phoneNumber: [phone], phoneNumberIdentificationStatus: ['reserved'], skipPasswordRequirement: true});
+  } catch (error) {
+    // Concurrent submissions can race to reserve the same unique phone.
+    if (!await find()) throw error;
+  }
+}
+
+export async function resolveCollectiveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | {unverifiedPhone: string} | 'restricted' | null> {
   const origin = new URL(env.FORMAL_SITE_ORIGIN || 'https://desertformal.com').origin;
   const frontendOrigin = clerkFrontendOrigin(env);
   if (!env.CLERK_SECRET_KEY || !frontendOrigin || new URL(request.url).origin !== origin) {
     throw new Error('Collective sign-in is unavailable.');
   }
-  const client = createClerkClient({secretKey: env.CLERK_SECRET_KEY, publishableKey: env.PUBLIC_CLERK_PUBLISHABLE_KEY});
+  const client = clerkClient(env);
   const state = await client.authenticateRequest(request, {
     authorizedParties: [origin],
     acceptsToken: 'session_token',
@@ -51,23 +71,23 @@ async function resolveIdentity(request: Request, env: Env): Promise<CollectiveId
   const auth = state.toAuth();
   if (!auth.userId || auth.actor || auth.sessionClaims.azp !== origin) return null;
   const user = await client.users.getUser(auth.userId);
-  const primary = user.primaryEmailAddress;
-  if (!primary || primary.verification?.status !== 'verified' || user.banned || user.locked || user.deprovisioned) return 'restricted';
-  const key = user.publicMetadata.formalInvitationKey;
-  return {userId: user.id, email: primary.emailAddress, invitationKey: typeof key === 'string' ? key : null};
+  const primary = user.primaryPhoneNumber;
+  if (!primary || user.banned || user.locked || user.deprovisioned) return 'restricted';
+  if (primary.verification?.status !== 'verified') return {unverifiedPhone: primary.phoneNumber};
+  return {userId: user.id, phone: primary.phoneNumber};
 }
 
 export async function getCollectiveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | null> {
-  const identity = await resolveIdentity(request, env);
-  return identity === 'restricted' ? null : identity;
+  const identity = await resolveCollectiveIdentity(request, env);
+  return identity && identity !== 'restricted' && 'userId' in identity ? identity : null;
 }
 
 export async function getCollectiveAccess(request: Request, env: Env): Promise<CollectiveAccess> {
   try {
-    const identity = await resolveIdentity(request, env);
+    const identity = await resolveCollectiveIdentity(request, env);
     if (!identity) return 'guest';
-    if (identity === 'restricted') return 'denied';
-    return await hasActiveMembership(env, identity.userId) ? 'member' : 'denied';
+    if (identity === 'restricted' || 'unverifiedPhone' in identity) return 'denied';
+    return await hasActiveMembership(env, identity.userId, identity.phone) ? 'member' : 'denied';
   } catch (error) {
     if (error instanceof Response && error.headers.has('Location')) throw error;
     return 'unavailable';

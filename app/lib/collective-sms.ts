@@ -1,3 +1,5 @@
+import {normalizeCollectivePhone} from './collective-phone';
+
 export const collectiveProductionList = 'S2VUPr';
 
 export function isProductionSmsOrigin(url: string) {
@@ -13,7 +15,9 @@ export function isVerifiedProductionList(list: string) {
 }
 
 // Klaviyo's client subscriptions API uses the public account ID. The private key stays on the server.
-export async function requestCollectiveSms(email: string, phone: string, list: string, pageUrl = window.location.href) {
+export async function requestCollectiveSms(rawPhone: string, promotional: boolean, list: string, pageUrl = window.location.href) {
+  const phone = normalizeCollectivePhone(rawPhone);
+  if (!phone || !/^[a-zA-Z0-9]{6,32}$/.test(list)) throw new Error('Invalid text signup.');
   if (isVerifiedProductionList(list) && !isProductionSmsOrigin(pageUrl)) {
     throw new Error('Production text signup is unavailable on this site.');
   }
@@ -24,7 +28,10 @@ export async function requestCollectiveSms(email: string, phone: string, list: s
       attributes: {
         custom_source: 'desert FORMAL collective application',
         profile: {data: {type: 'profile', attributes: {
-          email, phone_number: phone, subscriptions: {sms: {marketing: {consent: 'SUBSCRIBED'}}},
+          phone_number: phone, subscriptions: {sms: {
+            transactional: {consent: 'SUBSCRIBED'},
+            ...(promotional ? {marketing: {consent: 'SUBSCRIBED'}} : {}),
+          }},
         }}},
       },
       relationships: {list: {data: {type: 'list', id: list}}},

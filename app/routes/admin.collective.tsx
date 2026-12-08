@@ -72,16 +72,17 @@ export default function CollectiveReview() {
     <nav aria-label="Application status" className="review-tabs">{roster.statuses.map(status => <Link key={status} aria-current={status === roster.status ? 'page' : undefined} to={reviewUrl(status)}>{status}</Link>)}</nav>
     {feedback && <p role="status">{feedback.message}</p>}
     {roster.rows.length === 0 ? <p>No {roster.status} applications on this page.</p> : <ul className="review-list">{roster.rows.map(row => {
-      const retryNotice = row.notice_delivery && row.notice_delivery !== 'queued' && (row.status === 'declined' || row.invitation_delivery === 'sent');
+      const retryNotice = row.notice_delivery && row.notice_delivery !== 'queued' && (row.status === 'declined' || row.status === 'invited');
       const options = retryNotice ? [...reviewOptions[row.status], 'retry-notice' as const] : reviewOptions[row.status];
       return <li key={row.id}>
-        <div className="review-applicant"><strong>{row.email}</strong>{row.phone && <span>{row.phone}</span>}<time dateTime={row.created_at}>applied {row.created_at.slice(0, 10)}</time>
+        <div className="review-applicant"><strong>{row.phone}</strong><time dateTime={row.created_at}>applied {row.created_at.slice(0, 10)}</time>
           {row.status === 'pending' && row.reviewed_at && <span>held for review</span>}
-          {row.status === 'invited' && <span>invitation {row.invitation_delivery}</span>}{retryNotice && <span>decision notice pending</span>}
+          {row.status === 'invited' && row.invite_expires_at && <time dateTime={row.invite_expires_at}>invite expires {row.invite_expires_at.slice(0, 10)}</time>}
+          {row.notice_delivery && <span>{row.notice_delivery === 'queued' ? 'SMS event queued' : row.notice_delivery === 'not-configured' ? 'SMS setup needed' : row.notice_delivery === 'dispatching' ? 'submitting SMS event' : 'SMS event pending'}</span>}
         </div>
         {options.length > 0 && <Form method="post" className="review-actions">
           <input type="hidden" name="id" value={row.id}/><input type="hidden" name="revision" value={row.revision}/>
-          {options.map(intent => <button key={intent} type="submit" name="intent" value={intent} disabled={navigation.state !== 'idle'}>{intent === 'retry-notice' ? 'retry notice' : intent}</button>)}
+          {options.map(intent => <button key={intent} type="submit" name="intent" value={intent} disabled={navigation.state !== 'idle'}>{intent === 'retry-notice' ? 'retry SMS event' : intent}</button>)}
         </Form>}
       </li>;
     })}</ul>}

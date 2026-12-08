@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {data, redirect, useLoaderData} from 'react-router';
 import type {Route} from './+types/network._index';
-import {CollectiveSignOut} from '~/components/CollectiveLogin';
+import {CollectiveAccountSettings, CollectiveSignOut} from '~/components/CollectiveLogin';
 import {DesertArchive} from '~/components/DesertArchive';
 import {DesertFeed} from '~/components/DesertFeed';
 import {listWorks} from '~/content/network-work.server';
@@ -66,7 +66,7 @@ export default function Network() {
   if (member) {
     return <section className="network-page network-member-page" aria-label="Member archive">
       <DesertFeed works={works}/>
-      <div className="network-session-action"><CollectiveSignOut/></div>
+      <div className="network-session-action"><CollectiveAccountSettings/>{' · '}<CollectiveSignOut/></div>
     </section>;
   }
   return <section ref={camoRef} className="network-page network-view-0 desert-camo" aria-label="Desert FORMAL network">

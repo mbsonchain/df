@@ -1,4 +1,5 @@
 import {collectiveShop} from './collective-shopify-config';
+import {isProductionSmsOrigin} from './collective-sms';
 
 // AppInstallation metafields belong exclusively to the installed FORMAL app.
 // Tokens are request-independent and cached per app/store. Membership is never cached.
@@ -57,9 +58,7 @@ const setMutation = `mutation WriteCollectiveFields($metafields: [MetafieldsSetI
 
 function namespace(env: Env, kind: string) {
   // An immutable preview must never share production membership or approval state.
-  const host = new URL(env.FORMAL_SITE_ORIGIN || 'https://desertformal.com').hostname;
-  const production = import.meta.env?.VITE_FORMAL_PREVIEW !== 'true' && ['desertformal.com', 'www.desertformal.com'].includes(host);
-  const stage = production ? 'live' : 'preview';
+  const stage = isProductionSmsOrigin(env.FORMAL_SITE_ORIGIN || '') ? 'live' : 'preview';
   return `formal_${stage}_${kind}`;
 }
 
@@ -72,7 +71,7 @@ export async function readField<T>(env: Env, kind: string, key: string): Promise
 
 export async function readRosterPage<T>(env: Env, after: string | null) {
   type Page = {edges: {cursor: string; node: Pick<Metafield, 'key' | 'value'>}[]; pageInfo: {hasNextPage: boolean; endCursor: string | null}};
-  const result = await graphql<{currentAppInstallation: {metafields: Page}}>(env, listQuery, {namespace: namespace(env, 'members'), after});
+  const result = await graphql<{currentAppInstallation: {metafields: Page}}>(env, listQuery, {namespace: namespace(env, 'sms_members'), after});
   const page = result.currentAppInstallation.metafields;
   return {rows: page.edges.map(({cursor, node}) => ({cursor, member: JSON.parse(node.value) as T})), ...page.pageInfo};
 }
