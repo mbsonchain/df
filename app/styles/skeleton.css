@@ -34,23 +34,7 @@ html:has(.is-fixed-page),body:has(.is-fixed-page){overflow:hidden;overscroll-beh
 .is-fixed-page>.site-header{width:100%;height:clamp(80px,15svh,132px);flex-shrink:0}
 .is-fixed-page>main{flex:1;min-height:0;container-type:size;overflow:clip}
 .is-fixed-page>.site-footer{position:static;flex-shrink:0}
-.is-fixed-page .landing{position:relative;height:100%;min-height:0;padding-bottom:min(40px,7cqh)}
-.landing-policies {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  font: 12px/1.5 var(--mono);
-}
-.landing-policies a {
-  display: inline-flex;
-  align-items: center;
-  min-height: clamp(28px, 12cqh, 44px);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.landing-policies a:focus-visible { outline-offset: 2px; }
+.is-fixed-page .landing{height:100%;min-height:0;padding-bottom:min(40px,7cqh)}
 .is-fixed-page .formal-wordmark{font-size:min(16vw,45cqh,290px);white-space:nowrap}
 .is-fixed-page .about-page{width:100%;height:100%;padding:clamp(6px,2cqh,20px) clamp(18px,4vw,45px);display:grid;grid-template-rows:repeat(3,auto) auto;align-content:space-between;gap:clamp(8px,2cqh,20px)}
 .is-fixed-page .about-section{margin:0;align-self:center}
