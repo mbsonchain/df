@@ -1,6 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {Link, useLocation, useNavigationType} from 'react-router';
-import {archiveWorks} from '~/content/desert';
+import type {ArchiveWork} from '~/content/desert';
 import {DesertMedia} from './DesertMedia';
 
 const returnKey = 'formal:network:last-work';
@@ -18,7 +18,7 @@ function rememberOffering(id: string) {
   try {window.sessionStorage.setItem(returnKey, id);} catch { /* Links also carry a return anchor. */ }
 }
 
-export function DesertFeed() {
+export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]}) {
   const feed = useRef<HTMLDivElement>(null);
   const {hash} = useLocation();
   const navigationType = useNavigationType();
@@ -32,7 +32,7 @@ export function DesertFeed() {
     if (index < 0) return;
     const frame = requestAnimationFrame(() => scrollToOffering(feed.current, index, 'instant'));
     return () => cancelAnimationFrame(frame);
-  }, [hash, navigationType]);
+  }, [archiveWorks, hash, navigationType]);
 
   function goTo(index: number) {
     scrollToOffering(feed.current, index, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');

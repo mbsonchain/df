@@ -1,3 +1,5 @@
+import {lazy, Suspense} from 'react';
+import {clerkFrontendOrigin} from '~/lib/collective-auth.server';
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
@@ -6,9 +8,15 @@ import skeletonStyles from '~/styles/skeleton.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 import {siteForAccess} from '~/lib/regional-site';
 
-export function loader({request}: LoaderFunctionArgs) {
-  if (isCatalogEmbedPath(new URL(request.url).pathname)) return {siteId: null};
-  return {siteId: siteForAccess(request.headers)};
+const CollectiveIdentityProvider = lazy(async () => ({
+  default: (await import('~/components/CollectiveLogin')).CollectiveIdentityProvider,
+}));
+
+export function loader({request, context}: LoaderFunctionArgs) {
+  return {
+    siteId: isCatalogEmbedPath(new URL(request.url).pathname) ? null : siteForAccess(request.headers),
+    clerkPublishableKey: clerkFrontendOrigin(context.env) ? context.env.PUBLIC_CLERK_PUBLISHABLE_KEY : null,
+  };
 }
 
 // The document and route data contain the regional site selected for this request.
@@ -42,9 +50,14 @@ export function Layout({children}: {children?: React.ReactNode}) {
 
 export default function App() {
   const {pathname} = useLocation();
-  const {siteId} = useLoaderData<typeof loader>();
+  const {siteId, clerkPublishableKey} = useLoaderData<typeof loader>();
   if (isCatalogEmbedPath(pathname)) return <Outlet />;
-  return <Shell accessSiteId={siteId}><Outlet /></Shell>;
+  const usesCollectiveAccount = /^\/network(?:\/|$)/.test(pathname) || /^\/admin\/(?:collective|messaging|messaging-connection)\/?$/.test(pathname);
+  return <Shell accessSiteId={siteId}>
+    {usesCollectiveAccount && clerkPublishableKey
+      ? <Suspense fallback={null}><CollectiveIdentityProvider publishableKey={clerkPublishableKey}><Outlet /></CollectiveIdentityProvider></Suspense>
+      : <Outlet />}
+  </Shell>;
 }
 
 export function ErrorBoundary() {

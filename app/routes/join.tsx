@@ -1,25 +1,28 @@
+import {data, useActionData, useLoaderData} from 'react-router';
+import type {Route} from './+types/join';
 import {NetworkSignup} from '~/components/NetworkSignup';
+import {applicationConfig, applyForCollective} from '~/lib/collective-apply.server';
+import {submitPublicApplication} from '~/lib/collective-roster.server';
 
-const contactEmail = 'mb@desertformal.com';
+export function meta() {return [{title: 'Join the collective — FORMAL'}];}
+export function headers() {return {'Cache-Control': 'private, no-store'};}
+export function loader({context, request}: Route.LoaderArgs) {
+  return data(applicationConfig(context.env, request.url), {headers: headers()});
+}
 
-export function meta() {
-  return [
-    {title: 'FORMAL text updates — Join'},
-    {name: 'description', content: 'Sign up for optional text updates about FORMAL art, offerings, and the collective.'},
-  ];
+export async function action({request, context}: Route.ActionArgs) {
+  const result = await applyForCollective(request, context.env, submitPublicApplication);
+  return data({status: result.status}, {status: result.status === 204 ? 200 : result.status, headers: headers()});
 }
 
 export default function Join() {
-  return <article className="sms-policy-page sms-signup-page" aria-labelledby="signup-title">
-    <h1 id="signup-title">FORMAL text updates</h1>
-    <p>Matteo Salvadei’s art and clothing label sends updates about new work, offerings, and the FORMAL collective.</p>
-    <div className="sms-signup-instructions">
-      <p>To opt in, enter your mobile phone number in the signup form and select “join.” You agree to recurring promotional texts from FORMAL, including messages sent using automated technology. Consent is optional for purchases and membership.</p>
-      <p>Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for help.</p>
-    </div>
-    <NetworkSignup contactEmail={contactEmail}/>
-    <h2>collective membership</h2>
-    <p>Membership is by invitation. When applications open, you can request a decision and, if approved, a private account setup link by text. Ongoing promotional texts are a separate choice.</p>
-    <p>Questions? Email <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
+  const config = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  return <article className="sms-policy-page" aria-labelledby="signup-title">
+    <h1 id="signup-title">apply to the FORMAL collective</h1>
+    {result?.status === 204 ? <p role="status">application received. if approved, you’ll receive a private invitation by text.</p> :
+      <>{result && <p role="alert">{result.status === 422 ? 'check your phone number, country code and consent, then try again.' : 'your application could not be confirmed. please try again later.'}</p>}
+      <NetworkSignup initialConfig={config}/></>}
+    <p>questions? email <a href="mailto:mb@desertformal.com">mb@desertformal.com</a>.</p>
   </article>;
 }

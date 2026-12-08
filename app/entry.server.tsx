@@ -9,6 +9,8 @@ import type {EntryContext} from 'react-router';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 import {isPublicSite} from '~/lib/crawling';
 
+import {clerkFrontendOrigin} from '~/lib/collective-auth.server';
+
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
@@ -16,11 +18,15 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
   context: HydrogenRouterContextProvider,
 ) {
+  const clerkOrigin = clerkFrontendOrigin(context.env);
+  // A visitor can navigate here from any page without loading a new HTML document.
+  const clerkScripts = clerkOrigin ? [clerkOrigin, 'https://challenges.cloudflare.com', 'https://*.protect.clerk.com'] : [];
   const {nonce, header, NonceProvider} = createContentSecurityPolicy({
-    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://static.klaviyo.com', 'https://static-tracking.klaviyo.com'],
-    connectSrc: ['https://a.klaviyo.com', 'https://fast.a.klaviyo.com', 'https://static-forms.klaviyo.com'],
+    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://static.klaviyo.com', 'https://static-tracking.klaviyo.com', ...clerkScripts],
+    connectSrc: ['https://a.klaviyo.com', 'https://fast.a.klaviyo.com', 'https://static-forms.klaviyo.com', ...(clerkOrigin ? [clerkOrigin, 'https://*.protect.clerk.com:*'] : [])],
+    ...(clerkOrigin ? {workerSrc: ["'self'", 'blob:'], frameSrc: ["'self'", 'https://challenges.cloudflare.com', 'https://*.protect.clerk.com', 'https://shopify.com', 'https://cdn.shopify.com']} : {}),
     mediaSrc: ["'self'", 'https://media.strikeout.us', 'https://cdn.shopify.com'],
-    imgSrc: ["'self'", 'data:', 'https://cdn.shopify.com', 'https://shopify.com', 'https://media.strikeout.us', 'https://www.strikeout.us', 'https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/'],
+    imgSrc: ["'self'", 'data:', 'https://cdn.shopify.com', 'https://shopify.com', 'https://media.strikeout.us', 'https://www.strikeout.us', 'https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/', ...(clerkOrigin ? ['https://img.clerk.com'] : [])],
     frameAncestors: isCatalogEmbedPath(new URL(request.url).pathname)
       ? ["'self'", 'https://strikeout.us', 'https://www.strikeout.us', ...(import.meta.env.DEV ? ['http://127.0.0.1:4173', 'http://localhost:4173'] : [])]
       : ["'none'"],

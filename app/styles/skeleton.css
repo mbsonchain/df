@@ -432,3 +432,20 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .network-signup-policies{display:flex;justify-content:center;gap:20px;font-size:11px}
 .network-signup-policies a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.network-signup{padding:4px 4px 16px}}
+
+
+.collective-application-form, .collective-application-result {padding: 16px; display: grid; gap: 14px; font: 14px/1.5 var(--mono);}
+.collective-application-form label {display: grid; gap: 4px;}
+.collective-application-form input[type=tel] {width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid currentColor; background: white; color: var(--ink); font: 16px var(--mono);}
+.collective-application-form .collective-sms-check {display: flex; align-items: flex-start; gap: 10px; cursor: pointer;}
+.collective-sms-check input {flex: none; width: 18px; height: 18px; accent-color: var(--ink);}
+.collective-application-form button {justify-self: start; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: 3px;}
+.collective-application-form p, .collective-application-result p {margin: 0;}
+.archive-window.is-login {background: white; width: min(460px, calc(100vw - 32px));}
+.archive-window.is-login > p, .archive-window.is-login > div:not([hidden]) {padding: 12px;}
+.network-session-action {display: flex; gap: 12px; justify-content: flex-end; padding: 0 1rem;}
+.network-session-action button {min-height: 36px; font: 13px var(--mono);}
+
+.collective-owner-security {height: 100%; max-height: 100dvh; overflow-y: auto; margin: auto; padding: 1.5rem; background: white; font: 1rem/1.5 var(--mono);}
+.collective-owner-security h1, .collective-owner-security p {max-width: 46rem; margin-bottom: 1rem;}
+.collective-owner-security button {min-height: 44px;}

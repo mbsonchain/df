@@ -47,7 +47,7 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(wordmark, /href="\/gallery"/);
     assert.doesNotMatch(html, /<a\b[^>]*href="\/sms-(?:privacy|terms)"/i);
   } else if (path === '/join') {
-    for (const phrase of ['FORMAL text updates', 'mobile phone number', 'recurring promotional texts', 'Message frequency varies', 'STOP', 'HELP', 'href="/sms-privacy"', 'href="/sms-terms"', 'klaviyo-form-T9ERha']) {
+    for (const phrase of ['apply to the FORMAL collective', 'temporarily unavailable', 'href="/sms-privacy"', 'href="/sms-terms"', 'klaviyo-form-T9ERha']) {
       assert.ok(html.includes(phrase), phrase);
     }
   } else if (path === '/sms-terms') {
@@ -60,8 +60,12 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.ok(html.includes(`src="${captionPath}"`), path);
     assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
     const enter = html.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
-    assert.match(enter, /href="\/network\/archive"/, path);
-    if (path.startsWith('/embed/')) assert.match(enter, /target="_blank"/, path);
+    if (path.startsWith('/embed/')) {
+      assert.match(enter, /href="\/network\?enter=1(?:&amp;next=%2Fnetwork%2Farchive)?"/, path);
+      assert.match(enter, /target="_blank"/, path);
+    } else {
+      assert.match(enter, /href="\/network\/archive"/, path);
+    }
   }
 }
 
@@ -78,37 +82,22 @@ for (const cue of captionText.trim().split(/\r?\n\r?\n/).slice(1)) {
   assert.ok(lines[1].length <= 37, 'Caption fits the inline player on a phone');
 }
 
-const workIds = ['conamore', 'ghost-town'];
-const archive = await get('/network/archive');
-assert.equal(archive.status, 200);
-const feed = await archive.text();
-checkNetworkBackdrop(feed, '/network/archive');
-const cards = Array.from(feed.matchAll(/<article\b[^>]*\bid="offering-([^"]+)"/g), match => match[1]);
-assert.deepEqual(cards.sort(), workIds);
-for (const id of workIds) {
-  const path = '/network/archive/' + id;
-  assert.ok(feed.includes(`href="${path}"`), path);
-  const detail = await get(path);
-  assert.equal(detail.status, 200, path);
-  const html = await detail.text();
-  checkNetworkBackdrop(html, path);
-  assert.ok(html.includes(`href="/network/archive#offering-${id}"`), path);
-  if (id === 'ghost-town') {
-    assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
-  } else {
-    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/"/, path);
-  }
+// Member rendering and static work navigation are covered by check-suite-integration.mjs.
+for (const path of ['/network/archive', '/network/archive/ghost-town', '/network/archive/conamore', '/network/archive/missing-work']) {
+  const response = await get(path);
+  assert.equal(response.status, 302, path);
+  const target = new URL(response.headers.get('Location'), 'https://desertformal.com');
+  assert.equal(target.pathname, '/network');
+  assert.equal(target.searchParams.get('enter'), '1');
+  assert.equal(target.searchParams.get('next'), path);
+  assert.match(response.headers.get('Cache-Control'), /no-store/);
 }
 
 for (const view of ['formal', 'desert']) {
   for (const id of ['note', 'amore-point', 'conamore-launch']) {
     const response = await get('/network/' + view + '/' + id);
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get('Location'), '/network?view=formal');
+    assert.equal(response.headers.get('Location'), '/network/archive');
   }
 }
-// An unrecognized slug falls through to Hydrogen's standard redirect lookup.
-globalThis.fetch = async () => Response.json({data: {urlRedirects: {edges: [], nodes: []}}});
-assert.equal((await get('/network/formal/missing-offering')).status, 404);
-assert.equal((await get('/network/archive/missing-work')).status, 404);
-process.stdout.write('Public signup, SMS policies, direct archive entry, works, and legacy links passed.\n');
+process.stdout.write('Public signup fallback, policies, entrance, captions and gated archive links passed.\n');

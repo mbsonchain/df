@@ -6,11 +6,11 @@ export default function SmsTerms() {
   return <article className="sms-policy-page" aria-labelledby="sms-policy-title">
 <h1 id="sms-policy-title">FORMAL SMS terms</h1>
 <p>Last updated December 8, 2026</p>
-<p>Matteo Salvadei operates the desert FORMAL network text-message program under the FORMAL name.</p>
+<p>Dopo operates the desert FORMAL network text-message program under the FORMAL name.</p>
 <h2>promotional text updates</h2>
-<p>To sign up, enter your mobile number on the <Link to="/join">FORMAL text signup page</Link> and select “join.” By opting in you agree to recurring promotional texts from FORMAL about art, offerings, and the collective, including texts sent using automated technology. This consent is optional for purchases and collective membership.</p>
+<p>To receive announcements, choose promotional updates on the <Link to="/join">FORMAL signup page</Link> and submit your mobile number. By opting in you agree to recurring promotional texts from FORMAL about art, offerings, and the collective, including texts sent using automated technology. This consent is optional for purchases and collective membership.</p>
 <h2>membership decisions and invitations</h2>
-<p>When collective applications open, applicants can request texts about their own application. These may include a decision, a private account setup link if approved, or a replacement invitation they request. Recurring promotional texts require a separate opt-in.</p>
+<p>Applicants can request texts about their own application when submitting the membership form. These may include a decision, a private account setup link if approved, or a replacement invitation they request. Recurring promotional texts require a separate opt-in. Messages may be delivered by SMS or, where available, RCS.</p>
 <h2>message frequency and rates</h2>
 <p>Message frequency varies. Message and data rates may apply according to your mobile plan. Only provide a number that you own or are authorized to use, and let us know if your number changes.</p>
 <h2>leaving and getting help</h2>
@@ -20,7 +20,7 @@ export default function SmsTerms() {
 <h2>privacy</h2>
 <p>Our <a href="/sms-privacy">FORMAL SMS privacy policy</a> explains how we handle phone numbers, consent records, and other program information.</p>
 <h2>contact</h2>
-<p>FORMAL / Matteo Salvadei<br/><a href="mailto:mb@desertformal.com">mb@desertformal.com</a></p>
+<p>FORMAL / Dopo<br/><a href="mailto:mb@desertformal.com">mb@desertformal.com</a></p>
 <nav aria-label="SMS policies"><Link to="/sms-privacy">privacy</Link><Link to="/sms-terms">terms</Link><Link to="/network?view=desert">back to desert</Link></nav>
 </article>;
 }
