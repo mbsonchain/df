@@ -10,7 +10,7 @@ The full site is enabled by default in production and preview builds. To intenti
 
 ## Working on the site
 
-Use Node.js and `npm ci`. Link with `shopify hydrogen link`, then pull the appropriate environment with `shopify hydrogen env pull`. Keep `.env`, `.shopify/`, tokens and deployment logs private.
+Use Node.js 24 LTS and `npm ci`. Link with `shopify hydrogen link`, then pull the appropriate environment with `shopify hydrogen env pull`. Keep `.env`, `.shopify/`, tokens and deployment logs private.
 
 - `npm run dev`: local development.
 - `npm run typecheck`: TypeScript and route checks.
@@ -25,12 +25,34 @@ The independent desert-formal-mobile branch provides the phone frame used for de
 
 ## Content and saved progress
 
-Content is kept in app/content/. About uses Matteo’s current FORMAL, DESERT FORMAL and HOW TO PURCHASE copy. The gallery contains design studies rather than purchasable products. Network applications, purchase requests and final collection commerce are future work.
+Content is kept in `app/content/`. The Gallery contains design studies. The Network uses the Carlos film as its public entrance and `app/content/network-work.server.ts` as its member archive. Each work has its own checked route at `/network/work/:slug`. Add a work there to publish its card and detail page together. The original publishers distribute the two launch works publicly. Future unreleased files need private media storage and expiring delivery URLs if the media itself must be restricted.
 
 See PROGRESS.md for the accepted direction. Preserve the original Strikeout theme backups. The site retains its existing noindex, nofollow setting during this design stage.
 
+## Collective operations
+
+1. Install a dedicated custom app owned by the store’s Shopify organization on the store. Its **app-installation metafields** hold applications, review decisions and membership. Use the same installation across production deployments. Record its client ID and secret in the corresponding Oxygen environment. The server obtains and renews Admin tokens with the client credentials grant. Keep preview applications in a different installation. The public Storefront API token is for commerce.
+2. Configure Clerk for restricted, invitation-only signup with required username, password and verified email. Set the production frontend domain and allow the storefront origin. Create Matteo’s staff identity through the Clerk dashboard and copy its `user_…` ID to the staff allowlist. Staff can review applications without belonging to the collective. Use a Clerk development instance for rehearsal.
+3. Configure the Oxygen runtime environment below. Set `FORMAL_SITE_ORIGIN` to the exact HTTPS storefront origin for each environment. Use a stable preview hostname when rehearsing invitation links. Deploy after changing environment variables.
+4. Configure the existing Klaviyo account for SMS opt-in and decision messages following [the Klaviyo setup](docs/collective-klaviyo.md). The application email is the address used for review and the Clerk invitation. Only a reviewer can grant access. A subscription, Shopify purchase or ordinary sign-in alone never grants membership.
+5. Open `/admin/collective`, sign in as staff and review a pending application. Approval issues a time-limited invitation by email. The applicant opens it, sets up their own credentials and activates membership. The review page supports holding, declining, resending, and revoking. Revocation takes effect on the next protected request. Signing out clears the login.
+
+| Oxygen setting | Use |
+| --- | --- |
+| `FORMAL_SHOPIFY_SHOP` | Canonical `*.myshopify.com` domain of the roster store. `PUBLIC_STORE_DOMAIN` can supply it when it already uses that hostname. |
+| `FORMAL_SHOPIFY_CLIENT_ID`, `FORMAL_SHOPIFY_CLIENT_SECRET` | Dedicated roster app on that store. Keep the secret server-side. |
+| `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Publishable and server keys from the same Clerk instance. |
+| `FORMAL_SITE_ORIGIN` | Exact storefront origin, such as `https://desertformal.com`. |
+| `FORMAL_STAFF_USER_IDS` | Comma-separated Clerk user IDs authorized to review applications. |
+| `SESSION_SECRET` | Hydrogen’s existing session secret. Keep it stable. |
+| `PUBLIC_KLAVIYO_APPLICATION_LIST_ID` | Dedicated double-opt-in SMS list for the combined application. |
+| `KLAVIYO_PRIVATE_API_KEY` | Server-only `events:write` key for optional application decision notices. |
+| `KLAVIYO_APPLICATION_WEBHOOK_SECRET` | Shared secret if using an authenticated Klaviyo-hosted intake flow. |
+
+Before publishing, submit a designated test application on the preview, approve it as staff, activate the invitation, open both works, return to the same card and revoke the test member. Keep production subscriber lists and production roster data separate from preview tests.
+
 ## Strikeout live catalog embed
 
-`/embed/network` renders the same `DesertFeed`, `DesertArchive` and `app/content/desert.ts` offerings as `/network`, without the site navigation or clocks. Its Desert/FORMAL switch stays inside the embed; offering detail links open the canonical full pages in new tabs. Content changes published to this site appear on the next load or refresh of Strikeout's desktop catalog, without a second content copy or Strikeout deployment.
+`/embed/network` renders the public Carlos entrance without site navigation or clocks. **Enter** opens the top-level storefront for sign-in. The member archive is available on the storefront itself.
 
 Only this exact route permits framing by `https://strikeout.us` and `https://www.strikeout.us` (plus the local Strikeout preview origins during development). Other routes retain `frame-ancestors 'none'`. Its scoped stylesheet does not change the normal network page. Strikeout shows a desktop-only notice on mobile instead of loading this view.

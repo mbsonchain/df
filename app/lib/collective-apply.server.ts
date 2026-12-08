@@ -1,0 +1,52 @@
+import {readCollectiveJson} from './collective-json.server';
+import {shopifyRosterConfigured} from './collective-shopify-config';
+
+declare global {
+  interface Env {
+    PUBLIC_KLAVIYO_APPLICATION_LIST_ID?: string;
+  }
+}
+
+type Submit = (env: Env, email: string, visitorKey: string) => Promise<boolean>;
+
+export function applicationConfig(env: Env) {
+  const list = env.PUBLIC_KLAVIYO_APPLICATION_LIST_ID;
+  return {
+    applicationReady: Boolean(shopifyRosterConfigured(env) && env.SESSION_SECRET),
+    smsListId: list && /^[a-zA-Z0-9]{6,32}$/.test(list) ? list : null,
+  };
+}
+
+// Oxygen sets this header at its edge. Unknown buyers share a bucket rather than trusting a client-supplied forwarding header.
+async function visitorKey(request: Request, secret: string) {
+  const ip = request.headers.get('oxygen-buyer-ip') || 'unknown';
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const day = new Date().toISOString().slice(0, 10);
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`formal-application/${day}/${ip}`));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function applyForCollective(request: Request, env: Env, submit: Submit): Promise<Response> {
+  const headers = {'Cache-Control': 'private, no-store'};
+  if (request.method !== 'POST') return new Response(null, {status: 405, headers: {...headers, Allow: 'GET, POST'}});
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return new Response(null, {status: 403, headers});
+  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return new Response(null, {status: 415, headers});
+  }
+  if (!applicationConfig(env).applicationReady) return new Response(null, {status: 503, headers});
+  let body: unknown;
+  try { body = await readCollectiveJson(request); }
+  catch (error) { return new Response(null, {status: error instanceof Response ? error.status : 400, headers}); }
+  const email = body && typeof body === 'object' && 'email' in body && typeof body.email === 'string'
+    ? body.email.trim().toLowerCase() : '';
+  if (!email || email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(email)) {
+    return new Response(null, {status: 422, headers});
+  }
+  try {
+    const accepted = await submit(env, email, await visitorKey(request, env.SESSION_SECRET));
+    return new Response(null, {status: accepted ? 204 : 429, headers});
+  } catch {
+    return new Response(null, {status: 503, headers});
+  }
+}

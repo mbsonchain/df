@@ -378,3 +378,11 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .network-signup-policies{display:flex;justify-content:center;gap:20px;font-size:11px}
 .network-signup-policies a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.network-signup{padding:4px 4px 16px}}
+
+.collective-application-form,.collective-application-result,.collective-legacy-sms{padding:16px;display:grid;gap:12px;font:14px/1.5 var(--mono)}
+.collective-application-form label{display:grid;gap:4px}
+.collective-application-form input:not([type=checkbox]){width:100%;min-height:44px;padding:8px 10px;border:1px solid currentColor;background:white;color:var(--ink);font:16px var(--mono)}
+.collective-application-form .collective-sms-check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.collective-sms-check input{width:18px;height:18px;accent-color:var(--ink)}
+.collective-application-form button,.collective-legacy-sms>button,.collective-application-result button{justify-self:start;min-height:40px;padding:2px 6px;font:inherit;text-decoration:underline;text-underline-offset:3px}
+.collective-application-form p,.collective-application-result p,.collective-legacy-sms p{margin:0}
