@@ -97,6 +97,8 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     </main>
     <footer className="site-footer">
       <LocalClock site={site}/>
+      {networkEntrance && <a className="network-master" aria-label="Owner access"
+        href="https://01m9bk18p1h8d7r6v9wsrxz1nx-90783f2e41511c3cd9c7.myshopify.dev/owner">master</a>}
       {home && <RegionalSites activeId={activeId}/>}
       {productPage && (
         <Link
