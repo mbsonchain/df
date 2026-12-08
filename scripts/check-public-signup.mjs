@@ -15,7 +15,7 @@ const env = {
 globalThis.caches = {open: async () => new InMemoryCache()};
 globalThis.fetch = () => {throw new Error('Public pages must render without a provider request.');};
 
-const captionPath = '/captions/carlos-en.vtt?v=3';
+const captionPath = '/captions/carlos-en.vtt?v=4';
 
 function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
