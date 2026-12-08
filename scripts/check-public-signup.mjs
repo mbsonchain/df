@@ -15,6 +15,8 @@ const env = {
 globalThis.caches = {open: async () => new InMemoryCache()};
 globalThis.fetch = () => {throw new Error('Public pages must render without a provider request.');};
 
+const captionPath = '/captions/carlos-en.vtt?v=2';
+
 function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
 }
@@ -42,7 +44,7 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(html, /href="\/join"/);
   } else if (path.includes('network')) {
     assert.match(html, /carlosattempt2\.mp4/, path);
-    assert.ok(html.includes('src="/captions/carlos-en.vtt"'), path);
+    assert.ok(html.includes(`src="${captionPath}"`), path);
     assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
     const enter = html.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
     assert.match(enter, /href="\/network\/archive"/, path);
@@ -50,10 +52,16 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
   }
 }
 
-const captions = await get('/captions/carlos-en.vtt');
+const captions = await get(captionPath);
 assert.equal(captions.status, 200);
 assert.match(captions.headers.get('Content-Type') || '', /^text\/vtt\b/);
-assert.equal(await captions.text(), await readFile(new URL('../public/captions/carlos-en.vtt', import.meta.url), 'utf8'));
+const captionText = await captions.text();
+assert.equal(captionText, await readFile(new URL('../public/captions/carlos-en.vtt', import.meta.url), 'utf8'));
+for (const cue of captionText.trim().split(/\r?\n\r?\n/).slice(1)) {
+  const lines = cue.split(/\r?\n/);
+  assert.equal(lines.length, 2, 'Each timed cue displays one line');
+  assert.match(lines[1], /^(?:carlos|FORMAL): \S/);
+}
 
 const workIds = ['conamore', 'ghost-town'];
 const archive = await get('/network/archive');

@@ -48,7 +48,7 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
       <div className="desert-intro-content">
         {intro ? <div className="network-intro-stage">
           {filmState !== 'playing' && <div className="network-end-card" role="img" aria-label="FORMAL">
-            <span className="formal-wordmark"><FormalWordmark/></span>
+            <span className="formal-wordmark network-film-wordmark"><FormalWordmark/></span>
           </div>}
           {filmState !== 'finished' && <div ref={filmLayer} className={filmState === 'fading' ? 'network-film-out' : undefined}>
             <FormalVideo video={intro} title="Carlos — introducing desert FORMAL" minimal

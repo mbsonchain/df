@@ -83,7 +83,7 @@ export function FormalVideo({video, title, onEnded, requireComplete = false, min
   return <div className={`formal-video-wrap${minimal ? ' formal-video-minimal' : ''}`}>
     {minimal ? <button type="button" className="formal-video-surface" aria-label={`${title} — ${muted ? 'turn sound on' : 'turn sound off'}`} aria-pressed={!muted} onClick={toggleSound}>
       {film}
-      {caption && <span className="formal-film-caption" aria-hidden="true"><span>{caption}</span></span>}
+      {caption && <span className="formal-film-caption" aria-hidden="true">{caption}</span>}
     </button> : film}
     {failed ? <p className="formal-video-error" role="status">the film couldn’t load. <button type="button" onClick={() => {setFailed(false); setAttempt(value => value + 1);}}>try again</button></p> : null}
   </div>;

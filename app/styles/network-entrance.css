@@ -3,29 +3,35 @@
 .formal-film-caption {
   position: absolute;
   inset: auto 4% 5%;
-  color: #fff;
+  color: var(--pink);
   text-align: center;
-  font: 900 clamp(14px, 3.65cqi, 25px)/1.16 'articulat-heavy-cf', var(--sans);
-  white-space: pre-line;
+  font: 400 min(4.1cqi, 19px)/1.25 var(--mono);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 85%);
   pointer-events: none;
-}
-.formal-film-caption > span {
-  padding: .06em .26em;
-  background: rgb(0 0 0 / 76%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 .network-intro-stage > * { grid-area: 1 / 1; }
 
+/* The painted logo occupies 998 of the source film's 1280 pixels. */
+.desert-intro-content { --film-wordmark-width: 77.96875%; }
+
 .network-end-card {
-  display: grid;
-  place-items: center;
+  position: relative;
   aspect-ratio: 16 / 9;
   width: 100%;
   container-type: inline-size;
 }
 
-.network-end-card .formal-wordmark { font-size: 23cqi; }
+/* Register the Articulat ink, including the brush tips, to the film's end frame. */
+.network-end-card .network-film-wordmark {
+  position: absolute;
+  top: 49.87%;
+  left: 49.68%;
+  transform: translate(-50%, -50%) scaleY(.993);
+  display: block;
+  white-space: nowrap;
+  font-size: 21.08cqi;
+}
 
 .desert-introduction.film-ended .desert-bloom { visibility: hidden; }
 
@@ -39,7 +45,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  width: 100%;
+  width: var(--film-wordmark-width);
+  margin-inline: auto;
 }
 
 .network-entrance-actions .desert-join-link {
@@ -48,6 +55,7 @@
   padding-inline: 0;
   justify-content: flex-start;
   font-size: 14px;
+  text-decoration: none;
 }
 
 .network-entrance-actions .desert-join-link:last-child {
@@ -59,7 +67,7 @@
   isolation: isolate;
 }
 
-/* Keep the same landscape or portrait camo behind both the feed and scrolling work pages. */
+/* Share the landscape or portrait camo across the archive. */
 .is-desert-archive::before {
   content: '';
   position: fixed;
@@ -73,18 +81,35 @@
   background: transparent;
 }
 
-.is-desert-archive:has(.network-work) {
-  min-height: 100svh;
+html:has(.is-desert-archive),
+body:has(.is-desert-archive) {
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
+.site-shell.is-desert-archive {
+  height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: clip;
 }
 
-.is-desert-archive:has(.network-work) > .site-footer {
-  position: static;
-  margin-top: auto;
+.is-desert-archive > :is(.world-clock, .site-header, .site-footer) { flex-shrink: 0; }
+.is-desert-archive > .site-footer { position: static; }
+
+.is-desert-archive > main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
 }
+
+.is-desert-archive .desert-frame { border: 0; }
 
 .network-archive-page {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -103,6 +128,7 @@
   scrollbar-width: none;
 }
 
+.network-archive-page .desert-feed:focus-visible { outline-offset: -3px; }
 .network-archive-page .desert-feed::-webkit-scrollbar { display: none; }
 
 .network-archive-page .desert-entry {
@@ -157,15 +183,82 @@
   cursor: default;
 }
 
+.network-work {
+  display: grid;
+  grid-template-areas: "back" "meta" "media" "copy";
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: clamp(4px, 1cqh, 10px);
+  height: min(100%, calc(56.25cqw + 16rem), 690px);
+  margin: 0;
+  padding: clamp(6px, 1.5cqh, 16px) clamp(18px, 4vw, 36px);
+}
+
+.network-work .desert-back { grid-area: back; justify-self: start; }
+.network-work .desert-meta { grid-area: meta; margin: 0; }
+.network-work-copy { grid-area: copy; min-width: 0; }
+.network-work h1 { margin: 0 0 4px; }
+
 .network-work .read-link,
 .network-work .desert-back {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin: 0;
   font: 14px/1.5 var(--mono);
 }
 
-.network-destination-cover { display: block; }
+.network-work-media {
+  grid-area: media;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.network-work-media > * {
+  display: block;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+}
+
+.network-work-media .formal-video-wrap:has(.formal-video-error) {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.network-work-media .formal-video-wrap:has(.formal-video-error) video {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
+}
+
+.network-work-media .formal-video-error { padding: 0; }
+
+@media (orientation: landscape) and (max-height: 570px) {
+  .network-work {
+    height: 100%;
+    max-height: 370px;
+    grid-template-areas: "media back" "media meta" "media copy";
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: clamp(16px, 4vw, 32px);
+  }
+  .network-work .desert-meta { justify-content: flex-start; }
+  .network-work-copy { align-self: start; }
+  .network-work .desert-back, .network-work .read-link { min-height: 36px; }
+  .network-work .desert-description { line-height: 1.35; }
+}
+
+@media (orientation: landscape) and (max-height: 410px) {
+  .is-desert-archive > .site-header { height: 48px; }
+  .is-desert-archive .flower-switch { padding-block: 0; }
+  .is-desert-archive .flower-switch img { height: 40px; }
+  .network-work { padding-block: 4px; row-gap: 4px; }
+}
 
 @media (max-width: 760px) {
   .network-archive-page .desert-content { width: min(100%, 480px, 105cqh); }

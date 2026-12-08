@@ -14,7 +14,7 @@ export const mediaLibrary: {
 } = {
   carlosVideo: {
     src: `${formalMediaBase}carlosattempt2.mp4`,
-    captions: {src: '/captions/carlos-en.vtt', language: 'en', label: 'English'},
+    captions: {src: '/captions/carlos-en.vtt?v=2', language: 'en', label: 'English'},
   },
   amorePointImages: [],
 };

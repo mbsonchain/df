@@ -25,12 +25,16 @@ export default function Archive() {
   return <article className="desert-detail network-work" aria-labelledby="work-title">
     <Link className="desert-back" to={`/network/archive#offering-${work.id}`}>← back to archive</Link>
     <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
-    {work.video
-      ? <FormalVideo video={work.video} title={work.title}/>
-      : <a className="network-destination-cover" href={work.href} aria-label={work.linkLabel}><DesertMedia item={work}/></a>}
-    <h1 id="work-title">{work.title}</h1>
-    <p className="desert-description">{work.description}</p>
-    <a className="read-link" href={work.href}>{work.linkLabel}</a>
+    <div className="network-work-media">
+      {work.video
+        ? <FormalVideo video={work.video} title={work.title}/>
+        : <a className="network-destination-cover" href={work.href} aria-label={work.linkLabel}><DesertMedia item={work}/></a>}
+    </div>
+    <div className="network-work-copy">
+      <h1 id="work-title">{work.title}</h1>
+      <p className="desert-description">{work.description}</p>
+      <a className="read-link" href={work.href}>{work.linkLabel}</a>
+    </div>
   </article>;
 }
 
