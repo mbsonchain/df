@@ -2,7 +2,7 @@
 
 ## Start with one owner on preview
 
-FORMAL’s native accounts use Shopify for the member roster and Twilio Verify for SMS verification. Set `FORMAL_IDENTITY_PROVIDER=twilio` to select this mode. The owner signs in at `/owner` using a username, password and a code sent to one phone number configured on the server. Owner authentication works before the Shopify roster is connected. Members use a separate invitation and set their own usernames and passwords.
+FORMAL’s native accounts use Shopify for the member roster and Twilio Verify for SMS verification. Set `FORMAL_IDENTITY_PROVIDER=twilio` to select this mode. The owner signs in at `/owner` using a username, password and a code sent to one phone number configured on the server. The private trial owner flow uses a Shopify app installation to limit verification attempts. An owner with a custom paid Verify service uses Twilio’s configured rate limits. Members use a separate invitation and set their own usernames and passwords.
 
 In Shopify Admin, open **Hydrogen → FORMAL storefront → Storefront settings → Environments and variables**. Add a private custom environment and select the existing `formal-messaging-suite` branch. Use that environment’s generated stable HTTPS URL, including for `/owner`. The shared Preview environment has only per-deployment URLs. Put preview credentials exclusively in this dedicated private environment. Use the Production column only for a later approved release. Mark credentials as secrets in Oxygen and redeploy after changing bindings.
 
@@ -13,14 +13,22 @@ In Shopify Admin, open **Hydrogen → FORMAL storefront → Storefront settings 
 | Session signing | `SESSION_SECRET` | Independent `SESSION_SECRET`. Use a strong random value of at least 32 characters in each environment |
 | Owner credentials | `FORMAL_OWNER_USERNAME`, `FORMAL_OWNER_PASSWORD` | `FORMAL_PREVIEW_OWNER_USERNAME`, `FORMAL_PREVIEW_OWNER_PASSWORD` |
 | Owner SMS destination | `FORMAL_OWNER_PHONE` in E.164 format | `FORMAL_PREVIEW_OWNER_PHONE` set to a phone the tester controls |
-| Twilio Verify | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | `TWILIO_PREVIEW_ACCOUNT_SID`, `TWILIO_PREVIEW_AUTH_TOKEN`, `TWILIO_PREVIEW_VERIFY_SERVICE_SID` from the trial account and Verify Service used for testing |
+| Twilio Verify | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | `TWILIO_PREVIEW_ACCOUNT_SID`, `TWILIO_PREVIEW_AUTH_TOKEN`, `TWILIO_PREVIEW_VERIFY_SERVICE_SID` from your current trial account and its assigned Verify service for the first owner test |
+| Private trial owner mode | Leave unset | Set `FORMAL_PREVIEW_VERIFY_TRIAL=true` only for the owner rehearsal with a trial account |
 | Eligible destinations | `FORMAL_SMS_SENDING_COUNTRIES` defaults to `US,CA` | Same variable, restricted to the countries under test |
 
-One Twilio trial account is sufficient for the first owner test. Set only the preview-prefixed Twilio bindings in the private environment. When preparing production, keep its credentials in Production and remove or rotate the test bindings before reusing the account there.
+### Private preview using a Twilio trial
 
-Use a Verify Service SID beginning with `VA`. On a Twilio trial, the test destination must already be verified in that account. The preview can send actual verification codes to its own test phones. It cannot send production announcements or membership invitations.
+1. In Twilio Console, open **Identity → Verify → Overview → Try out Verify**. Select the verified mobile number Matteo will use for owner sign-in. Twilio automatically verifies the signup phone. Under the trial’s API example, copy the `VA…` identifier from its request URL into `TWILIO_PREVIEW_VERIFY_SERVICE_SID`. The current trial supplies a shared service. Creating a custom Verify service and its programmable rate limits requires an upgraded account. [Twilio Verify trial](https://www.twilio.com/docs/usage/trials/try-out-verify)
+2. In the private custom Oxygen environment, set `FORMAL_PREVIEW_VERIFY_TRIAL=true`, the preview account SID and auth token, and Matteo’s verified number in `FORMAL_PREVIEW_OWNER_PHONE`. Pin both origin variables to the environment’s stable HTTPS address on a Shopify Oxygen subdomain. One Twilio account is sufficient for this test. Set only the preview-prefixed Twilio credentials in the private environment.
+3. Connect the private preview Shopify app installation using the Shopify bindings below. The preview stores owner login attempt counts on this installation, in a preview-only namespace. All browsers share a limit of three verification starts per ten minutes, eight starts per day and five code checks per ten minutes. The test stops if the store cannot reserve an attempt.
+4. Redeploy the private environment and open `/owner`. The preview verifies the Twilio account is an active trial before sending or checking a code. Twilio sends its standard trial text to the pinned owner phone. Enter the six-digit code in the same browser where sign-in started.
 
-Configure the Verify Service’s `formal_owner` rate limit before testing. In a private shell with the environment’s Twilio credentials available, run `node scripts/setup-twilio-verify.mjs --preview` for preview or `node scripts/setup-twilio-verify.mjs` for production. Add `--dry-run` to inspect the proposed setup first. Supply the environment’s Verify Service SID to use an existing service. Copy the resulting `VA` SID into the matching Oxygen variable and redeploy. The script configures the service and its rate limits without sending an SMS, charging for a number or upgrading the account. Owner sign-in requires limits of at most three verification starts per 600 seconds and eight per 86,400 seconds. [Twilio Verify service rate limits](https://www.twilio.com/docs/verify/api/programmable-rate-limits)
+Trial mode is available only for owner sign-in. Testing invited-member activation or recovery requires a custom Verify service. Paid SMS invitations, campaign delivery and RCS are separate from Verify. Upgrading the account disables trial-mode requests. Remove the trial flag when switching to the paid setup.
+
+### Custom Verify service for a paid environment
+
+Configure the Verify Service’s `formal_owner` rate limit before testing. With the environment’s Twilio credentials in a private shell, run `node scripts/setup-twilio-verify.mjs --preview` for a paid preview or `node scripts/setup-twilio-verify.mjs` for production. Add `--dry-run` to inspect the proposed setup first. Supply the environment’s Verify Service SID to use an existing service. Copy the resulting `VA` SID into the matching Oxygen variable and redeploy. The script configures the service and its rate limits without sending an SMS, charging for a number or upgrading the account. Owner sign-in requires limits of at most three verification starts per 600 seconds and eight per 86,400 seconds. [Twilio Verify service rate limits](https://www.twilio.com/docs/verify/api/programmable-rate-limits)
 
 **Owner acceptance check.** Matteo opens `/owner?next=/admin/messaging-connection` on the configured preview domain, signs in, enters the code received on his phone and opens **connection**. Then he opens `/network/archive` in the same session. Once the roster is connected, he also opens `/admin/collective` and `/admin/messaging`. Signing out at `/owner` should return private routes to sign-in. Keep the current public release on main until Matteo completes the real owner sign-in and confirms access. After that confirmation, configure the separate production bindings, release the tested branch and repeat the check on the canonical domain.
 
@@ -50,6 +58,6 @@ Leave `FORMAL_IDENTITY_PROVIDER` unset for Clerk-based accounts. Supply matching
 
 ## Checks
 
-Run `npm run typecheck`, `node scripts/check-twilio.mjs`, `node scripts/check-twilio-verify.mjs` and `node scripts/check-messaging-ledger.mjs`. Build with `npm run build`, then run `node scripts/check-suite-integration.mjs` and `node scripts/check-public-signup.mjs`. These checks use fixtures and intercepted requests. The owner acceptance check above requires the real preview deployment and phone.
+Run `npm run typecheck`, `node scripts/check-twilio.mjs`, `node scripts/check-twilio-verify.mjs`, `node scripts/check-trial-owner-attempts.mjs` and `node scripts/check-messaging-ledger.mjs`. Build with `npm run build`, then run `node scripts/check-suite-integration.mjs` and `node scripts/check-public-signup.mjs`. These checks use fixtures and intercepted requests. The owner acceptance check above requires the real preview deployment and phone.
 
 [Shopify Oxygen environments](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/environments)

@@ -1,6 +1,8 @@
 import {isProductionSmsOrigin, matchesCollectiveOrigin} from './collective-origin';
 import {normalizeCollectivePhone, smsSendingCountries, supportsCollectiveSms} from './collective-phone';
 import {twilioApiCredentials} from './twilio.server';
+import {getTwilioAccountStatus} from './twilio-account.server';
+import {isPrivateTrialOwnerPreview, reserveTrialOwnerAttempt} from './trial-owner-attempts.server';
 
 declare global {
   interface Env {
@@ -12,15 +14,18 @@ declare global {
   }
 }
 
-type Configuration = {account: string; user: string; password: string; service: string};
+type Purpose = 'member' | 'owner';
+type Configuration = {account: string; user: string; password: string; service: string; trialOwner: boolean};
 type Failure = 'invalid' | 'limited' | 'unavailable';
 type Started = {status: 'pending'; sid: string} | {status: Failure};
 type Challenge = {phone: string; sid?: string};
 const serviceSid = /^VA[\da-fA-F]{32}$/;
 const verificationSid = /^VE[\da-fA-F]{32}$/;
 
-function configuration(env: Env, requestUrl: string): Configuration | null {
+function configuration(env: Env, requestUrl: string, purpose: Purpose): Configuration | null {
   if (import.meta.env?.DEV) return null;
+  const trialOwner = env.FORMAL_PREVIEW_VERIFY_TRIAL === 'true';
+  if (trialOwner && (purpose !== 'owner' || !isPrivateTrialOwnerPreview(env, requestUrl))) return null;
   if (import.meta.env?.VITE_FORMAL_PREVIEW === 'true') {
     if (!matchesCollectiveOrigin(requestUrl, env.FORMAL_VERIFY_PREVIEW_ORIGIN)) return null;
     const host = new URL(requestUrl).hostname;
@@ -32,21 +37,23 @@ function configuration(env: Env, requestUrl: string): Configuration | null {
     if (!account || !/^AC[\da-fA-F]{32}$/.test(account) || !service || !serviceSid.test(service) || !password ||
       account.toLowerCase() === env.TWILIO_ACCOUNT_SID?.toLowerCase() ||
       service.toLowerCase() === env.TWILIO_VERIFY_SERVICE_SID?.toLowerCase() || password === env.TWILIO_AUTH_TOKEN) return null;
-    return {account, user: account, password, service};
+    return {account, user: account, password, service, trialOwner};
   }
-  if (!isProductionSmsOrigin(requestUrl) || !matchesCollectiveOrigin(requestUrl, env.FORMAL_SITE_ORIGIN)) return null;
+  if (trialOwner || !isProductionSmsOrigin(requestUrl) || !matchesCollectiveOrigin(requestUrl, env.FORMAL_SITE_ORIGIN)) return null;
   const credentials = twilioApiCredentials(env);
   const service = env.TWILIO_VERIFY_SERVICE_SID;
-  return credentials && service && serviceSid.test(service) ? {...credentials, service} : null;
+  return credentials && service && serviceSid.test(service) ? {...credentials, service, trialOwner: false} : null;
 }
 
-export function verifySmsConfigured(env: Env, requestUrl: string) {
-  return Boolean(configuration(env, requestUrl));
+export function verifySmsConfigured(env: Env, requestUrl: string, purpose: Purpose = 'member') {
+  return Boolean(configuration(env, requestUrl, purpose));
 }
 
-function forSubmission(env: Env, request: Request) {
+function forSubmission(env: Env, request: Request, purpose: Purpose) {
   if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin) return null;
-  return configuration(env, request.url);
+  const config = configuration(env, request.url, purpose);
+  if (config?.trialOwner && !['/owner', '/owner.data'].includes(new URL(request.url).pathname)) return null;
+  return config;
 }
 
 function destination(env: Env, rawPhone: string) {
@@ -119,16 +126,34 @@ function bound(record: Record<string, unknown>, config: Configuration, challenge
     (!challenge.sid || record.sid === challenge.sid);
 }
 
+// A trial cannot accept programmable RateLimits or a VerificationSid in its check request.
+// Reserve a durable, globally shared owner attempt and verify account type on each operation.
+// An upgraded account must switch to an independently configured full Verify service.
+async function authorizeTrialOwner(env: Env, request: Request, config: Configuration, phone: string, action: 'start' | 'check'): Promise<Failure | null> {
+  if (phone !== normalizeCollectivePhone(env.FORMAL_PREVIEW_OWNER_PHONE)) return 'invalid';
+  try {
+    const budget = await reserveTrialOwnerAttempt(env, request, action);
+    if (budget !== 'ok') return budget;
+    const account = await getTwilioAccountStatus({...env, TWILIO_ACCOUNT_SID: config.account, TWILIO_AUTH_TOKEN: config.password}, true);
+    return account === 'trial' ? null : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 // Routes authorize the owner, invitation, or existing member before calling this method.
 // A member start already holds its durable per-phone and per-visitor attempt reservations.
-export async function startSmsVerification(env: Env, request: Request, rawPhone: string, purpose: 'member' | 'owner' = 'member'): Promise<Started> {
-  const config = forSubmission(env, request);
+export async function startSmsVerification(env: Env, request: Request, rawPhone: string, purpose: Purpose = 'member'): Promise<Started> {
+  const config = forSubmission(env, request, purpose);
   if (!config) return {status: 'unavailable'};
   const phone = destination(env, rawPhone);
   if (!phone) return {status: 'invalid'};
   const fields = new URLSearchParams({Channel: 'sms', To: phone});
   // The provider-owned bucket is shared by every owner login, including requests from different IPs.
-  if (purpose === 'owner') {
+  if (config.trialOwner) {
+    const failure = await authorizeTrialOwner(env, request, config, phone, 'start');
+    if (failure) return {status: failure};
+  } else if (purpose === 'owner') {
     const ownerPhone = import.meta.env?.VITE_FORMAL_PREVIEW === 'true' ? env.FORMAL_PREVIEW_OWNER_PHONE : env.FORMAL_OWNER_PHONE;
     if (phone !== normalizeCollectivePhone(ownerPhone)) return {status: 'invalid'};
     if (!await ownerRateLimited(env, config)) return {status: 'unavailable'};
@@ -143,13 +168,22 @@ export async function startSmsVerification(env: Env, request: Request, rawPhone:
   return {status: 'pending', sid: row.sid};
 }
 
-export async function checkSmsVerification(env: Env, request: Request, rawPhone: string, sid: string, code: string): Promise<'approved' | Failure> {
-  const config = forSubmission(env, request);
+export async function checkSmsVerification(env: Env, request: Request, rawPhone: string, sid: string, code: string, purpose: Purpose = 'member'): Promise<'approved' | Failure> {
+  const config = forSubmission(env, request, purpose);
   if (!config) return 'unavailable';
   const phone = destination(env, rawPhone);
   if (!phone || !verificationSid.test(sid) || !/^\d{4,10}$/.test(code)) return 'invalid';
-  // VerificationSid identifies this specific challenge. Never check merely by destination phone.
-  const result = await submit(config, 'VerificationCheck', new URLSearchParams({VerificationSid: sid, Code: code}));
+  let fields;
+  if (config.trialOwner) {
+    if (code.length !== 6) return 'invalid';
+    const failure = await authorizeTrialOwner(env, request, config, phone, 'check');
+    if (failure) return failure;
+    fields = new URLSearchParams({To: phone, Code: code});
+  } else {
+    fields = new URLSearchParams({VerificationSid: sid, Code: code});
+  }
+  // Even when the trial endpoint accepts only To+Code, the response must still identify the exact original VE.
+  const result = await submit(config, 'VerificationCheck', fields);
   if (result.error) return result.error;
   const row = result.record;
   if (!bound(row, config, {phone, sid})) return 'invalid';

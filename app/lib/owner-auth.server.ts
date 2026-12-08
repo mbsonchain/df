@@ -25,7 +25,7 @@ export {privateHeaders as ownerHeaders};
 type Ticket = {kind: 'challenge' | 'session'; nonce: string; created: number; expires: number; next: string; verification?: string};
 
 function config(env: Env, requestUrl: string) {
-  if (env.FORMAL_IDENTITY_PROVIDER !== 'twilio' || !env.SESSION_SECRET || !verifySmsConfigured(env, requestUrl)) return null;
+  if (env.FORMAL_IDENTITY_PROVIDER !== 'twilio' || !env.SESSION_SECRET || !verifySmsConfigured(env, requestUrl, 'owner')) return null;
   const origin = new URL(requestUrl).origin;
   const production = ['https://desertformal.com', 'https://www.desertformal.com'].includes(origin);
   if (production && import.meta.env?.VITE_FORMAL_PREVIEW === 'true') return null;
@@ -36,7 +36,8 @@ function config(env: Env, requestUrl: string) {
   if (!username || !password || !phone || !/^\+[1-9]\d{6,14}$/.test(phone)) return null;
   return {origin, username, password, phone, stage: production ? 'production' : 'preview',
     issuer: production ? [env.TWILIO_ACCOUNT_SID, env.TWILIO_VERIFY_SERVICE_SID, env.TWILIO_AUTH_TOKEN, env.TWILIO_API_KEY_SID, env.TWILIO_API_KEY_SECRET] :
-      [env.TWILIO_PREVIEW_ACCOUNT_SID, env.TWILIO_PREVIEW_VERIFY_SERVICE_SID, env.TWILIO_PREVIEW_AUTH_TOKEN]};
+      [env.TWILIO_PREVIEW_ACCOUNT_SID, env.TWILIO_PREVIEW_VERIFY_SERVICE_SID, env.TWILIO_PREVIEW_AUTH_TOKEN,
+        ...(env.FORMAL_PREVIEW_VERIFY_TRIAL === 'true' ? ['trial-owner-only'] : [])]};
 }
 
 export function ownerAuthConfigured(env: Env, requestUrl: string) {return Boolean(config(env, requestUrl));}
@@ -137,7 +138,7 @@ export async function handleOwnerAction(request: Request, env: Env) {
     const ticket = await readTicket(request, key);
     const code = fields.get('code')?.trim() || '';
     if (ticket?.kind !== 'challenge' || !ticket.verification || !/^\d{4,10}$/.test(code)) return error('Check your code or start a new sign-in.', 403);
-    const status = await checkSmsVerification(env, request, settings.phone, ticket.verification, code);
+    const status = await checkSmsVerification(env, request, settings.phone, ticket.verification, code, 'owner');
     if (status === 'limited') return error('Too many attempts. Try again later.', 429);
     if (status === 'unavailable') return error('Verification is temporarily unavailable.', 503);
     if (status !== 'approved') return error('Check your code or start a new sign-in.', 403);

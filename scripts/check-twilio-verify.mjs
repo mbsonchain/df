@@ -2,8 +2,20 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build} from 'esbuild';
 
-async function adapter(preview, dev = false) {
-  const bundle = await build({entryPoints: ['app/lib/twilio-verify.server.ts'], bundle: true, format: 'esm', platform: 'node', write: false,
+async function adapter(preview, dev = false, trialStore = false) {
+  // Exercise the real preview-origin checks and rate-limit policy with only Shopify storage replaced.
+  const plugins = trialStore ? [{name:'offline-store', setup(b) {
+    b.onResolve({filter:/^\.\/collective-shopify\.server$/}, a => ({path:a.path,namespace:'offline'}));
+    b.onLoad({filter:/.*/,namespace:'offline'}, () => ({contents:`
+      export async function readField(env, kind, key) {
+        if (env.fixtureBudget === 'unavailable') throw Error('offline');
+        const times = env.fixtureBudget === 'limited' ? Array.from({length: key === 'start' ? 3 : 5}, () => Date.now()) : null;
+        return {key, value:times, digest:times ? 'read' : null, namespace:'formal_preview_trial_owner_attempts'};
+      }
+      export async function writeFields() {return true;}
+    `}));
+  }}] : [];
+  const bundle = await build({entryPoints: ['app/lib/twilio-verify.server.ts'], bundle: true, format: 'esm', platform: 'node', write: false, plugins,
     define: {'import.meta.env': JSON.stringify({DEV: dev, VITE_FORMAL_PREVIEW: String(preview)})}});
   return import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 }
@@ -118,6 +130,85 @@ test('Verify checks bind the specific attempt, service, account, channel and pho
   f.mock.mockImplementation(async () => {throw Error('temporary provider failure');});
   assert.equal(await production.checkSmsVerification(env, request(), phone, sid, '123456'), 'unavailable');
   assert.equal(f.mock.callCount(), 11);
+});
+
+const trialPreview = await adapter(true, false, true);
+const trialOrigin = 'https://staging-formal.o2.myshopify.dev';
+const trialEnv = {...sandbox, FORMAL_PREVIEW_VERIFY_TRIAL:'true', FORMAL_PREVIEW_OWNER_PHONE:phone,
+  FORMAL_SITE_ORIGIN:trialOrigin, FORMAL_VERIFY_PREVIEW_ORIGIN:trialOrigin, FORMAL_SHOPIFY_SHOP:'formal-fixture.myshopify.com',
+  FORMAL_SHOPIFY_CLIENT_ID:'fixture-client', FORMAL_SHOPIFY_CLIENT_SECRET:'fixture-installation'};
+const trialAccount = {sid:sandbox.TWILIO_PREVIEW_ACCOUNT_SID, status:'active', type:'Trial'};
+const trialRow = {...row, service_sid:sandbox.TWILIO_PREVIEW_VERIFY_SERVICE_SID, account_sid:trialAccount.sid};
+const checkTrial = (settings, code = '123456') => trialPreview.checkSmsVerification(settings, request(trialOrigin), phone, sid, code, 'owner');
+
+test('private trial sends To and Channel only; To+Code approval must match the signed challenge and recipient', async t => {
+  let payload = trialRow;
+  const posts = [];
+  let accountChecks = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.headers.Authorization, 'Basic '+btoa(sandbox.TWILIO_PREVIEW_ACCOUNT_SID+':'+sandbox.TWILIO_PREVIEW_AUTH_TOKEN));
+    if (init.method === 'GET') {
+      assert.equal(url, 'https://api.twilio.com/2010-04-01/Accounts/'+trialAccount.sid+'.json');
+      accountChecks++;
+      return Response.json(trialAccount);
+    }
+    const start = payload.status === 'pending';
+    assert.equal(url, 'https://verify.twilio.com/v2/Services/'+trialRow.service_sid + (start ? '/Verifications' : '/VerificationCheck'));
+    posts.push(Object.fromEntries(init.body));
+    return Response.json(payload, {status:start ? 201 : 200});
+  });
+  assert.equal(trialPreview.verifySmsConfigured(trialEnv,trialOrigin,'owner'),true);
+  assert.equal(trialPreview.verifySmsConfigured(trialEnv,trialOrigin),false);
+  assert.deepEqual(await trialPreview.startSmsVerification(trialEnv,request(trialOrigin),phone,'owner'),{status:'pending',sid});
+  const approved = {...trialRow,status:'approved',valid:true};
+  payload = approved;
+  assert.equal(await checkTrial(trialEnv),'approved');
+  for (const mismatch of [{sid:'VE'+'9'.repeat(32)}, {account_sid:env.TWILIO_ACCOUNT_SID}, {service_sid:env.TWILIO_VERIFY_SERVICE_SID},
+    {channel:'call'}, {to:'+14155550188'}, {valid:false}, {status:'expired'}]) {
+    payload = {...approved,...mismatch};
+    assert.equal(await checkTrial(trialEnv),'invalid');
+  }
+  assert.deepEqual(posts[0],{Channel:'sms',To:phone});
+  assert.ok(posts.slice(1).every(fields => Object.keys(fields).sort().join(',') === 'Code,To' && fields.To === phone && fields.Code === '123456'));
+  assert.equal(accountChecks,posts.length);
+});
+
+test('private trial refuses members, other phones, origin changes, malformed codes and storage failures before contacting Twilio', async t => {
+  const f = t.mock.method(globalThis,'fetch',async () => {throw Error('unexpected network request');});
+  for (const [mode,config,url] of [[production,trialEnv,trialOrigin],[dev,trialEnv,trialOrigin],
+    [trialPreview,{...trialEnv,FORMAL_SITE_ORIGIN:env.FORMAL_SITE_ORIGIN},trialOrigin],
+    [trialPreview,{...trialEnv,FORMAL_VERIFY_PREVIEW_ORIGIN:env.FORMAL_SITE_ORIGIN,FORMAL_SITE_ORIGIN:env.FORMAL_SITE_ORIGIN},env.FORMAL_SITE_ORIGIN],
+    [trialPreview,{...trialEnv,FORMAL_SHOPIFY_CLIENT_SECRET:''},trialOrigin]]) {
+    assert.equal(mode.verifySmsConfigured(config,url,'owner'),false);
+    assert.deepEqual(await mode.startSmsVerification(config,request(url),phone,'owner'),{status:'unavailable'});
+  }
+  assert.deepEqual(await trialPreview.startSmsVerification(trialEnv,request(trialOrigin),phone),{status:'unavailable'});
+  assert.equal(await trialPreview.checkSmsVerification(trialEnv,request(trialOrigin),phone,sid,'123456'),'unavailable');
+  assert.deepEqual(await trialPreview.startSmsVerification(trialEnv,request(trialOrigin),'+14155550188','owner'),{status:'invalid'});
+  assert.equal(await trialPreview.checkSmsVerification(trialEnv,request(trialOrigin),'+14155550188',sid,'123456','owner'),'invalid');
+  assert.equal(await checkTrial(trialEnv,'1234'),'invalid');
+  const otherRoute = new Request(trialOrigin+'/api/collective/account',{method:'POST',headers:{Origin:trialOrigin}});
+  assert.deepEqual(await trialPreview.startSmsVerification(trialEnv,otherRoute,phone,'owner'),{status:'unavailable'});
+  for (const fixtureBudget of ['limited','unavailable']) {
+    const settings = {...trialEnv,fixtureBudget};
+    assert.deepEqual(await trialPreview.startSmsVerification(settings,request(trialOrigin),phone,'owner'),{status:fixtureBudget});
+    assert.equal(await checkTrial(settings),fixtureBudget);
+  }
+  assert.equal(f.mock.callCount(),0);
+});
+
+test('upgraded, inactive or unconfirmed trial account cannot send or check an owner code in trial mode', async t => {
+  let account;
+  const requests = [];
+  t.mock.method(globalThis,'fetch',async (url, init) => {
+    requests.push(init.method); return Response.json(account, {status:200});
+  });
+  for (const change of [{type:'Full'},{status:'suspended'},{sid:env.TWILIO_ACCOUNT_SID},{type:'unexpected'}]) {
+    account = {...trialAccount,...change};
+    assert.deepEqual(await trialPreview.startSmsVerification(trialEnv,request(trialOrigin),phone,'owner'),{status:'unavailable'});
+    assert.equal(await checkTrial(trialEnv),'unavailable');
+  }
+  assert.deepEqual(requests,Array(8).fill('GET'));
 });
 
 const {setupVerify} = await import('./setup-twilio-verify.mjs');

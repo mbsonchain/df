@@ -13,6 +13,9 @@ class ProviderError extends Error {
 }
 
 export async function setupVerify(env, {preview = false, dryRun = false, request = fetch} = {}) {
+  if (preview && env.FORMAL_PREVIEW_VERIFY_TRIAL === 'true') {
+    throw Error('Use the shared trial Verify service SID shown in Twilio Console for this preview. Custom service setup requires an upgraded account.');
+  }
   const prefix = preview ? 'TWILIO_PREVIEW_' : 'TWILIO_';
   const account = env[prefix + 'ACCOUNT_SID'];
   const token = env[prefix + 'AUTH_TOKEN'];
