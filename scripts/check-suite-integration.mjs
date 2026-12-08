@@ -35,6 +35,7 @@ const verify = verificationProvider(accountSid);
 const unexpected = [];
 let revision = 0;
 let accountType = 'Full';
+let loseMessageResponse = false;
 
 function jwt(user, claims = {}) {
   const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -110,6 +111,7 @@ const responses = async (input, init) => {
     assert.equal(params.get('MessagingServiceSid'), serviceSid);
     const sid = `SM${String(outgoing.length + 1).padStart(32, '0')}`;
     outgoing.push({params, sid});
+    if (loseMessageResponse) throw new Error('Simulated lost provider response');
     return Response.json({account_sid: accountSid, sid, status: 'queued'}, {status: 201});
   }
   unexpected.push(url.origin + url.pathname);
@@ -130,7 +132,8 @@ try {
         ...(user ? {authorization: 'Bearer ' + jwt(user, claims)} : {}), ...headers},
     }), requestEnv, {waitUntil() {}});
   };
-  const apply = (person, marketing, extra = {}, requestEnv = env) => siteRequest('/api/collective/apply', {requestEnv, json: {
+  const apply = (person, marketing, extra = {}, requestEnv = env) => siteRequest(new URL('/api/collective/apply', requestEnv.FORMAL_SITE_ORIGIN), {
+    requestEnv, headers: {origin: requestEnv.FORMAL_SITE_ORIGIN, 'oxygen-buyer-ip': '192.0.2.' + Number(person.phone.slice(-2))}, json: {
     phone: person.phone, applicationSmsConsent: true, consentVersion: 'collective-application-v2-2026-12-08',
     marketing, ...(marketing ? {marketingConsentVersion: 'formal-promotional-v1-2026-12-08'} : {}), ...extra,
   }});
@@ -178,22 +181,31 @@ try {
   await assertGated('/network/formal/ghost-town');
   assert.equal((await apply(applicant, false, {applicationSmsConsent: false})).status, 422);
   assert.equal((await apply(subscriber, true, {marketingConsentVersion: 'outdated'})).status, 422);
+  assert.equal((await apply(applicant, false, {phone: '555-0181'})).status, 422);
+  assert.equal((await apply(applicant, false, {phone: '+44 7700 900123'})).status, 422);
   assert.equal(fields.size, 0);
-  assert.equal((await apply(applicant, false)).status, 204);
-  assert.equal((await apply(subscriber, true)).status, 204);
+  assert.equal((await apply(applicant, false, {phone: '(202) 555-0181'})).status, 204);
+  assert.equal(outgoing.length, 0, 'Application-only consent does not trigger a marketing confirmation');
+  const optIn = () => apply(subscriber, true, {phone: '1 416 555 0182'});
+  const optIns = await Promise.all([optIn(), optIn()]);
+  assert.deepEqual(optIns.map(r => r.status), [204, 204]);
+  assert.equal(outgoing.length, 1, 'Concurrent signups confirm the newly bound consent only once');
+  const confirmation = "FORMAL: You're subscribed to recurring FORMAL announcements. Frequency varies. Msg & data rates may apply. Reply HELP for help or STOP to opt out.";
+  assert.equal(outgoing[0].params.get('Body'), confirmation);
+  assert.equal(outgoing[0].params.get('To'), subscriber.phone);
   assert.equal(member(applicant).status, 'pending');
   assert.ok(!member(applicant).marketing_consented_at);
   assert.ok(member(subscriber).marketing_consented_at);
   await assertGated('/network/archive/ghost-town', applicant);
   await assertGated('/admin/messaging', applicant);
   assert.equal((await review('approve', applicant)).status, 403);
-  assert.equal(outgoing.length, 0);
+  assert.equal(outgoing.length, 1);
 
   const approved = await review('approve');
   assert.equal(approved.status, 200);
   assert.equal(member(applicant).status, 'invited');
-  assert.equal(outgoing.length, 1, 'Approval dispatches one SMS');
-  const invite = outgoing[0].params;
+  assert.equal(outgoing.length, 2, 'Approval dispatches one SMS');
+  const invite = outgoing.at(-1).params;
   assert.equal(invite.get('To'), applicant.phone);
   const claimUrl = new URL(invite.get('Body').match(/https?:\/\/[^\s]+/)?.[0]);
   assert.equal(claimUrl.origin, origin);
@@ -264,16 +276,16 @@ try {
   assert.equal((await admin({...send, confirm: ''})).status, 400);
   assert.equal((await admin({...send, revision: String(initialRevision)})).status, 409);
   assert.equal((await admin(send, {user: subscriber})).status, 403);
-  assert.equal(outgoing.length, 1);
-  assert.equal((await admin(send)).status, 200);
-  assert.equal(outgoing.length, 1, 'Committing the audience must not send yet');
-  assert.equal((await admin({...send, revision: String(campaign(id).revision)})).status, 200);
   assert.equal(outgoing.length, 2);
+  assert.equal((await admin(send)).status, 200);
+  assert.equal(outgoing.length, 2, 'Committing the audience must not send yet');
+  assert.equal((await admin({...send, revision: String(campaign(id).revision)})).status, 200);
+  assert.equal(outgoing.length, 3);
   const last = outgoing.at(-1);
   assert.equal(last.params.get('To'), subscriber.phone);
   assert.match(last.params.get('Body'), /FORMAL: Doors at seven[.]\nReply STOP to opt out[.]/);
   await admin(send);
-  assert.equal(outgoing.length, 2, 'Replaying a submitted campaign must not send a duplicate');
+  assert.equal(outgoing.length, 3, 'Replaying a submitted campaign must not send a duplicate');
 
   function callback(path, form, token = env.TWILIO_AUTH_TOKEN) {
     const url = new URL(path, origin).href;
@@ -294,7 +306,7 @@ try {
   const reply = {intent: 'reply', sid: question.MessageSid, requestId: randomUUID(), text: 'At the venue in your invitation.'};
   assert.equal((await admin(reply)).status, 200);
   await admin(reply);
-  assert.equal(outgoing.length, 3, 'A reply submitted twice must send one SMS');
+  assert.equal(outgoing.length, 4, 'A reply submitted twice must send one SMS');
   assert.equal(outgoing.at(-1).params.get('To'), subscriber.phone);
   const stop = {AccountSid: accountSid, From: subscriber.phone, To: '+12025550183', MessageSid: 'SM' + '3'.repeat(32),
     MessagingServiceSid: serviceSid, Body: 'STOP', OptOutType: 'STOP'};
@@ -344,6 +356,43 @@ try {
   assert.equal((await retryApproval()).status, 200);
   assert.equal(outgoing.length, sentBeforeTrial + 1, 'Retrying the queued invitation must never send a duplicate');
   await checkNativeIdentity({siteRequest, env, verify, apply, member, outgoing});
+  const beforeEnrollmentChecks = outgoing.length;
+  assert.equal((await optIn()).status, 204);
+  const start = {...stop, Body: 'START', OptOutType: 'START', MessageSid: 'SM' + '6'.repeat(32)};
+  assert.equal((await callback('/api/twilio/inbound', start)).status, 200);
+  assert.equal((await apply(subscriber, false)).status, 204);
+  assert.equal(outgoing.length, beforeEnrollmentChecks, 'STOP blocks signup and START alone grants no marketing consent');
+  assert.equal((await optIn()).status, 204);
+  assert.equal((await optIn()).status, 204);
+  assert.equal(outgoing.length, beforeEnrollmentChecks + 1, 'Fresh explicit consent after START confirms once');
+  assert.equal(outgoing.at(-1).params.get('Body'), confirmation);
+
+  const pausedContact = {phone: '+12025550173'};
+  const trialContact = {phone: '+12025550174'};
+  const previewContact = {phone: '+12025550175'};
+  const beforePaused = outgoing.length;
+  assert.equal((await apply(pausedContact, true, {}, sendsPaused)).status, 204);
+  assert.equal((await apply(previewContact, true, {}, {...env, FORMAL_SITE_ORIGIN: 'https://network-preview.o2.myshopify.dev'})).status, 204);
+  accountType = 'Trial';
+  assert.equal((await apply(trialContact, true, {}, {...env})).status, 204);
+  accountType = 'Full';
+  assert.equal((await apply(pausedContact, true)).status, 204);
+  assert.equal((await apply(trialContact, true)).status, 204);
+  assert.equal(outgoing.length, beforePaused, 'Preview, paused and trial signups never trigger a later enrollment blast');
+
+  const failedContact = {phone: '+12025550176'};
+  loseMessageResponse = true;
+  const savedApplication = await apply(failedContact, true);
+  loseMessageResponse = false;
+  assert.equal(savedApplication.status, 204);
+  assert.equal(await savedApplication.text(), '');
+  assert.ok(member(failedContact).marketing_consented_at);
+  assert.equal((await apply(failedContact, true)).status, 204);
+  assert.equal(outgoing.length, beforePaused + 1, 'An uncertain provider result cannot be retried by the public form');
+  const receipts = [...fields.values()].filter(f => f.namespace.endsWith('_msg_direct')).map(f => JSON.parse(f.value));
+  assert.ok(receipts.some(r => r.purpose === 'enrollment' && r.phone === failedContact.phone && r.channel === 'sms' && r.status === 'unknown'));
+  const activity = await siteRequest('/admin/messaging?view=activity', {user: staff});
+  assert.ok((await activity.text()).includes('announcement opt-in'));
   // Pass the private-preview build separately. A standard build intentionally refuses trial owner codes.
   if (process.argv[2]) {
     const {default: previewWorker} = await import(pathToFileURL(process.argv[2]));

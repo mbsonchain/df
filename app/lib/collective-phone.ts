@@ -14,6 +14,22 @@ export function normalizeCollectivePhone(value: unknown): string | null {
   return parseInternationalPhone(value)?.number ?? null;
 }
 
+export function acceptsNorthAmericanFormat(countries: readonly string[]) {
+  return countries.length > 0 && countries.every(country => country === 'US' || country === 'CA');
+}
+
+export function normalizeMemberInputPhone(value: unknown, countries: readonly string[]): string | null {
+  if (typeof value !== 'string' || value.length > 48) return null;
+  const raw = value.trim();
+  if (!raw.startsWith('+') && acceptsNorthAmericanFormat(countries) && /^[\d\s().-]+$/.test(raw)) {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 10) return normalizeCollectivePhone('+1' + digits);
+    if (digits.length === 11 && digits.startsWith('1')) return normalizeCollectivePhone('+' + digits);
+    return null;
+  }
+  return normalizeCollectivePhone(raw);
+}
+
 declare global {
   interface Env {
     FORMAL_SMS_SENDING_COUNTRIES?: string;

@@ -42,6 +42,8 @@ Keep the private environment for rehearsals and collect real applications in Pro
 
 ## Connect the roster and sending service
 
+Use the [US and Canada sender worksheet](us-ca-sender.md) to prepare FORMAL’s use case, example messages and opt-in evidence before upgrading.
+
 | Oxygen variable | Purpose |
 | --- | --- |
 | `FORMAL_SHOPIFY_SHOP` | Canonical myshopify.com domain. `PUBLIC_STORE_DOMAIN` can supply it when it uses that hostname. |

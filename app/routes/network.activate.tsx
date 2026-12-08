@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {data, Form, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
+import {data, Form, Link, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/network.activate';
 import {CollectiveActivation, CollectiveSignOut, VerifyInvitedPhone} from '~/components/CollectiveLogin';
 import {NativeMemberAccount} from '~/components/NativeMemberAccount';
@@ -7,6 +7,7 @@ import {nativeMemberMode, nativeMemberReady, nativeChallengePurpose} from '~/lib
 import {prepareInvitedPhone, resolveCollectiveIdentity} from '~/lib/collective-auth.server';
 import {normalizeCollectivePhone} from '~/lib/collective-phone';
 import {getInvitationPhone} from '~/lib/collective-roster.server';
+import styles from '~/styles/member-access.module.css';
 
 export function headers() {return {'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'};}
 export function meta() {return [{title: 'Collective invitation — FORMAL'}];}
@@ -77,20 +78,24 @@ export default function CollectiveInvitation() {
   const result = useActionData<typeof action>();
   const pending = useNavigation().state !== 'idle';
   const [phone, setPhone] = useState('');
-  return <section className="sms-policy-page" aria-label="collective invitation">
-    {status === 'missing' ? <p>{invalidInvitation}</p>
-      : status === 'unavailable' ? <p>{unavailable}</p>
-      : status === 'native-phone' || status === 'native-code' ? <><h1>activate your membership</h1><NativeMemberAccount initial={status === 'native-code' ? 'claim-finish' : 'claim-start'} notice={screen.notice}/></>
-      : status === 'verify-primary' ? <VerifyInvitedPhone/>
-      : status === 'switch' ? <><p>sign in with the mobile number that received this invitation.</p><CollectiveSignOut returnTo="/network/activate"/></>
-      : status === 'verify' || result?.error === null ? <CollectiveActivation phone={normalizeCollectivePhone(phone) ?? undefined}/>
-      : <Form method="post">
-        <h1>activate your membership</h1>
-        <label htmlFor="activation-phone">mobile number with country code</label>
-        <input id="activation-phone" name="phone" type="tel" autoComplete="tel" placeholder="+1 202 555 0100"
-          required maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)}/>
-        <button type="submit" disabled={pending}>{pending ? 'opening…' : 'verify your phone'}</button>
-        {result?.error && <p role="status">{result.error}</p>}
+  return <section className={styles.invitation} aria-labelledby="invitation-title">
+    <h1 id="invitation-title">collective invitation</h1>
+    {status === 'missing' || status === 'unavailable' ? <div className={styles.content}>
+        <p>{status === 'missing' ? invalidInvitation : unavailable}</p>
+        <Link className={styles.back} to="/network">back to network</Link>
+      </div>
+      : status === 'native-phone' || status === 'native-code' ? <NativeMemberAccount initial={status === 'native-code' ? 'claim-finish' : 'claim-start'} notice={screen.notice}/>
+      : status === 'verify-primary' ? <div className={styles.content}><VerifyInvitedPhone/></div>
+      : status === 'switch' ? <div className={styles.content}><p>sign in with the mobile number that received this invitation.</p><CollectiveSignOut returnTo="/network/activate"/></div>
+      : status === 'verify' || result?.error === null ? <div className={styles.content}><CollectiveActivation phone={normalizeCollectivePhone(phone) ?? undefined}/></div>
+      : <Form method="post" className={'native-member-form ' + styles.form}>
+        <p className={styles.instruction}>enter the mobile number that received your invitation.</p>
+        <label>mobile number with country code
+          <input name="phone" type="tel" autoComplete="tel" placeholder="+1 202 555 0100"
+            required maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)}/>
+        </label>
+        <div className={styles.actions}><button type="submit" disabled={pending}>{pending ? 'opening…' : 'verify your phone'}</button></div>
+        {result?.error && <p role="alert" className={styles.feedback}>{result.error}</p>}
       </Form>}
   </section>;
 }

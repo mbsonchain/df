@@ -1,0 +1,62 @@
+.collective-application-page {
+  width: min(100% - 32px, 34rem);
+  margin: clamp(8px, 3vh, 30px) auto;
+  padding: clamp(18px, 3.5vw, 36px);
+  border: 1px solid #c9c0b1;
+  background: #faf7ee;
+  color: var(--ink);
+}
+
+.collective-application-page h1 {
+  margin: 0 0 18px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid currentColor;
+  font: normal 500 clamp(20px, 3vw, 26px)/1.12 var(--sans);
+  letter-spacing: -.025em;
+}
+
+.collective-signup { min-height: 0; padding: 0; }
+.archive-window.is-signup .collective-signup { padding: 16px 20px; }
+.collective-signup .collective-application-form {
+  margin: 0;
+  padding: 0;
+  gap: 12px;
+  font: 400 14px/1.45 var(--mono);
+}
+
+.collective-signup .application-phone-label { gap: 5px; }
+.collective-signup .application-phone-label input {
+  border-radius: 0;
+  border: 1px solid #777269;
+  background: #fffefa;
+  padding: 9px 12px;
+}
+.application-phone-hint,
+.collective-signup .application-disclosure,
+.collective-application-page .application-contact { font-size: 12px; line-height: 1.45; color: #514d46; }
+
+.collective-signup .collective-sms-check input { margin-top: 2px; }
+.collective-signup .application-submit {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+}
+.collective-signup .application-submit:focus-visible,
+.collective-signup .application-submit:hover { background: #f0bddb; color: var(--ink); }
+.collective-signup .application-submit:disabled { opacity: .65; }
+.collective-signup input[aria-invalid="true"] { border-color: #942b35; }
+.collective-signup [role="alert"] { color: #842735; }
+
+.collective-signup .network-signup-policies { justify-content: flex-start; margin: 10px 0 0; gap: 18px; }
+.collective-signup .network-signup-policies a { display: inline-flex; align-items: center; min-height: 36px; }
+.collective-application-page .application-contact { margin: 5px 0 0; }
+.application-receipt { padding: 12px 0; font: 14px/1.5 var(--mono); }
+.application-receipt h2 { margin: 0 0 8px; font: 500 21px/1.2 var(--sans); }
+.application-receipt p { margin: 0 0 12px; }
+.application-receipt a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: underline; }

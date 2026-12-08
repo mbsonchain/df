@@ -1,4 +1,4 @@
-import {collectiveSmsConsentVersion, marketingConsentVersion, normalizeCollectivePhone, smsSendingCountries, supportsCollectiveSms} from './collective-phone';
+import {collectiveSmsConsentVersion, marketingConsentVersion, normalizeMemberInputPhone, smsSendingCountries, supportsCollectiveSms} from './collective-phone';
 import {readCollectiveBody} from './collective-json.server';
 import {isProductionSmsOrigin, matchesCollectiveOrigin} from './collective-origin';
 import {shopifyRosterConfigured} from './collective-shopify-config';
@@ -43,8 +43,9 @@ export async function applyForCollective(request: Request, env: Env, submit: Sub
   } catch (error) { return new Response(null, {status: error instanceof Response ? error.status : 400, headers}); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return new Response(null, {status: 422, headers});
   const fields = body as Record<string, unknown>;
-  const phone = normalizeCollectivePhone(fields.phone);
-  if (!phone || !supportsCollectiveSms(phone, smsSendingCountries(env)) || fields.consentVersion !== collectiveSmsConsentVersion || fields.applicationSmsConsent !== true ||
+  const countries = smsSendingCountries(env);
+  const phone = normalizeMemberInputPhone(fields.phone, countries);
+  if (!phone || !supportsCollectiveSms(phone, countries) || fields.consentVersion !== collectiveSmsConsentVersion || fields.applicationSmsConsent !== true ||
       typeof fields.marketing !== 'boolean' || (fields.marketing && fields.marketingConsentVersion !== marketingConsentVersion)) {
     return new Response(null, {status: 422, headers});
   }

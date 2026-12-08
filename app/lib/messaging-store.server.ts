@@ -1,10 +1,10 @@
-import {normalizeCollectivePhone, smsSendingCountries, supportsCollectiveSms} from './collective-phone';
+import {marketingConsentVersion, normalizeCollectivePhone, smsSendingCountries, supportsCollectiveSms} from './collective-phone';
 import {listFieldPage, readField, readFieldValues, recordKey, writeFields, type Field} from './collective-shopify.server';
 import {sendTwilioMessage, twilioConfiguration} from './twilio.server';
 
 export type Channel = 'sms' | 'rcs';
 export type Audience = 'all' | 'active' | 'invited' | 'pending';
-type Purpose = 'decision' | 'campaign' | 'reply';
+type Purpose = 'decision' | 'campaign' | 'reply' | 'enrollment';
 type Status = 'not-configured' | 'suppressed' | 'submitting' | 'unknown' | 'rejected' | 'accepted' | 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | 'undelivered' | 'canceled';
 
 export interface Delivery {
@@ -267,6 +267,8 @@ export async function dispatchMessage(env: Env, input: Message): Promise<Deliver
       return existing.value;
     }
     let allowed = !pref.value?.blocked && supportsCollectiveSms(phone, smsSendingCountries(env));
+    if (input.purpose === 'enrollment') allowed &&= input.channel === 'sms' && member?.value?.marketing_consent_version === marketingConsentVersion
+      && member.value.marketing_consented_at === input.key && (!pref.value?.lastStop || input.key > pref.value.lastStop);
     if (input.purpose === 'campaign') allowed &&= !!input.campaign?.startedAt && !!member?.value && eligible(env, member.value, pref.value, input.campaign.audience, input.campaign.startedAt);
     if (input.purpose === 'decision') allowed &&= !!member?.value?.sms_consented_at && !!member.value.sms_consent_version && member.value.notice_id === input.key && ['declined','invited'].includes(member.value.status);
     if (input.purpose === 'reply' && pref.value?.lastStop) allowed &&= !!input.incomingAt && input.incomingAt > pref.value.lastStop;

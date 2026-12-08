@@ -44,10 +44,19 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(html, /href="\/join"/);
   } else if (path.includes('network')) {
     checkNetworkBackdrop(html, path);
-    assert.match(html, /carlosattempt2\.mp4/, path);
+    assert.match(html, /src="https:\/\/cdn\.shopify\.com\/videos\/c\/o\/v\/[a-f0-9]+\.mp4"/, path);
     assert.ok(html.includes(`src="${captionPath}"`), path);
-    assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
-    const enter = html.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
+    const active = html.replace(/<noscript\b[^>]*>.*?<\/noscript>/gis, '');
+    assert.doesNotMatch(active, /<a\b[^>]*>(?:join|enter)<\/a>/i, path + ' reserves entry links for the end card');
+    const fallback = html.match(/<div class="network-entrance-actions"><noscript>(.*?)<\/noscript>/s)?.[1] ?? '';
+    assert.match(fallback, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
+    const enter = fallback.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
+    const master = active.match(/<a\b[^>]*>master<\/a>/i)?.[0];
+    if (path === '/network') {
+      assert.match(master ?? '', /href="\/owner"/);
+    } else {
+      assert.equal(master, undefined, 'owner access belongs in the network footer');
+    }
     if (path.startsWith('/embed/')) {
       assert.match(enter, /href="\/network\?enter=1(?:&amp;next=%2Fnetwork%2Farchive)?"/, path);
       assert.match(enter, /target="_blank"/, path);

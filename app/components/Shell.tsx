@@ -97,6 +97,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     </main>
     <footer className="site-footer">
       <LocalClock site={site}/>
+      {networkEntrance && <a className="network-master" aria-label="Owner access" href="/owner">master</a>}
       {home && <RegionalSites activeId={activeId}/>}
       {productPage && (
         <Link

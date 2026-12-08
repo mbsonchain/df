@@ -7,9 +7,10 @@ import {nativeChallengePurpose, nativeMemberMode, nativeMemberLoginReady} from '
 import {ownerAuthConfigured} from '~/lib/owner-auth.server';
 import {safeCollectiveReturnPath} from '~/lib/collective-paths';
 import networkStyles from '~/styles/network-entrance.css?url';
+import applicationStyles from '~/styles/collective-application.css?url';
 
 export function meta() {return [{title: 'Network — FORMAL'}];}
-export function links() {return [{rel: 'stylesheet', href: networkStyles}];}
+export function links() {return [{rel: 'stylesheet', href: networkStyles}, {rel: 'stylesheet', href: applicationStyles}];}
 export function headers() {return {'Cache-Control': 'private, no-store'};}
 
 export async function loader({request, context}: Route.LoaderArgs) {

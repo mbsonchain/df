@@ -16,6 +16,9 @@ export function DesertArchive({embedded = false, access = 'guest', returnTo, sho
   const dialog = useRef<HTMLDialogElement>(null);
   const filmLayer = useRef<HTMLDivElement>(null);
   const intro = mediaLibrary.carlosVideo;
+  const memberEntry = embedded || access === 'owner-security'
+    ? '/network?' + new URLSearchParams({enter: '1', next: returnTo || '/network/archive'})
+    : returnTo || '/network/archive';
 
   useEffect(() => {
     const target = dialog.current;
@@ -63,16 +66,23 @@ export function DesertArchive({embedded = false, access = 'guest', returnTo, sho
           </div>}
         </div> : <p role="status">the film is temporarily unavailable.</p>}
         <div className="network-entrance-actions">
-          <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
-          <a className="desert-join-link" href={embedded || access === 'owner-security' ? '/network?' + new URLSearchParams({enter: '1', next: returnTo || '/network/archive'}) : returnTo || '/network/archive'}
-            target={embedded ? '_blank' : undefined} rel={embedded ? 'noopener noreferrer' : undefined}
-            aria-label={embedded ? 'Enter the network in a new tab' : undefined}
-            aria-haspopup={!embedded && access !== 'member' && access !== 'owner-security' ? 'dialog' : undefined}
-            onClick={event => {
-              if (embedded || access === 'member' || access === 'owner-security' || event.metaKey || event.ctrlKey) return;
-              event.preventDefault();
-              setPanel('enter');
-            }}>enter</a>
+          {(filmState === 'finished' || !intro) && <>
+            <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
+            <a className="desert-join-link" href={memberEntry}
+              target={embedded ? '_blank' : undefined} rel={embedded ? 'noopener noreferrer' : undefined}
+              aria-label={embedded ? 'Enter the network in a new tab' : undefined}
+              aria-haspopup={!embedded && access !== 'member' && access !== 'owner-security' ? 'dialog' : undefined}
+              onClick={event => {
+                if (embedded || access === 'member' || access === 'owner-security' || event.metaKey || event.ctrlKey) return;
+                event.preventDefault();
+                setPanel('enter');
+              }}>enter</a>
+          </>}
+          {intro && <noscript>
+            <a className="desert-join-link" href="/join">join</a>
+            <a className="desert-join-link" href={memberEntry} target={embedded ? '_blank' : undefined}
+              rel={embedded ? 'noopener noreferrer' : undefined}>enter</a>
+          </noscript>}
         </div>
       </div>
     </div>

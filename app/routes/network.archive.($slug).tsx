@@ -38,20 +38,26 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
 
 export default function Archive() {
   const {work, works, provider} = useLoaderData<typeof loader>();
-  if (!work) return <section className="network-page network-archive-page" aria-label="Archive"><DesertFeed archiveWorks={works}/><div className="network-session-action">{provider === 'owner' ? <Link to="/owner">owner account</Link> : provider === 'twilio' ? <NativeMemberLogout/> : <><CollectiveAccountSettings/> <CollectiveSignOut/></>}</div></section>;
+  if (!work) return <section className="network-page network-archive-page">
+    <h1 className="sr-only">FORMAL archive</h1>
+    <DesertFeed archiveWorks={works}/>
+    <div className="network-session-action">
+      {provider === 'owner' ? <Link to="/owner">owner account</Link> : provider === 'twilio' ? <NativeMemberLogout/> : <><CollectiveAccountSettings/> <CollectiveSignOut/></>}
+    </div>
+  </section>;
 
   return <article className="desert-detail network-work" aria-labelledby="work-title">
     <Link className="desert-back" to={archiveReturnHref(work.id)}>← back to archive</Link>
-    <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
     <div className="network-work-media">
       {work.video
         ? <FormalVideo video={work.video} title={work.title}/>
         : <a className="network-destination-cover" href={work.href} aria-label={work.linkLabel}><DesertMedia item={work}/></a>}
     </div>
     <div className="network-work-copy">
+      <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
       <h1 id="work-title">{work.title}</h1>
       <p className="desert-description">{work.description}</p>
-      <a className="read-link" href={work.href}>{work.linkLabel}</a>
+      <a className="read-link" href={work.href}>{work.linkLabel}<span aria-hidden="true">↗</span></a>
     </div>
   </article>;
 }

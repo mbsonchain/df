@@ -56,9 +56,9 @@ function phoneNumber(raw: string) {
 
 const noNotice = {notice_id: null, notice_decision: null, notice_copy: null, notice_delivery: null, notice_claim: null, lease_id: null, lease_expires_at: 0};
 const noInvite = {invite_digest: null, invite_expires_at: null};
+const announcementConfirmation = "FORMAL: You're subscribed to recurring FORMAL announcements. Frequency varies. Msg & data rates may apply. Reply HELP for help or STOP to opt out.";
 
-function newMember(id: string, phone: string, marketing: boolean): Member {
-  const now = new Date().toISOString();
+function newMember(id: string, phone: string, marketing: boolean, now: string): Member {
   return {id, phone, status: 'pending', revision: 0, created_at: now, sms_consented_at: now, sms_consent_version: collectiveSmsConsentVersion,
     reviewed_at: null, reviewed_by: null, clerk_user_id: null, marketing_consented_at: marketing ? now : null, marketing_consent_version: marketing ? marketingConsentVersion : null, invite_locator: null, ...noInvite, ...noNotice};
 }
@@ -83,14 +83,25 @@ export async function submitPublicApplication(env: Env, rawPhone: string, visito
       // Compare the suppression version in the same commit, in case STOP arrives during this submission.
       writes.push({...preference, value: preference.value ?? {blocked: false, lastStop: null}});
     }
+    const now = new Date().toISOString();
     if (!record.value) {
-      writes.push({...record, value: newMember(id, phone, mayOptIn)});
+      writes.push({...record, value: newMember(id, phone, mayOptIn, now)});
     } else if (renewingMarketing) {
       // A new explicit checkbox after START may restore marketing. An application never clears a STOP.
       writes.push({...record, value: {...record.value, revision: record.value.revision + 1,
-        marketing_consented_at: new Date().toISOString(), marketing_consent_version: marketingConsentVersion}});
+        marketing_consented_at: now, marketing_consent_version: marketingConsentVersion}});
     }
-    if (await writeFields(env, writes)) return true;
+    if (!(await writeFields(env, writes))) continue;
+    if (renewingMarketing) {
+      // Only the request that commits this opt-in may attempt its confirmation.
+      // A repeated application cannot replay a paused, failed or uncertain send.
+      try {
+        await dispatchMessage(env, {purpose: 'enrollment', key: now, phone, channel: 'sms', body: announcementConfirmation});
+      } catch {
+        // The application and consent are already durable.
+      }
+    }
+    return true;
   }
   throw new Error('Application storage is busy.');
 }

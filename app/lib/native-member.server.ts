@@ -4,7 +4,7 @@ import {
   hasActiveMembership,
   redeemMembershipAtomic,
 } from './collective-roster.server';
-import {normalizeCollectivePhone} from './collective-phone';
+import {normalizeMemberInputPhone, smsSendingCountries} from './collective-phone';
 import {shopifyRosterConfigured} from './collective-shopify-config';
 import {
   readField,
@@ -353,7 +353,7 @@ async function start(
   if (!nativeMemberReady(env, request.url)) return unavailable();
   const name = username(input.username);
   const claim = input.claim ?? '';
-  const supplied = normalizeCollectivePhone(input.phone);
+  const supplied = normalizeMemberInputPhone(input.phone, smsSendingCountries(env));
   if (purpose === 'claim' && (!supplied || !hexKey.test(claim)))
     return fail(
       403,

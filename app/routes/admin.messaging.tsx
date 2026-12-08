@@ -392,7 +392,7 @@ function DeliveryList({rows, direct = false}: {rows: Delivery[]; direct?: boolea
         <li key={row.id}>
           <div>
             <strong>{row.phone}</strong>
-            {direct && <span>{row.purpose === 'decision' ? 'application decision' : 'staff reply'}</span>}
+            {direct && <span>{{decision: 'application decision', enrollment: 'announcement opt-in', reply: 'staff reply', campaign: 'campaign'}[row.purpose]}</span>}
             <Stamp value={row.updatedAt} />
             {direct && row.replyBody && <p className="ms-received">{row.replyBody}</p>}
           </div>

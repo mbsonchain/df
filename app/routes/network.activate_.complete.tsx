@@ -4,6 +4,7 @@ import {CollectiveSignOut} from '~/components/CollectiveLogin';
 import {nativeMemberMode} from '~/lib/native-member.server';
 import {getCollectiveIdentity} from '~/lib/collective-auth.server';
 import {getInvitationPhone, redeemMembership} from '~/lib/collective-roster.server';
+import styles from '~/styles/member-access.module.css';
 
 export function headers() {return {'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'};}
 export function meta() {return [{title: 'Activate your membership — FORMAL'}];}
@@ -49,12 +50,14 @@ export default function CompleteInvitation() {
   const result = useActionData<typeof action>();
   const {ready} = useLoaderData<typeof loader>();
   const pending = useNavigation().state !== 'idle';
-  return <section className="sms-policy-page">
-    <h1>activate your membership</h1>
-    {ready ? <Form method="post">
-      <button type="submit" disabled={pending}>{pending ? 'opening…' : 'enter the network'}</button>
-    </Form> : <p role="status">activation is temporarily unavailable. please try again.</p>}
-    {result && <p role="status">{result.error}</p>}
-    <CollectiveSignOut returnTo="/network/activate"/>
+  return <section className={styles.invitation} aria-labelledby="invitation-title">
+    <h1 id="invitation-title">collective invitation</h1>
+    <div className={styles.content}>
+      {ready ? <Form method="post" className={styles.actions}>
+        <button type="submit" disabled={pending}>{pending ? 'opening…' : 'enter the network'}</button>
+      </Form> : <p role="status">activation is temporarily unavailable. please try again.</p>}
+      {result && <p role="alert" className={styles.feedback}>{result.error}</p>}
+      <CollectiveSignOut returnTo="/network/activate"/>
+    </div>
   </section>;
 }

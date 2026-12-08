@@ -130,7 +130,7 @@ export async function checkNativeIdentity({siteRequest, env, verify, apply, memb
   assert.ok((await account({intent: 'claim-start', phone: memberPerson.phone})).status >= 400);
   assert.ok((await account({intent: 'claim-start', phone: '+12025550192'}, inviteCookie)).status >= 400);
   assert.equal(verify.requests.length, badClaims);
-  const memberStart = await account({intent: 'claim-start', phone: memberPerson.phone}, inviteCookie);
+  const memberStart = await account({intent: 'claim-start', phone: '(416) 555-0191'}, inviteCookie);
   assert.equal(memberStart.status, 200);
   assert.equal((await memberStart.json()).step, 'verify');
   const challenge = inviteCookie + '; ' + cookie(memberStart, '__Host-formal-member');

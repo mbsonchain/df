@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
-import {identity, locations, type SiteId} from '~/content/site';
+import {locations, type SiteId} from '~/content/site';
+import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
 import {FormalText} from './FormalText';
 import {PagedContent} from './PagedContent';
 
@@ -10,7 +11,7 @@ export function RegionalSites({activeId}: {activeId: SiteId | null}) {
     <button className="edition-flower" type="button" aria-label="View regional sites"
       aria-haspopup="dialog" aria-expanded={open} aria-controls="edition-menu"
       onClick={() => {dialog.current?.showModal(); setOpen(true);}}>
-      <img src={identity.flowerTransparent} alt="" width="24" height="26"/>
+      <img src={primaryFlower} alt="" width="24" height="24"/>
     </button>
     <dialog id="edition-menu" className="edition-menu" ref={dialog}
       onClose={() => setOpen(false)} aria-label="Regional sites">

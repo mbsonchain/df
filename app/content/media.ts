@@ -5,7 +5,6 @@ export type HostedVideo = {
 };
 
 // Public delivery only. Upload credentials never belong in storefront code.
-export const formalMediaBase = 'https://media.strikeout.us/formal/';
 export const mediaLibrary: {
   launchVideo?: HostedVideo;
   carlosVideo?: HostedVideo;
@@ -13,7 +12,7 @@ export const mediaLibrary: {
   amorePointImages: {src: string; alt: string}[];
 } = {
   carlosVideo: {
-    src: `${formalMediaBase}carlosattempt2.mp4`,
+    src: 'https://cdn.shopify.com/videos/c/o/v/0c371d01d53f462fbbf81378b74d3577.mp4',
     captions: {src: '/captions/carlos-en.vtt?v=4', language: 'en', label: 'English'},
   },
   amorePointImages: [],

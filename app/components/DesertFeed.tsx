@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type TouchEvent} from 'react';
+import {useEffect, useRef, useState, type TouchEvent, type WheelEvent} from 'react';
 import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
 import type {ArchiveWork} from '~/content/desert';
 import {DesertMedia} from './DesertMedia';
@@ -12,6 +12,7 @@ export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]
   const [returnId, setReturnId] = useState('');
   const touch = useRef<{x: number; y: number} | null>(null);
   const swiped = useRef(false);
+  const wheel = useRef({last: 0, distance: 0, turned: false});
 
   useEffect(() => {
     let id = hash.startsWith('#offering-') ? hash.slice('#offering-'.length) : '';
@@ -37,6 +38,24 @@ export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]
     if (id) setParams(workSearch(id), {replace: true, preventScrollReset: true});
   }
 
+  function turnWithWheel(event: WheelEvent<HTMLDivElement>) {
+    if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+    const gesture = wheel.current;
+    const now = performance.now();
+    if (now - gesture.last > 160 || Math.sign(gesture.distance) !== Math.sign(event.deltaY)) {
+      gesture.distance = 0;
+      gesture.turned = false;
+    }
+    gesture.last = now;
+    if (gesture.turned) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? event.currentTarget.clientHeight : 1;
+    gesture.distance += event.deltaY * unit;
+    if (Math.abs(gesture.distance) >= 40) {
+      gesture.turned = true;
+      selectWork(gesture.distance > 0 ? next?.id : previous?.id);
+    }
+  }
+
   function startSwipe(event: TouchEvent) {
     swiped.current = false;
     const point = event.touches[0];
@@ -56,7 +75,10 @@ export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]
 
   if (!work) return <p role="status">the archive is empty.</p>;
 
-  return <div className="desert-feed" role="region" aria-label="FORMAL archive" tabIndex={0}
+  // The labelled carousel itself accepts focus so keyboard users can browse works with the arrow keys.
+  // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex
+  return <div className="desert-feed" role="region" aria-roledescription="carousel" aria-label="FORMAL archive" tabIndex={0}
+    onWheel={turnWithWheel}
     onPointerDown={event => {if (event.pointerType !== 'touch') swiped.current = false;}}
     onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => {touch.current = null;}}
     onClickCapture={event => {
@@ -74,17 +96,23 @@ export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]
       <Link to={`/network/archive/${work.id}`} className="desert-content desert-card-link" aria-labelledby={`title-${work.id}`} onClick={() => {
         try {sessionStorage.setItem(returnKey, work.id);} catch { /* The detail also has a return anchor. */ }
       }}>
-        <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
         <DesertMedia item={work}/>
-        <h2 id={`title-${work.id}`}>{work.title}</h2>
-        <p>{work.description}</p>
+        <div className="desert-caption">
+          <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
+          <h2 id={`title-${work.id}`}>{work.title}</h2>
+          <p>{work.description}</p>
+          <span className="desert-open" aria-hidden="true">→</span>
+        </div>
       </Link>
-      {archiveWorks.length > 1 && <div className="desert-steps">
-        {([['Previous work', '↑', previous], ['Next work', '↓', next]] as const).map(([label, arrow, destination]) =>
-          <Link key={label} to={{search: '?' + workSearch(destination?.id ?? work.id)}} replace preventScrollReset
-            aria-label={label} aria-disabled={!destination} tabIndex={destination ? undefined : -1}
-            onClick={event => {if (!destination) event.preventDefault();}}>{arrow}</Link>)}
-      </div>}
+      {archiveWorks.length > 1 && <nav className="desert-steps" aria-label="Browse works">
+        <Link to={{search: '?' + workSearch(previous?.id ?? work.id)}} replace preventScrollReset
+          aria-label="Previous work" aria-disabled={!previous} tabIndex={previous ? undefined : -1}
+          onClick={event => {if (!previous) event.preventDefault();}}>↑</Link>
+        <span aria-hidden="true">{index + 1} / {archiveWorks.length}</span>
+        <Link to={{search: '?' + workSearch(next?.id ?? work.id)}} replace preventScrollReset
+          aria-label="Next work" aria-disabled={!next} tabIndex={next ? undefined : -1}
+          onClick={event => {if (!next) event.preventDefault();}}>↓</Link>
+      </nav>}
     </article>
     <span className="sr-only" role="status">{work.title}, {index + 1} of {archiveWorks.length}</span>
   </div>;
