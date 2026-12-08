@@ -6,7 +6,7 @@ import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
 import {ViewToggle} from './ViewToggle';
-import {DesertBackdrop, hasDesertBackdrop} from './DesertBackdrop';
+import {hasDesertBackdrop} from './DesertBackdrop';
 import {RegionalSites} from './RegionalSites';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
@@ -79,7 +79,6 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     <img src={desert ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
   </>;
   return <div className={`site-shell${desert ? ' has-desert-backdrop' : ''}${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
-    {desert && <DesertBackdrop />}
     <a href="#main" className="skip-link">Skip to content</a>
     <WorldClocks activeId={activeId}/>
     <header className="site-header compact-header">

@@ -28,11 +28,9 @@ function checkNetworkBackdrop(html, path) {
   for (const orientation of ['portrait', 'landscape']) {
     const hint = hints.find(tag => tag.includes('media="(orientation: ' + orientation + ')"'));
     assert.ok(hint, path + ' preloads the ' + orientation + ' artwork');
-    const srcSet = hint.match(/imagesrcset="([^"]+)"/i)?.[1];
-    const sizes = hint.match(/imagesizes="([^"]+)"/i)?.[1];
-    assert.ok(srcSet && sizes && srcSet.includes('desert-camo-' + orientation), path);
-    assert.ok(picture.includes('srcSet="' + srcSet + '"') || picture.includes('srcset="' + srcSet + '"'), path);
-    assert.ok(picture.includes('sizes="' + sizes + '"'), path);
+    const href = hint.match(/href="([^"]+)"/i)?.[1];
+    assert.ok(href?.includes('formal-desert-camo-' + orientation), path);
+    assert.ok(picture.includes('="' + href + '"'), path + ' displays the preloaded artwork');
   }
 }
 

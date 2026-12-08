@@ -170,24 +170,39 @@ html:has(.desert-feed),body:has(.desert-feed){overflow:hidden;overscroll-behavio
 @media(max-width:760px) and (max-height:540px){.desert-content{width:min(100%,480px,80cqh)}.desert-entry{padding:8px 24px 48px}.desert-content h2{margin:10px 0 4px}.desert-content p{line-height:1.4}}
 @media(prefers-reduced-motion:reduce){.desert-feed{scroll-behavior:auto}}
 
-/* Keep the same artwork behind every Network route, including the embed.
-   The small previews ship inside the stylesheet and cover the screen during image fetches. */
-html:has(.has-desert-backdrop) { background: #cbb98f; }
+/* Paint the browser canvas too, so exposed areas have texture during a resize or bounce. */
+html.network-canvas {
+  --network-preview: url('../assets/formal-desert-camo-preview.webp?inline');
+  background: #856848 var(--network-preview) center / cover repeat;
+  overscroll-behavior: none;
+}
 .has-desert-backdrop {
+  position: relative;
+  z-index: 1;
   isolation: isolate;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .has-desert-backdrop > :is(.world-clock, .site-header, .site-footer) { background: transparent; }
 .desert-backdrop {
+  /* Oversize only the picture. The interactive page uses the visible viewport. */
+  --bleed-x: max(16px, 2vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --bleed-y: max(16px, 2vh, env(safe-area-inset-top), env(safe-area-inset-bottom));
   position: fixed;
-  inset: 0;
-  height: 100lvh;
-  z-index: -1;
+  top: calc(0px - var(--bleed-y));
+  left: calc(0px - var(--bleed-x));
+  right: calc(0px - var(--bleed-x));
+  height: calc(100vh + var(--bleed-y) * 2);
+  height: calc(100lvh + var(--bleed-y) * 2);
+  z-index: 0;
+  display: block;
+  overflow: hidden;
   pointer-events: none;
-  background: #cbb98f url('../assets/desert-camo-landscape-preview.webp?inline') center / cover no-repeat;
+  background: var(--network-preview) center / cover no-repeat;
 }
-@media (orientation: portrait) {
-  .desert-backdrop { background-image: url('../assets/desert-camo-portrait-preview.webp?inline'); }
+@supports (height: 100svh) {
+  .desert-backdrop {
+    --bleed-y: max(16px, 2lvh, calc(100lvh - 100svh), env(safe-area-inset-top), env(safe-area-inset-bottom));
+  }
 }
 .desert-backdrop img { width: 100%; height: 100%; object-fit: cover; }
 html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavior:none}
