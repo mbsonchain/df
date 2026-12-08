@@ -96,7 +96,7 @@ export async function checkNativeIdentity({siteRequest, env, verify, apply, memb
   assert.equal(finished.status, 303);
   const ownerSession = cookie(finished, '__Host-formal-owner');
   assert.notEqual(ownerSession, firstFactor);
-  for (const path of ['/admin/messaging', '/admin/collective', '/admin/messaging-connection', '/network/archive/ghost-town']) {
+  for (const path of ['/admin/messaging', '/admin/collective', '/admin/onboarding', '/admin/messaging-connection', '/network/archive/ghost-town']) {
     assert.equal((await visit(path, ownerSession)).status, 200, `Native owner should reach ${path}`);
   }
   const repeat = await ownerPost({intent: 'check', code: goodCode}, firstFactor);
@@ -144,6 +144,7 @@ export async function checkNativeIdentity({siteRequest, env, verify, apply, memb
   assert.ok((await account(finishForm, challenge)).status >= 400);
   assert.equal((await visit('/network/archive/ghost-town', memberSession)).status, 200);
   await denied('/admin/collective', memberSession);
+  await denied('/admin/onboarding', memberSession);
   await denied('/admin/messaging', memberSession);
   const out = await account({intent: 'logout'}, memberSession);
   assert.equal(out.status, 200);

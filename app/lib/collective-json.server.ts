@@ -1,6 +1,4 @@
-const maxPayloadBytes = 8192;
-
-export async function readCollectiveBody(request: Request) {
+export async function readCollectiveBody(request: Request, maxPayloadBytes = 8192) {
   if (!request.body) throw new Response('Missing application body.', {status: 400});
   const reader = request.body.getReader();
   const decoder = new TextDecoder();

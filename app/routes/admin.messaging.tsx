@@ -518,6 +518,7 @@ export default function Messaging() {
         <Link aria-current={view === 'activity' ? 'page' : undefined} to={destination('activity')}>
           direct sends
         </Link>
+        <Link to="/admin/onboarding">onboarding messages</Link>
         <Link to="/admin/messaging-connection">connection</Link>
       </nav>
       {feedback?.kind === 'error' && (

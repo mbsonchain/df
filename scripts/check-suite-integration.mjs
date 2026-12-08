@@ -4,6 +4,7 @@ import {createHash, createHmac, generateKeyPairSync, randomUUID, sign} from 'nod
 import {pathToFileURL} from 'node:url';
 import {InMemoryCache} from '@shopify/hydrogen';
 import {checkNetworkBackdrop} from './network-backdrop-fixture.mjs';
+import {checkOnboardingCopy} from './suite-onboarding-fixture.mjs';
 import {verificationProvider, checkNativeIdentity, checkPreviewTrialOwner} from './suite-native-fixture.mjs';
 
 const origin = 'https://desertformal.com';
@@ -149,7 +150,7 @@ try {
   };
   const ownerEnv = {...env, FORMAL_OWNER_USER_ID: owner.id};
   const withMfa = {requestEnv: ownerEnv, claims: {fva: [3, 0]}};
-  for (const path of ['/admin/collective', '/admin/messaging', '/admin/messaging-connection', '/network/archive/ghost-town']) {
+  for (const path of ['/admin/collective', '/admin/messaging', '/admin/onboarding', '/admin/messaging-connection', '/network/archive/ghost-town']) {
     assert.equal((await siteRequest(path, {...withMfa, user: owner})).status, 200, `The configured owner should open ${path} without a roster entry`);
     await assertGated(path, owner, {requestEnv: {...ownerEnv, FORMAL_STAFF_USER_IDS: owner.id}, claims: {fva: [0, -1]}});
     await assertGated(path, similarUser, withMfa);
@@ -329,6 +330,7 @@ try {
   assert.equal((await retryApproval()).status, 200);
   assert.equal(outgoing.length, 4, 'Retrying the queued invitation must never send a duplicate');
   await checkNativeIdentity({siteRequest, env, verify, apply, member, outgoing});
+  await checkOnboardingCopy({siteRequest, apply, member, fields, outgoing, staff, applicant, env, origin, assertGated});
   // Pass the private-preview build separately. A standard build intentionally refuses trial owner codes.
   if (process.argv[2]) {
     const {default: previewWorker} = await import(pathToFileURL(process.argv[2]));

@@ -52,7 +52,7 @@ export default function App() {
   const {pathname} = useLocation();
   const {siteId, clerkPublishableKey} = useLoaderData<typeof loader>();
   if (isCatalogEmbedPath(pathname)) return <Outlet />;
-  const usesCollectiveAccount = /^\/network(?:\/|$)/.test(pathname) || /^\/admin\/(?:collective|messaging|messaging-connection)\/?$/.test(pathname);
+  const usesCollectiveAccount = /^\/network(?:\/|$)/.test(pathname) || /^\/admin\/(?:collective|messaging|messaging-connection|onboarding)\/?$/.test(pathname);
   return <Shell accessSiteId={siteId}>
     {usesCollectiveAccount && clerkPublishableKey
       ? <Suspense fallback={null}><CollectiveIdentityProvider publishableKey={clerkPublishableKey}><Outlet /></CollectiveIdentityProvider></Suspense>

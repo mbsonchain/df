@@ -65,7 +65,7 @@ export default function CollectiveReview() {
 
   return <section className="collective-review" aria-labelledby="review-title">
     <h1 id="review-title">collective review</h1>
-    <Link to="/admin/messaging">messaging</Link>{roster.nativeOwner && <> · <Link to="/owner">owner account</Link></>}
+    <Link to="/admin/messaging">messaging</Link> · <Link to="/admin/onboarding">onboarding messages</Link>{roster.nativeOwner && <> · <Link to="/owner">owner account</Link></>}
     <nav aria-label="Application status" className="review-tabs">{roster.statuses.map(status => <Link key={status} aria-current={status === roster.status ? 'page' : undefined} to={reviewUrl(status)}>{status}</Link>)}</nav>
     {feedback && <p role="status">{feedback.message}</p>}
     {roster.rows.length === 0 ? <p>No {roster.status} applications on this page.</p> : <ul className="review-list">{roster.rows.map(row => {

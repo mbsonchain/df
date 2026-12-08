@@ -49,6 +49,7 @@ Configure each production messaging service to send incoming messages by HTTP PO
 
 - At `/join`, applicants give permission for application texts and separately choose whether to receive announcements. When the live roster is unconfigured, the existing Klaviyo form can still offer promotional signup. Existing Klaviyo contacts stay in their original list.
 - At `/admin/collective`, staff review applications, send decisions and revoke access. Approval creates a seven-day SMS invitation. An accepted applicant verifies the invited phone and sets a username and password. A returning member uses those credentials to sign in and can request SMS account recovery.
+- At `/admin/onboarding`, staff write and preview the approval invitation and decline text. Saving updates future decisions. A retry of an existing decision keeps its original wording. Invitation links, the seven-day setup instruction and opt-out wording are inserted automatically.
 - At `/admin/messaging`, staff select a consented audience, preview recipients, save drafts, send campaigns, review delivery history and answer inbound messages. Keep the campaign open during a send. Progress is saved between batches and can be resumed. STOP suppresses messages. START alone does not grant promotional consent.
 - The archive gates FORMAL’s cards and detail pages. Its two launch works link to public publishers. Use authenticated private media hosting for future confidential work.
 

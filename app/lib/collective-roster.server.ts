@@ -1,5 +1,7 @@
 import {readField, readRosterPage, recordKey, writeFields, type Field} from './collective-shopify.server';
 import {dispatchMessage} from './messaging-store.server';
+import {getOnboardingCopy} from './onboarding-copy.server';
+import {defaults, renderDecision, type Decision} from './onboarding-copy';
 import {collectiveSmsConsentVersion, marketingConsentVersion, normalizeCollectivePhone} from './collective-phone';
 
 declare global {
@@ -31,7 +33,8 @@ interface Member {
   invite_digest: string | null;
   invite_expires_at: string | null;
   notice_id: string | null;
-  notice_decision: 'approved' | 'declined' | null;
+  notice_decision: Decision | null;
+  notice_copy?: string | null;
   notice_delivery: Delivery | null;
   notice_claim: string | null;
   lease_id: string | null;
@@ -51,7 +54,7 @@ function phoneNumber(raw: string) {
   return phone;
 }
 
-const noNotice = {notice_id: null, notice_decision: null, notice_delivery: null, notice_claim: null, lease_id: null, lease_expires_at: 0};
+const noNotice = {notice_id: null, notice_decision: null, notice_copy: null, notice_delivery: null, notice_claim: null, lease_id: null, lease_expires_at: 0};
 const noInvite = {invite_digest: null, invite_expires_at: null};
 
 function newMember(id: string, phone: string, marketing: boolean): Member {
@@ -178,13 +181,15 @@ async function dispatchDecision(env: Env, id: string, noticeId: string): Promise
   if (!row || !row.notice_decision || !row.reviewed_at || row.notice_id !== noticeId) throw stale();
   if (row.notice_delivery === 'queued') return 'The SMS event is already queued.';
   if (row.lease_id && row.lease_expires_at > Date.now()) throw new ReviewConflict('The SMS event is being submitted. Refresh shortly.');
+  // Old notices predate editable templates. Keep their original copy when retried.
+  const copy = row.notice_copy ?? defaults[row.notice_decision];
   let body: string;
   if (row.notice_decision === 'approved') {
     if (!row.notice_claim || !validInvite(row, await recordKey(row.notice_claim))) throw new ReviewConflict('Use resend to issue a fresh invitation.');
-    body = `FORMAL: your collective application is approved. Set up your account within 7 days: ${activationUrl(env, row.notice_claim)} Reply STOP to opt out.`;
+    body = renderDecision('approved', copy, activationUrl(env, row.notice_claim));
   } else {
     if (row.status !== 'declined') throw stale();
-    body = 'FORMAL: thank you for applying to the collective. We are unable to offer you membership at this time. Reply STOP to opt out.';
+    body = renderDecision('declined', copy);
   }
   const leaseId = crypto.randomUUID();
   await saveMember(env, field, {lease_id: leaseId, lease_expires_at: Date.now() + 60_000, notice_delivery: 'dispatching'});
@@ -242,15 +247,17 @@ export async function reviewApplication(env: Env, input: {id: string; revision: 
         extras.push({...pointer, value: {recordId: row.id}});
       }
       const noticeId = crypto.randomUUID();
+      const {copy} = await getOnboardingCopy(env);
       await saveMember(env, field, {...reviewed, ...noNotice, status: 'invited', invite_locator: locator, invite_digest: await recordKey(claim),
         invite_expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
-        notice_id: noticeId, notice_decision: 'approved', notice_delivery: 'pending', notice_claim: claim}, extras);
+        notice_id: noticeId, notice_decision: 'approved', notice_copy: copy.approved, notice_delivery: 'pending', notice_claim: claim}, extras);
       return dispatchDecision(env, row.id, noticeId);
     }
     case 'decline': {
       if (row.status !== 'pending') throw invalid();
       const noticeId = crypto.randomUUID();
-      await saveMember(env, field, {...reviewed, ...noNotice, status: 'declined', notice_id: noticeId, notice_decision: 'declined', notice_delivery: 'pending'});
+      const {copy} = await getOnboardingCopy(env);
+      await saveMember(env, field, {...reviewed, ...noNotice, status: 'declined', notice_id: noticeId, notice_decision: 'declined', notice_copy: copy.declined, notice_delivery: 'pending'});
       return dispatchDecision(env, row.id, noticeId);
     }
     case 'revoke': {
