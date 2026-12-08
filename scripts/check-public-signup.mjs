@@ -1,5 +1,6 @@
 // Exercise the built public storefront without contacting Shopify or subscribing a number.
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {InMemoryCache} from '@shopify/hydrogen';
 import worker from '../dist/server/index.js';
 
@@ -41,12 +42,18 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(html, /href="\/join"/);
   } else if (path.includes('network')) {
     assert.match(html, /carlosattempt2\.mp4/, path);
+    assert.ok(html.includes('src="/captions/carlos-en.vtt"'), path);
     assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
     const enter = html.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
     assert.match(enter, /href="\/network\/archive"/, path);
     if (path.startsWith('/embed/')) assert.match(enter, /target="_blank"/, path);
   }
 }
+
+const captions = await get('/captions/carlos-en.vtt');
+assert.equal(captions.status, 200);
+assert.match(captions.headers.get('Content-Type') || '', /^text\/vtt\b/);
+assert.equal(await captions.text(), await readFile(new URL('../public/captions/carlos-en.vtt', import.meta.url), 'utf8'));
 
 const workIds = ['conamore', 'ghost-town'];
 const archive = await get('/network/archive');
