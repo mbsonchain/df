@@ -1,7 +1,7 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
-import {DesertBackdrop, DesertBackdropPreload, hasDesertBackdrop} from '~/components/DesertBackdrop';
+import {DesertBackdropPreload, hasDesertBackdrop} from '~/components/DesertBackdrop';
 import skeletonStyles from '~/styles/skeleton.css?url';
 import pagedContentStyles from '~/styles/paged-content.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
@@ -31,7 +31,6 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <Links />
       </head>
       <body>
-        {desert && <DesertBackdrop/>}
         {children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
