@@ -1,0 +1,13 @@
+.collective-review {max-width: 62rem; margin: 2rem auto; padding: 0 1.25rem 3rem; font-size: 1rem; text-align: left;}
+.collective-review h1 {margin-bottom: 1.5rem;}
+.review-tabs, .review-actions, .review-pagination {display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;}
+.review-tabs {border-bottom: 1px solid currentColor; margin-bottom: 1rem;}
+.review-tabs a, .review-pagination a, .review-actions button {color: inherit; padding: .65rem .1rem;}
+.review-tabs a[aria-current] {font-weight: bold; text-decoration: underline;}
+.review-list {list-style: none; margin: 0; padding: 0;}
+.review-list li {display: flex; gap: 1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding: .8rem 0;}
+.review-applicant {display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere;}
+.review-applicant span, .review-applicant time {font-size: .9rem;}
+.review-actions button {border: none; background: transparent; cursor: pointer; font: inherit; text-decoration: underline;}
+.review-actions button:focus-visible, .review-tabs a:focus-visible, .review-pagination a:focus-visible {outline: 2px solid currentColor; outline-offset: 3px;}
+.review-actions button:disabled {opacity: .5;}
