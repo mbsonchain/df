@@ -18,7 +18,7 @@ function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
 }
 
-for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network?view=formal']) {
+for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   const html = await response.text();
@@ -35,8 +35,31 @@ for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/n
     assert.match(html, /require a separate opt-in/);
     assert.match(html, /href="\/join"/);
   } else if (path.includes('network')) {
-    for (const id of ['ghost-town', 'conamore', 'carlos']) assert.ok(html.includes('offering-' + id), path + ' retains ' + id);
-    for (const id of ['note', 'amore-point', 'conamore-launch']) assert.ok(!html.includes('offering-' + id), path + ' omits ' + id);
+    assert.match(html, /carlosattempt2\.mp4/, path);
+    assert.match(html, /<a\b[^>]*\bhref="\/join"[^>]*>join<\/a>/i, path);
+    const enter = html.match(/<a\b[^>]*>enter<\/a>/i)?.[0] ?? '';
+    assert.match(enter, /href="\/network\/archive"/, path);
+    if (path.startsWith('/embed/')) assert.match(enter, /target="_blank"/, path);
+  }
+}
+
+const workIds = ['conamore', 'ghost-town'];
+const archive = await get('/network/archive');
+assert.equal(archive.status, 200);
+const feed = await archive.text();
+const cards = Array.from(feed.matchAll(/<article\b[^>]*\bid="offering-([^"]+)"/g), match => match[1]);
+assert.deepEqual(cards.sort(), workIds);
+for (const id of workIds) {
+  const path = '/network/archive/' + id;
+  assert.ok(feed.includes(`href="${path}"`), path);
+  const detail = await get(path);
+  assert.equal(detail.status, 200, path);
+  const html = await detail.text();
+  assert.ok(html.includes(`href="/network/archive#offering-${id}"`), path);
+  if (id === 'ghost-town') {
+    assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
+  } else {
+    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/"/, path);
   }
 }
 
@@ -50,4 +73,5 @@ for (const view of ['formal', 'desert']) {
 // An unrecognized slug falls through to Hydrogen's standard redirect lookup.
 globalThis.fetch = async () => Response.json({data: {urlRedirects: {edges: [], nodes: []}}});
 assert.equal((await get('/network/formal/missing-offering')).status, 404);
-process.stdout.write('Public signup, SMS policies, active works, retired links, and embedded feed passed.\n');
+assert.equal((await get('/network/archive/missing-work')).status, 404);
+process.stdout.write('Public signup, SMS policies, direct archive entry, works, and legacy links passed.\n');

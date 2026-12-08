@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Link, NavLink, useLocation, useRouteLoaderData, useSearchParams} from 'react-router';
 import type {loader as productLoader} from '~/routes/products.$slug';
 import {identity, locations, clockLocationsByTime, type RegionalSite, type SiteId} from '~/content/site';
-import {galleryViews, networkViews, galleryViewLinks, networkViewLinks, viewIndex} from '~/content/views';
+import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
 import {ViewToggle} from './ViewToggle';
@@ -67,20 +67,18 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const {pathname} = useLocation();
   const productData = useRouteLoaderData<typeof productLoader>('routes/products.$slug');
   const [params] = useSearchParams();
-  const section = pathname === '/gallery' ? 'gallery' : pathname === '/network' ? 'network' : null;
-  const labels = section === 'gallery' ? galleryViews : networkViews;
-  const viewLinks = section === 'gallery' ? galleryViewLinks : networkViewLinks;
-  const activeView = section ? viewIndex(section, params.get('view')) : -1;
+  const galleryPage = /^\/gallery\/?$/.test(pathname);
+  const networkEntrance = /^\/network\/?$/.test(pathname);
   const home = pathname === '/';
   const productPage = pathname.startsWith('/products/');
   const fixedPage = home || pathname === '/about' || productPage;
   const network = pathname.startsWith('/network') || pathname === '/website';
-  const gallery = section === 'gallery' || pathname.startsWith('/products');
+  const gallery = galleryPage || pathname.startsWith('/products');
   const flower = <>
-    <img src={section === 'network' && activeView === 0 ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
+    <img src={networkEntrance ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
   </>;
   return <div className={`site-shell ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
-    {section === 'network' && activeView === 0 && <DesertBackdrop />}
+    {networkEntrance && <DesertBackdrop />}
     <a href="#main" className="skip-link">Skip to content</a>
     <WorldClocks activeId={activeId}/>
     <header className="site-header compact-header">
@@ -104,7 +102,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
         </Link>
       )}
       {(pathname === '/about' || /^\/cart\/?$/.test(pathname)) && <p className="about-footer-copyright">© {new Date().getUTCFullYear()} <FormalText>FORMAL</FormalText></p>}
-      {section && <ViewToggle section={section} labels={labels} links={viewLinks} active={activeView}/>}
+      {galleryPage && <ViewToggle section="gallery" labels={galleryViews} links={galleryViewLinks} active={viewIndex('gallery', params.get('view'))}/>}
     </footer>
   </div>;
 }

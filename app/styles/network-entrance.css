@@ -1,0 +1,116 @@
+.network-entrance-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.network-entrance-actions .desert-join-link {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0;
+  justify-content: flex-start;
+  font-size: 14px;
+}
+
+.network-entrance-actions .desert-join-link:last-child {
+  justify-content: flex-end;
+}
+
+.network-archive-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.network-archive-page .desert-feed {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.network-archive-page .desert-feed::-webkit-scrollbar { display: none; }
+
+.network-archive-page .desert-entry {
+  min-height: 100%;
+  height: 100%;
+  padding: 12px clamp(24px, 5vw, 64px) 48px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.network-archive-page .desert-content {
+  width: min(100%, 720px, 108cqh);
+}
+
+.network-archive-page .desert-meta,
+.network-work .desert-meta {
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.network-archive-page .desert-content h2 {
+  margin: 14px 0 5px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.network-archive-page .desert-content p,
+.network-work .desert-description {
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.network-archive-page .desert-steps {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.network-archive-page .desert-steps button {
+  width: 44px;
+  height: 44px;
+  font: 16px var(--mono);
+  color: var(--ink);
+}
+
+.network-archive-page .desert-steps button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.network-work .read-link,
+.network-work .desert-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 14px/1.5 var(--mono);
+}
+
+.network-destination-cover { display: block; }
+
+@media (max-width: 760px) {
+  .network-archive-page .desert-content { width: min(100%, 480px, 105cqh); }
+}
+
+@media (max-height: 650px) {
+  .network-archive-page .desert-content { width: min(100%, 520px, 83cqh); }
+  .network-archive-page .desert-content h2 { margin: 6px 0 2px; }
+  .network-archive-page .desert-meta { margin-bottom: 4px; }
+}
+
+/* Let a short landscape viewport or large text expand past one screen. */
+@container (max-height: 290px) {
+  .network-archive-page .desert-entry { height: auto; min-height: 100%; }
+}
