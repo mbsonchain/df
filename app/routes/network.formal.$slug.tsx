@@ -1,10 +1,10 @@
-import {Link, useLoaderData, isRouteErrorResponse, useRouteError} from 'react-router';
+import {Link, redirect, useLoaderData, isRouteErrorResponse, useRouteError} from 'react-router';
 import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
-import {desertOfferings} from '~/content/desert';
-import {mediaLibrary} from '~/content/media';
+import {desertOfferings, retiredOfferingIds} from '~/content/desert';
 import {DesertMedia} from '~/components/DesertMedia';
 
 export function loader({params}: LoaderFunctionArgs) {
+  if (retiredOfferingIds.has(params.slug ?? '')) throw redirect('/network?view=formal');
   const offering = desertOfferings.find(item => item.id === params.slug);
   if (!offering) throw new Response('Offering not found', {status: 404});
   return {offering};
@@ -22,10 +22,6 @@ export default function FormalOffering() {
     <DesertMedia item={offering} detail/>
     <h1 id="offering-title">{offering.title}</h1>
     <p className="desert-description">{offering.description}</p>
-    {offering.id === 'note' && mediaLibrary.collectiveNote ? mediaLibrary.collectiveNote.map(paragraph => <p className="formal-note-paragraph" key={paragraph}>{paragraph}</p>) : null}
-    {offering.id === 'conamore-launch' && !mediaLibrary.launchVideo ? <p className="desert-placeholder-note">launch film to be added.</p> : null}
-    {offering.id === 'note' && !mediaLibrary.collectiveNote ? <p className="desert-placeholder-note">the collective’s note will appear here.</p> : null}
-    {offering.id === 'amore-point' && !mediaLibrary.amorePointImages.length ? <p className="desert-placeholder-note">collage layout draft — photographs to be selected.</p> : null}
     {offering.href ? <a className="read-link" href={offering.href}>open {offering.title} →</a> : null}
   </article>;
 }

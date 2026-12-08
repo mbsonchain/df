@@ -14,7 +14,7 @@ export function DesertMedia({item, detail = false}: {item: Offering; detail?: bo
     <span className="collage-caption">amore point</span>
   </div>;
   if (item.kind === 'website') return <div className="desert-frame formal-conamore-cover" aria-hidden="true"><span>visit</span><strong>conamore</strong><span>the project / the myth</span></div>;
-  return <div className={`desert-frame formal-film-cover ${item.id === 'carlos' ? 'formal-carlos-cover' : ''}`} role="img" aria-label={`${item.title} — video placeholder`}>
+  return <div className={`desert-frame formal-film-cover ${item.id === 'carlos' ? 'formal-carlos-cover' : ''}`} role="img" aria-label={`${item.title} — film`}>
     {item.id === 'carlos' ? <img src={identity.flowerTransparent} alt="" width="55" height="59"/> : <span aria-hidden="true">▷</span>}
     <span>{item.id === 'carlos' ? 'desert FORMAL' : 'conamore'}</span>
   </div>;

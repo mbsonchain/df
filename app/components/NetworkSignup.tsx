@@ -6,11 +6,12 @@ const scriptId = 'formal-klaviyo';
 export function NetworkSignup() {
   const nonce = useNonce();
   const container = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
 
   useEffect(() => {
     const host = container.current;
     if (!host) return;
+    setStatus('loading');
     const detectForm = () => {
       if (host.querySelector('form')) setStatus('ready');
     };
@@ -43,7 +44,7 @@ export function NetworkSignup() {
 
   return <div className="network-signup">
     <div ref={container} className="klaviyo-form-T9ERha"/>
-    {status === 'loading' && <p role="status">opening the network…</p>}
+    {status === 'loading' && <p role="status">loading text signup…</p>}
     {status === 'unavailable' && <p role="status">the signup is temporarily unavailable. please try again, or contact <a href="mailto:mb@strikeout.us">mb@strikeout.us</a>.</p>}
     <noscript><p>Please enable JavaScript to open the signup.</p></noscript>
     <nav className="network-signup-policies" aria-label="SMS policies"><a href="/sms-privacy" target="_blank" rel="noopener noreferrer">privacy</a><a href="/sms-terms" target="_blank" rel="noopener noreferrer">terms</a></nav>

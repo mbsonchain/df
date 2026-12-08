@@ -5,10 +5,14 @@ export function meta() {return [{title: 'FORMAL SMS terms'}];}
 export default function SmsTerms() {
   return <article className="sms-policy-page" aria-labelledby="sms-policy-title">
 <h1 id="sms-policy-title">FORMAL SMS terms</h1>
-<p>Last updated: October 16, 2026</p>
-<p>The desert FORMAL network text-message program is operated by Matteo Salvadei under the FORMAL name. By opting in, you agree to receive recurring promotional text messages from FORMAL about art, offerings, and the collective, including messages sent using automated technology, at the number you provide.</p>
-<h2>joining</h2>
-<p>Consent to receive text messages is not a condition of purchasing anything. Message frequency varies. Message and data rates may apply according to your mobile plan. Only provide a number that you own or are authorized to use, and let us know if your number changes.</p>
+<p>Last updated December 8, 2026</p>
+<p>Matteo Salvadei operates the desert FORMAL network text-message program under the FORMAL name.</p>
+<h2>promotional text updates</h2>
+<p>To sign up, enter your mobile number on the <Link to="/join">FORMAL text signup page</Link> and select “join.” By opting in you agree to recurring promotional texts from FORMAL about art, offerings, and the collective, including texts sent using automated technology. This consent is optional for purchases and collective membership.</p>
+<h2>membership decisions and invitations</h2>
+<p>When collective applications open, applicants can request texts about their own application. These may include a decision, a private account setup link if approved, or a replacement invitation they request. Recurring promotional texts require a separate opt-in.</p>
+<h2>message frequency and rates</h2>
+<p>Message frequency varies. Message and data rates may apply according to your mobile plan. Only provide a number that you own or are authorized to use, and let us know if your number changes.</p>
 <h2>leaving and getting help</h2>
 <p>To unsubscribe, reply STOP where replies are supported or follow the unsubscribe link in a message. You may receive a final message confirming your opt-out. For help, reply HELP where supported or email <a href="mailto:mb@strikeout.us">mb@strikeout.us</a>. Branded sender IDs may not accept replies; use the unsubscribe link or email us in that case.</p>
 <h2>delivery</h2>

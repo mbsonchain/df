@@ -313,8 +313,8 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .archive-object-photo{background:#faf8ef;padding:8px 8px 25px;transform:rotate(8deg);box-shadow:2px 4px 0 #4d361a19}
 .archive-object-photo>span{height:100%;display:grid;place-content:center;background:#c7c1aa;font:9px/1.6 var(--mono);color:#444b3e}
 .archive-object-flower>img{width:100%;height:100%;object-fit:contain;transform:rotate(14deg)}
-.widget-amore-point{--x:13%;--y:25%;--tilt:-6deg}.widget-freetown{--x:46%;--y:18%;--tilt:4deg}.widget-conamore{--x:82%;--y:34%;--tilt:-3deg}
-.widget-field-notes{--x:30%;--y:76%;--tilt:7deg}.widget-scraps{--x:60%;--y:61%;--tilt:-8deg}.widget-join{--x:86%;--y:81%;--tilt:5deg;text-decoration:none}
+.widget-conamore{--x:32%;--y:44%;--tilt:-3deg}
+.widget-join{--x:68%;--y:52%;--tilt:5deg;text-decoration:none}
 .widget-join .archive-widget-label{color:var(--pink);background:transparent}
 .archive-window{padding:0;border:1px solid var(--ink);background:#fbf9f1;color:var(--ink);width:min(540px,calc(100vw - 40px));max-height:75dvh;box-shadow:8px 10px 0 #1b180d26;overflow:auto;touch-action:pan-y pinch-zoom}
 .archive-window::backdrop{background:#2b211831;backdrop-filter:blur(2px)}
@@ -333,7 +333,7 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
   .desert-intro-eyebrow{margin-bottom:14px}
   .bloom-one{left:4%;top:3%;width:62px}.bloom-two{right:5%;top:9%;width:40px}.bloom-three{right:9%;bottom:3%;width:76px}
   .desert-archive{padding:0 18px 8px}
-  .desert-desktop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(125px,1fr));gap:12px 18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:14px 4px 20px}
+  .desert-desktop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(125px,1fr);gap:12px 18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:14px 4px 20px}
   .archive-widget,.archive-widget:hover{position:static;width:auto;align-self:center;justify-self:center;gap:9px;transform:none}
   .archive-object{width:100px;height:81px}.archive-object-folder{height:65px;margin-top:16px}
   .archive-object-folder::before{width:40px;height:12px;top:-12px}
@@ -373,6 +373,8 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .sms-policy-page nav{display:flex;gap:24px;flex-wrap:wrap;margin-top:40px}
 @media(max-width:700px){.sms-policy-page{padding:16px 20px 110px;font-size:14px}.sms-policy-page h1{font-size:22px}}
 .archive-window.is-signup{background:#fff;width:min(560px,calc(100vw - 32px))}
+/* Klaviyo provides the same opt-in instructions when its form is ready. */
+.sms-signup-page:has(.network-signup form) .sms-signup-instructions{display:none}
 .network-signup{padding:8px 14px 18px;min-height:240px;font:14px/1.5 var(--mono)}
 .network-signup>p{padding:20px 12px}
 .network-signup-policies{display:flex;justify-content:center;gap:20px;font-size:11px}
