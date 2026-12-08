@@ -36,14 +36,23 @@ export default {
 
       const response = await handleRequest(request);
 
+      const pathname = new URL(request.url).pathname;
+      // Member documents, data responses and redirects depend on the viewer's session.
+      const collectiveRoute = /^\/(?:owner|network|embed\/network|admin\/(?:collective|messaging|messaging-connection)|api\/(?:collective|twilio))(?:[/.]|$)/.test(pathname);
+      if (collectiveRoute) {
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('Referrer-Policy', 'no-referrer');
+        response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      }
+
       if (hydrogenContext.session.isPending) {
-        response.headers.set(
+        response.headers.append(
           'Set-Cookie',
           await hydrogenContext.session.commit(),
         );
       }
 
-      if (response.status === 404) {
+      if (response.status === 404 && !collectiveRoute) {
         /**
          * Check for redirects only when there's a 404 from the app.
          * If the redirect doesn't exist, then `storefrontRedirect`

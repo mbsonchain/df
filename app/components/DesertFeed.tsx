@@ -1,11 +1,11 @@
 import {useEffect, useRef, useState, type TouchEvent} from 'react';
 import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
-import {archiveWorks} from '~/content/desert';
+import type {ArchiveWork} from '~/content/desert';
 import {DesertMedia} from './DesertMedia';
 
 const returnKey = 'formal:network:last-work';
 
-export function DesertFeed() {
+export function DesertFeed({archiveWorks}: {archiveWorks: readonly ArchiveWork[]}) {
   const {hash} = useLocation();
   const navigationType = useNavigationType();
   const [params, setParams] = useSearchParams();
@@ -53,6 +53,8 @@ export function DesertFeed() {
     swiped.current = true;
     selectWork(dy < 0 ? next?.id : previous?.id);
   }
+
+  if (!work) return <p role="status">the archive is empty.</p>;
 
   return <div className="desert-feed" role="region" aria-label="FORMAL archive" tabIndex={0}
     onPointerDown={event => {if (event.pointerType !== 'touch') swiped.current = false;}}

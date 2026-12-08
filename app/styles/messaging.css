@@ -1,0 +1,73 @@
+.messaging-suite {
+  width: min(100%, 990px);
+  margin: 0 auto;
+  padding: 18px clamp(20px, 5vw, 56px) 140px;
+  color: var(--ink);
+  font: 14px/1.5 var(--mono);
+  text-align: left;
+}
+.messaging-suite h1, .messaging-suite h2, .messaging-suite h3,
+.ms-title, .ms-list strong, .ms-inbound strong {font-family: var(--sans);}
+.messaging-suite h1 {font-size: clamp(36px, 6vw, 62px); font-weight: 500; line-height: 1.05; letter-spacing: -.05em;}
+.messaging-suite h2 {font-size: clamp(23px, 3.2vw, 34px); font-weight: 500; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere;}
+.messaging-suite h3 {margin: 32px 0 12px; font-size: 19px; font-weight: 500;}
+.ms-head, .ms-section-head, .ms-row, .ms-actions, .ms-nav {display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;}
+.ms-head, .ms-section-head, .ms-row {justify-content: space-between;}
+.ms-nav {gap: 24px; margin: 20px 0 26px; border-bottom: 1px solid #d5d4d0;}
+.ms-nav a {padding: 9px 0 7px; border-bottom: 2px solid transparent;}
+.ms-nav a[aria-current] {border-color: var(--ink);}
+.ms-link {display: inline-block; line-height: 1.65; text-decoration: underline; text-underline-offset: .25em;}
+.ms-primary {display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 9px 18px; color: white; background: var(--ink); border: 1px solid var(--ink); font: inherit;}
+.ms-primary:hover, .ms-primary:focus-visible {color: var(--ink); background: #f5d9eb;}
+.ms-primary:disabled {background: #eeedeb; border-color: #dbd9d6; color: #565652; opacity: 1; cursor: default;}
+.ms-primary:disabled:hover {background: #eeedeb;}
+.ms-section-head {margin: 0 0 18px;}
+.ms-empty {padding: 20px 0; color: #5e5d58;}
+.ms-notice {margin: 15px 0 18px; border-left: 2px solid #af4a85; padding-left: 12px;}
+.ms-list, .ms-inbox-list {list-style: none; padding: 0; margin: 0;}
+.ms-list li {display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 22px; padding: 16px 0; border-top: 1px solid #dddcda;}
+.ms-list li > div {display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere;}
+.ms-title {width: fit-content; font-size: 19px; line-height: 1.25; font-weight: 550;}
+.ms-title:hover, .ms-title:focus-visible {color: inherit; text-decoration: underline; text-underline-offset: 3px;}
+.ms-list strong, .ms-inbound strong {font-size: 17px; font-weight: 500;}
+.ms-list time, .ms-row time, .messaging-suite small, .ms-note {color: #605e5a; font-size: 13px; font-weight: 400;}
+.ms-list .ms-end {text-align: right;}
+.ms-more {margin-top: 18px;}
+.ms-editor, .ms-preview {display: grid; grid-template-columns: minmax(210px, .75fr) minmax(0, 1.35fr); gap: clamp(26px, 4vw, 54px); margin-top: 22px;}
+.ms-fields, .ms-composer, .ms-fields label, .ms-reply label {display: grid; align-content: start; gap: 8px;}
+.ms-fields {gap: 22px;}
+.messaging-suite input:not([type=hidden]):not([type=checkbox]), .messaging-suite select, .messaging-suite textarea {
+  border: 1px solid #bbb9b6; background: white; color: var(--ink); font: 16px/1.45 var(--sans); padding: 10px 12px; border-radius: 0; width: 100%; min-width: 0;
+}
+.messaging-suite textarea {resize: vertical;}
+.ms-message-input {display: grid; gap: 5px; background: #f7f6f4; border: 1px solid #d6d4d1; padding: 12px;}
+.ms-message-input span {font: 14px/1.45 var(--sans); color: #53514d;}
+.ms-message-input textarea {border-color: #d6d4d1;}
+.ms-actions {margin-top: 15px;}
+.ms-message-body, .ms-received {white-space: pre-wrap; overflow-wrap: anywhere;}
+.ms-message-body {padding: 20px; background: #f5f4f1; font: 17px/1.5 var(--sans);}
+.ms-details dl {display: grid; gap: 2px; margin: 0;}
+.ms-details dt {color: #605e5a; font-size: 13px;}
+.ms-details dd {margin: 0 0 12px;}
+.ms-count, .ms-dispatch, .ms-reply {display: grid; justify-items: start; gap: 10px;}
+.ms-dispatch {margin-top: 16px;}
+.ms-check {display: flex; align-items: baseline; gap: 8px;}
+.ms-check input {accent-color: var(--ink);}
+.ms-inbound {padding: 16px 0; border-top: 1px solid #dddcda;}
+.ms-received {max-width: 60ch; margin: 8px 0; font: 16px/1.5 var(--sans);}
+.ms-inbound details {margin-top: 6px;}
+.ms-reply {max-width: 40em; margin-top: 14px;}
+.ms-reply label {width: 100%;}
+.messaging-suite :is(a, button, input, select, textarea, summary):focus-visible {outline: 2px solid var(--ink); outline-offset: 3px;}
+@media (max-width: 650px) {
+  .ms-editor, .ms-preview {grid-template-columns: minmax(0, 1fr); gap: 19px;}
+  .ms-details dl {grid-template-columns: 80px 1fr; gap: 3px 8px; align-items: baseline;}
+  .ms-details dd {margin: 0;}
+  .ms-count {margin-top: 12px;}
+  .ms-list li {grid-template-columns: minmax(0, 1fr); gap: 6px;}
+  .ms-list .ms-end {display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: baseline; text-align: left;}
+}
+.ms-progress {margin-top: 12px;}
+.ms-sent-reply {border-left: 2px solid #e991c7; margin: 15px 0 0 10px; padding-left: 14px;}
+.ms-staff-tools {display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px;}
+.ms-staff-tools > :is(a, button) {min-height: 36px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: .25em; font: inherit;}

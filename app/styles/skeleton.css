@@ -405,17 +405,49 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .network-signup-policies a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.network-signup{padding:4px 4px 16px}}
 
-.archive-window.is-signup[open],.edition-menu[open]{
+
+.collective-application-form, .collective-application-result {padding: 16px; display: grid; gap: 14px; font: 14px/1.5 var(--mono);}
+.collective-application-form label {display: grid; gap: 4px;}
+.collective-application-form input[type=tel] {width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid currentColor; background: white; color: var(--ink); font: 16px var(--mono);}
+.collective-application-form .collective-sms-check {display: flex; align-items: flex-start; gap: 10px; cursor: pointer;}
+.collective-sms-check input {flex: none; width: 18px; height: 18px; accent-color: var(--ink);}
+.collective-application-form button {justify-self: start; min-height: 44px; font: inherit; text-decoration: underline; text-underline-offset: 3px;}
+.collective-application-form p, .collective-application-result p {margin: 0;}
+.archive-window.is-login {background: white; width: min(460px, calc(100vw - 32px));}
+.archive-window.is-login .paged-content-document > :is(p,div) {padding: 12px;}
+.network-session-action {display: flex; gap: 12px; justify-content: flex-end; padding: 0 1rem;}
+.network-session-action button {min-height: 36px; font: 13px var(--mono);}
+
+.collective-owner-security {height: 100%; max-height: 100dvh; overflow-y: auto; margin: auto; padding: 1.5rem; background: white; font: 1rem/1.5 var(--mono);}
+.collective-owner-security h1, .collective-owner-security p {max-width: 46rem; margin-bottom: 1rem;}
+.collective-owner-security button {min-height: 44px;}
+.owner-access .collective-application-form {max-width: 24rem; padding: 1rem 0;}
+.owner-access .collective-application-form input {min-height: 44px; padding: .5rem; border: 1px solid currentColor; font: 1rem var(--mono);}
+.owner-access nav {display: flex; flex-wrap: wrap; gap: 1rem;}
+.owner-access form > button {min-height: 44px; font: inherit; text-decoration: underline;}
+
+.native-member-form {display: grid; gap: 16px; max-width: 32rem; margin: 0; padding: 18px; font: 14px/1.5 var(--mono);}
+.sms-policy-page .native-member-form {padding: 0;}
+.native-member-form label {display: grid; gap: 5px;}
+.native-member-form input:not([type=hidden]) {min-height: 44px; width: 100%; padding: 8px 10px; border: 1px solid currentColor; border-radius: 0; color: var(--ink); background: white; font: 16px var(--mono);}
+.native-member-form small {font-size: 13px; color: #565652;}
+.native-member-form p {margin: 0;}
+.native-member-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;}
+.native-member-actions :is(a, button), .network-session-action a {min-height: 40px; text-decoration: underline; text-underline-offset: 3px; font: inherit;}
+.network-session-action a, .native-member-actions a {display: inline-flex; align-items: center;}
+
+.archive-window[open],.edition-menu[open]{
   display:flex;
   flex-direction:column;
   overflow:clip;
   touch-action:pinch-zoom;
 }
-.archive-window.is-signup>header{flex:none}
+.archive-window>header{flex:none}
+.archive-window .network-join-pages:not([hidden]){display:contents}
 .edition-menu-close{z-index:1}
 .edition-menu:has(.paged-content-controls){padding-top:52px}
-:is(.archive-window.is-signup,.edition-menu)>.paged-content{
+:is(.archive-window,.edition-menu,.network-join-pages)>.paged-content{
   flex:0 1 auto;
   height:auto;
 }
-:is(.archive-window.is-signup,.edition-menu) .paged-content-viewport{flex:1 1 auto}
+:is(.archive-window,.edition-menu) .paged-content-viewport{flex:1 1 auto}
