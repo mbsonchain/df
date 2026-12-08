@@ -81,16 +81,15 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive && !networkQuickEntry;
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
-  const flower = <>
-    <img src={desert ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
-  </>;
   return <div className={`site-shell${desert ? ' has-desert-backdrop' : ''}${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
     <a href="#main" className="skip-link">Skip to content</a>
     <WorldClocks activeId={activeId}/>
     <header className="site-header compact-header">
       <nav className="nav-left" aria-label="Gallery and information"><EntryLink to="/gallery">gallery</EntryLink><EntryLink to="/about">about</EntryLink></nav>
       <div className="flower-center">
-        <Link className="flower-switch" to="/" aria-label="Home">{flower}</Link>
+        <Link className="flower-switch" to="/" aria-label="Home">
+          <img src={desert ? identity.flowerTransparent : primaryFlower} alt="FORMAL flower" width="110" height={desert ? 118 : 110}/>
+        </Link>
       </div>
       <nav className="nav-right" aria-label="Network and store"><EntryLink to="/network">network</EntryLink><EntryLink to="/cart">store</EntryLink></nav>
     </header>

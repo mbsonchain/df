@@ -26,13 +26,9 @@ function checkNetworkBackdrop(html, path) {
   assert.match(html, /<html\b[^>]*class="network-canvas"/, path + ' paints the artwork on the document before hydration');
   const picture = html.match(/<picture\b[^>]*class="network-scenery"[^>]*>[\s\S]*?<\/picture>/i)?.[0];
   assert.ok(picture, path + ' includes the artwork in the initial document');
-  for (const orientation of ['portrait', 'landscape']) {
-    const hint = hints.find(tag => tag.includes('media="(orientation: ' + orientation + ')"'));
-    assert.ok(hint, path + ' preloads the ' + orientation + ' artwork');
-    const href = hint.match(/href="([^"]+)"/i)?.[1];
-    assert.ok(href?.includes('formal-desert-camo-' + orientation), path);
-    assert.ok(picture.includes(href), path + ' renders the preloaded ' + orientation + ' artwork');
-  }
+  const backdrop = picture.match(/<img\b[^>]*src="([^"]+)"/i)?.[1];
+  assert.ok(backdrop?.includes('formal-desert-gold-vegetato-'), path + ' renders the approved desert-gold print');
+  assert.ok(hints.some(tag => tag.includes('href="' + backdrop + '"')), path + ' preloads the displayed print');
 }
 
 for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {

@@ -169,7 +169,7 @@ html:has(.desert-feed),body:has(.desert-feed){overflow:hidden;overscroll-behavio
 
 /* STRIKEOUT /formal paints one photograph across its page and both browser insets. */
 html.network-canvas,
-html.network-canvas > body { background-color: #c79866; }
+html.network-canvas > body { background-color: #c8985d; }
 html.network-canvas > body { position: relative; }
 .network-sheet { position: relative; isolation: isolate; width: 100%; }
 .network-scenery {
@@ -178,7 +178,7 @@ html.network-canvas > body { position: relative; }
   display: block;
   overflow: clip;
   pointer-events: none;
-  background: #c79866 url('../assets/formal-desert-camo-preview.webp?inline') center / cover no-repeat;
+  background: #c8985d url('../assets/formal-desert-gold-vegetato-preview.webp?inline') center / cover no-repeat;
 }
 .network-scenery img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .network-sheet > .site-shell { position: relative; }
