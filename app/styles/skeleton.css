@@ -328,6 +328,7 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .city-clock[aria-current=location]{color:var(--pink)}
 .formal-video-surface{display:block;width:100%;line-height:0;border-radius:0}
 .formal-video-minimal video::-webkit-media-controls{display:none!important}
+.formal-video-minimal video::-webkit-media-controls-start-playback-button{display:none!important}
 .formal-video{display:block;width:100%;aspect-ratio:16/9;background:#171717;object-fit:contain}
 .formal-video-error{font:11px/1.7 var(--mono);padding:12px 0}
 .formal-video-error button{text-decoration:underline;min-height:44px}
@@ -343,11 +344,7 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .desert-intro-placeholder>span:nth-child(2){font:400 clamp(24px,4vw,42px)/1.1 Georgia,serif}
 .desert-intro-content h1{font:400 12px/1.6 var(--mono);margin:18px 0 6px}
 .desert-join-link{font:11px/1.6 var(--mono);min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:4px}
-.network-entrance-actions a.desert-join-link{color:#000}
-.desert-bloom{position:absolute;object-fit:contain;pointer-events:none}
-.bloom-one{width:clamp(54px,9vw,130px);height:auto;left:7%;top:19%;transform:rotate(-18deg)}
-.bloom-two{width:clamp(40px,6vw,80px);height:auto;right:9%;top:4%;transform:rotate(18deg)}
-.bloom-three{width:clamp(65px,11vw,145px);height:auto;right:5%;bottom:10%;transform:rotate(-12deg)}
+.network-entrance-actions a.desert-join-link{color:var(--pink)}
 .desert-archive{height:100%;max-width:1140px;margin:auto;display:flex;flex-direction:column;padding:8px 30px 12px}
 .desert-archive:focus{outline:0}
 .desert-desktop{position:relative;flex:1;min-height:0}
@@ -383,7 +380,6 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
   .desert-introduction{padding:12px 24px 20px}
   .desert-intro-content{width:min(100%,105cqh)}
   .desert-intro-eyebrow{margin-bottom:14px}
-  .bloom-one{left:4%;top:3%;width:62px}.bloom-two{right:5%;top:9%;width:40px}.bloom-three{right:9%;bottom:3%;width:76px}
   .desert-archive{padding:0 18px 8px}
   .desert-desktop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(125px,1fr);gap:12px 18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:14px 4px 20px}
   .archive-widget,.archive-widget:hover{position:static;width:auto;align-self:center;justify-self:center;gap:9px;transform:none}

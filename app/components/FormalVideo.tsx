@@ -45,17 +45,38 @@ export function FormalVideo({video, title, onEnded, requireComplete = false, min
   }, [minimal, captionsSrc, attempt]);
 
   useEffect(() => {
-    if (!minimal) return;
     const player = playerRef.current;
-    if (!player) return;
-    function syncPlayback() {
-      if (!player) return;
+    if (!minimal || !player) return;
+    // Set the live properties as well as the server-rendered attributes for inline autoplay.
+    player.defaultMuted = true;
+    player.muted = true;
+    player.playsInline = true;
+    setMuted(true);
+
+    const resetRestoredPosition = () => {
+      if (player.paused && player.currentTime > 0) player.currentTime = 0;
+    };
+    if (player.readyState >= HTMLMediaElement.HAVE_METADATA) resetRestoredPosition();
+    else player.addEventListener('loadedmetadata', resetRestoredPosition, {once: true});
+    return () => player.removeEventListener('loadedmetadata', resetRestoredPosition);
+  }, [minimal, video.src, attempt]);
+
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!minimal || !player) return;
+    const syncPlayback = () => {
       if (suspended || document.hidden) player.pause();
-      else void player.play().catch(() => { /* A tap on the film starts playback when autoplay is blocked. */ });
-    }
-    syncPlayback();
+      else if (player.paused && !player.ended) {
+        void player.play().catch(() => { /* The film surface also accepts a tap to play. */ });
+      }
+    };
+    player.addEventListener('canplay', syncPlayback);
+    window.addEventListener('pageshow', syncPlayback);
     document.addEventListener('visibilitychange', syncPlayback);
+    syncPlayback();
     return () => {
+      player.removeEventListener('canplay', syncPlayback);
+      window.removeEventListener('pageshow', syncPlayback);
       document.removeEventListener('visibilitychange', syncPlayback);
       player.pause();
     };

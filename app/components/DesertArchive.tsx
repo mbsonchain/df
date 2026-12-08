@@ -1,6 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router';
-import {identity} from '~/content/site';
 import {mediaLibrary} from '~/content/media';
 import {FormalVideo} from './FormalVideo';
 import {FormalWordmark} from './FormalWordmark';
@@ -43,9 +42,7 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
   }
 
   return <div className="desert-room">
-    <div className={`desert-introduction${filmState !== 'playing' ? ' film-ended' : ''}`}>
-      <img className="desert-bloom bloom-one" src={identity.flowerTransparent} alt="" width="110" height="118"/>
-      <img className="desert-bloom bloom-two" src={identity.flowerTransparent} alt="" width="110" height="118"/>
+    <div className="desert-introduction">
       <div className="desert-intro-content">
         {intro ? <div className="network-intro-stage">
           {filmState !== 'playing' && <div className="network-end-card" role="img" aria-label="FORMAL">
@@ -62,7 +59,6 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
             rel={embedded ? 'noopener noreferrer' : undefined} aria-label={embedded ? 'Enter the network in a new tab' : undefined}>enter</Link>
         </div>
       </div>
-      <img className="desert-bloom bloom-three" src={identity.flowerTransparent} alt="" width="110" height="118"/>
     </div>
     <dialog className="archive-window is-signup" ref={dialog} onClose={() => setJoinOpen(false)} aria-labelledby="archive-window-title">
       {signupOpened && <header><h2 id="archive-window-title">join</h2><button type="button" onClick={() => setJoinOpen(false)} aria-label="Close signup">×</button></header>}
