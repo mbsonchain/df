@@ -1,9 +1,10 @@
 // Run after npm run build. All provider requests are intercepted in this process.
 import assert from 'node:assert/strict';
 import {createHash, createHmac, generateKeyPairSync, randomUUID, sign} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
 import {InMemoryCache} from '@shopify/hydrogen';
 import {checkNetworkBackdrop} from './network-backdrop-fixture.mjs';
-import {verificationProvider, checkNativeIdentity} from './suite-native-fixture.mjs';
+import {verificationProvider, checkNativeIdentity, checkPreviewTrialOwner} from './suite-native-fixture.mjs';
 
 const origin = 'https://desertformal.com';
 const clerkHost = 'suite-clerk.example.invalid';
@@ -328,6 +329,11 @@ try {
   assert.equal((await retryApproval()).status, 200);
   assert.equal(outgoing.length, 4, 'Retrying the queued invitation must never send a duplicate');
   await checkNativeIdentity({siteRequest, env, verify, apply, member, outgoing});
+  // Pass the private-preview build separately. A standard build intentionally refuses trial owner codes.
+  if (process.argv[2]) {
+    const {default: previewWorker} = await import(pathToFileURL(process.argv[2]));
+    await checkPreviewTrialOwner({worker: previewWorker, env, fields});
+  }
   assert.deepEqual(unexpected, []);
   console.log('Offline suite integration passed.');
 } finally {

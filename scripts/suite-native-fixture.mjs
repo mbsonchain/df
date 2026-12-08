@@ -173,3 +173,71 @@ export async function checkNativeIdentity({siteRequest, env, verify, apply, memb
   await denied('/network/archive/ghost-town', updatedSession);
   assert.ok((await account({...credentials, password: newPassword})).status >= 400);
 }
+
+export async function checkPreviewTrialOwner({worker, env, fields}) {
+  const origin = 'https://owner-preview.o2.myshopify.dev';
+  const sid = 'VE' + '9'.repeat(32);
+  const settings = {...env, FORMAL_IDENTITY_PROVIDER: 'twilio', FORMAL_SITE_ORIGIN: origin,
+    FORMAL_VERIFY_PREVIEW_ORIGIN: origin, FORMAL_PREVIEW_VERIFY_TRIAL: 'true',
+    TWILIO_PREVIEW_ACCOUNT_SID: 'AC' + '8'.repeat(32), TWILIO_PREVIEW_VERIFY_SERVICE_SID: 'VA' + '7'.repeat(32),
+    TWILIO_PREVIEW_AUTH_TOKEN: 'offline-preview-only', FORMAL_PREVIEW_OWNER_PHONE: '+12025550195',
+    FORMAL_PREVIEW_OWNER_USERNAME: 'preview-owner', FORMAL_PREVIEW_OWNER_PASSWORD: 'preview-fixture-password'};
+  const site = (path, form, session = '', requestEnv = settings) => worker.fetch(new Request(origin + path, {
+    method: form ? 'POST' : 'GET', body: form ? new URLSearchParams(form) : undefined,
+    headers: {'user-agent':'Googlebot', origin, cookie: session},
+  }), requestEnv, {waitUntil() {}});
+  const baseFetch = globalThis.fetch;
+  const calls = [];
+  let consumed = false;
+  const row = {to:settings.FORMAL_PREVIEW_OWNER_PHONE, service_sid:settings.TWILIO_PREVIEW_VERIFY_SERVICE_SID,
+    account_sid:settings.TWILIO_PREVIEW_ACCOUNT_SID, channel:'sms', sid};
+  globalThis.fetch = async (input, init) => {
+    const req = new Request(input, init), url = new URL(req.url);
+    if (!['verify.twilio.com','api.twilio.com'].includes(url.hostname)) return baseFetch(input, init);
+    calls.push(url.pathname);
+    assert.equal(req.headers.get('authorization'), 'Basic ' + btoa(row.account_sid + ':' + settings.TWILIO_PREVIEW_AUTH_TOKEN));
+    if (url.hostname === 'api.twilio.com') {
+      assert.equal(req.method, 'GET');
+      assert.equal(url.pathname, '/2010-04-01/Accounts/' + row.account_sid + '.json');
+      return Response.json({sid:row.account_sid, type:'Trial', status:'active'});
+    }
+    const form = Object.fromEntries(new URLSearchParams(await req.text()));
+    assert.equal(req.method, 'POST');
+    if (url.pathname === '/v2/Services/' + row.service_sid + '/Verifications') {
+      assert.deepEqual(form, {Channel:'sms', To:row.to});
+      return Response.json({...row, status:'pending', valid:false}, {status:201});
+    }
+    assert.equal(url.pathname, '/v2/Services/' + row.service_sid + '/VerificationCheck');
+    assert.deepEqual(form, {To:row.to, Code:goodCode});
+    if (consumed) return Response.json({code:20404}, {status:404});
+    consumed = true;
+    return Response.json({...row, status:'approved', valid:true});
+  };
+  try {
+    assert.match(await (await site('/owner')).text(), /text me a code/);
+    const start = {intent:'start', username:settings.FORMAL_PREVIEW_OWNER_USERNAME, password:settings.FORMAL_PREVIEW_OWNER_PASSWORD};
+    assert.equal((await site('/owner', {...start, password:'wrong'})).status, 403);
+    assert.deepEqual(calls, []);
+    const first = await site('/owner', start);
+    assert.equal(first.status, 303);
+    const challenge = cookie(first, '__Host-formal-owner');
+    assert.match(await (await site('/owner', null, challenge)).text(), /code sent to your phone/);
+    assert.notEqual((await site('/network/archive', null, challenge)).status, 200);
+    const submit = {intent:'check', code:goodCode};
+    const finished = await site('/owner', submit, challenge);
+    assert.equal(finished.status, 303);
+    assert.equal(finished.headers.get('location'), '/admin/messaging');
+    const session = cookie(finished, '__Host-formal-owner');
+    assert.notEqual(session, challenge);
+    assert.equal((await site('/admin/messaging', null, session)).status, 200);
+    assert.equal((await site('/network/archive/ghost-town', null, session)).status, 200);
+    assert.notEqual((await site('/network/archive', null, session, {...settings, FORMAL_PREVIEW_VERIFY_TRIAL:'false'})).status, 200);
+    assert.equal((await site('/owner', submit, challenge)).status, 403);
+    for (const [action, count] of [['start',1], ['check',2]]) {
+      const field = fields.get('formal_preview_trial_owner_attempts/' + action);
+      assert.equal(JSON.parse(field.value).length, count);
+    }
+    assert.equal(calls.filter(path => path.endsWith('/Verifications')).length, 1);
+    console.log('Private trial preview owner sign-in, session, replay and attempt ledger passed.');
+  } finally {globalThis.fetch = baseFetch;}
+}
