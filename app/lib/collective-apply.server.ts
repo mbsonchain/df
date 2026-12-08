@@ -1,19 +1,31 @@
 import {readCollectiveJson} from './collective-json.server';
+import {collectiveProductionList, isProductionSmsOrigin, isVerifiedProductionList} from './collective-sms';
 import {shopifyRosterConfigured} from './collective-shopify-config';
 
 declare global {
   interface Env {
     PUBLIC_KLAVIYO_APPLICATION_LIST_ID?: string;
+    PUBLIC_KLAVIYO_TEST_LIST_ID?: string;
   }
 }
 
 type Submit = (env: Env, email: string, visitorKey: string) => Promise<boolean>;
 
-export function applicationConfig(env: Env) {
-  const list = env.PUBLIC_KLAVIYO_APPLICATION_LIST_ID;
+function validListId(value?: string) {
+  return value && /^[a-zA-Z0-9]{6,32}$/.test(value) ? value : null;
+}
+
+export function applicationConfig(env: Env, requestUrl: string) {
+  const production = isProductionSmsOrigin(requestUrl)
+    && (!env.FORMAL_SITE_ORIGIN || isProductionSmsOrigin(env.FORMAL_SITE_ORIGIN));
+  const liveList = validListId(env.PUBLIC_KLAVIYO_APPLICATION_LIST_ID) ?? collectiveProductionList;
+  const testList = validListId(env.PUBLIC_KLAVIYO_TEST_LIST_ID);
+  const separateTestList = testList && !isVerifiedProductionList(testList)
+    && testList.toLowerCase() !== liveList.toLowerCase() ? testList : null;
   return {
     applicationReady: Boolean(shopifyRosterConfigured(env) && env.SESSION_SECRET),
-    smsListId: list && /^[a-zA-Z0-9]{6,32}$/.test(list) ? list : null,
+    smsListId: production ? liveList : separateTestList,
+    allowLegacySms: production,
   };
 }
 
@@ -34,7 +46,7 @@ export async function applyForCollective(request: Request, env: Env, submit: Sub
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return new Response(null, {status: 415, headers});
   }
-  if (!applicationConfig(env).applicationReady) return new Response(null, {status: 503, headers});
+  if (!applicationConfig(env, request.url).applicationReady) return new Response(null, {status: 503, headers});
   let body: unknown;
   try { body = await readCollectiveJson(request); }
   catch (error) { return new Response(null, {status: error instanceof Response ? error.status : 400, headers}); }

@@ -45,7 +45,8 @@ See PROGRESS.md for the accepted direction. Preserve the original Strikeout them
 | `FORMAL_SITE_ORIGIN` | Exact storefront origin, such as `https://desertformal.com`. |
 | `FORMAL_STAFF_USER_IDS` | Comma-separated Clerk user IDs authorized to review applications. |
 | `SESSION_SECRET` | Hydrogen’s existing session secret. Keep it stable. |
-| `PUBLIC_KLAVIYO_APPLICATION_LIST_ID` | Dedicated double-opt-in SMS list for the combined application. |
+| `PUBLIC_KLAVIYO_TEST_LIST_ID` | Optional separate double-opt-in test list for preview SMS. Without it, previews accept email-only applications. The production list, its override and the live embed are excluded from previews. |
+| `PUBLIC_KLAVIYO_APPLICATION_LIST_ID` | Optional production override. The live storefront defaults to FORMAL Collective Applications (`S2VUPr`, double opt-in) in account `R97gaz`. |
 | `KLAVIYO_PRIVATE_API_KEY` | Server-only `events:write` key for optional application decision notices. |
 | `KLAVIYO_APPLICATION_WEBHOOK_SECRET` | Shared secret if using an authenticated Klaviyo-hosted intake flow. |
 

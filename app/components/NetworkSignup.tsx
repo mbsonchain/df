@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useNonce} from '@shopify/hydrogen';
-import {requestCollectiveSms} from '~/lib/collective-sms';
+import {isProductionSmsOrigin, requestCollectiveSms} from '~/lib/collective-sms';
 
 const scriptId = 'formal-klaviyo';
 
@@ -50,7 +50,7 @@ function LegacySmsForm() {
   </div>;
 }
 
-type SignupConfig = {applicationReady: boolean; smsListId: string | null};
+type SignupConfig = {applicationReady: boolean; smsListId: string | null; allowLegacySms: boolean};
 type SavedApplication = {email: string; smsPhone?: string};
 
 function SmsPolicyLinks() {
@@ -76,9 +76,11 @@ export function NetworkSignup() {
       .then(async response => {
         if (!response.ok) throw new Error('Unavailable');
         const settings = await response.json() as SignupConfig;
-        if (!controller.signal.aborted) setConfig(settings);
+        if (!controller.signal.aborted) setConfig({
+          ...settings, allowLegacySms: settings.allowLegacySms && isProductionSmsOrigin(window.location.href),
+        });
       }).catch(() => {
-        if (!controller.signal.aborted) setConfig({applicationReady: false, smsListId: null});
+        if (!controller.signal.aborted) setConfig({applicationReady: false, smsListId: null, allowLegacySms: false});
       });
     return () => controller.abort();
   }, []);
@@ -144,7 +146,7 @@ export function NetworkSignup() {
       {saved.smsPhone && smsResult === 'requested' && <p>text signup requested. follow any confirmation message from FORMAL.</p>}
       {saved.smsPhone && smsResult === 'failed' && <p>text signup could not be confirmed. <button type="button" onClick={() => void sendSms(saved)}>retry text signup</button></p>}
     </div>}
-    {config && (!config.applicationReady || !config.smsListId) && <div className="collective-legacy-sms">
+    {config?.allowLegacySms && (!config.applicationReady || !config.smsListId) && <div className="collective-legacy-sms">
       {legacySms ? <><p>FORMAL SMS updates</p><LegacySmsForm/><SmsPolicyLinks/></>
         : <button type="button" onClick={() => setLegacySms(true)}>get SMS updates</button>}
     </div>}

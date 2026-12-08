@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build} from 'esbuild';
 
-async function moduleUnderTest(entryPoint) {
-  const result = await build({entryPoints: [entryPoint], bundle: true, format: 'esm', platform: 'node', write: false});
+async function moduleUnderTest(entryPoint, previewBuild = false) {
+  const result = await build({entryPoints: [entryPoint], bundle: true, format: 'esm', platform: 'node', write: false,
+    define: {'import.meta.env': JSON.stringify({VITE_FORMAL_PREVIEW: String(previewBuild)})}});
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].contents).toString('base64')}`);
 }
 const {receiveKlaviyoApplication, publishKlaviyoDecision} = await moduleUnderTest('app/lib/collective-klaviyo.server.ts');
@@ -72,28 +73,30 @@ test('decision notices are deduplicated and omit credentials and consent claims'
   await assert.rejects(() => publishKlaviyoDecision({KLAVIYO_PRIVATE_API_KEY: 'test-key'}, input));
 });
 
+const liveOrigin = 'https://desertformal.com';
+const previewOrigin = 'https://example.myshopify.dev';
 const {requestCollectiveSms} = await moduleUnderTest('app/lib/collective-sms.ts');
 test('email and phone share a profile and opt in only to SMS marketing', async t => {
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {requests.push({url, init}); return new Response(null, {status: 202});});
-  await requestCollectiveSms('member@example.org', '+12125550123', 'LIST01');
+  await requestCollectiveSms('member@example.org', '+12125550123', 'S2VUPr', liveOrigin);
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /\/client\/subscriptions\?company_id=R97gaz$/);
   const data = JSON.parse(requests[0].init.body).data;
-  assert.deepEqual(data.relationships.list.data, {type: 'list', id: 'LIST01'});
+  assert.deepEqual(data.relationships.list.data, {type: 'list', id: 'S2VUPr'});
   assert.deepEqual(data.attributes.profile.data.attributes, {
     email: 'member@example.org', phone_number: '+12125550123', subscriptions: {sms: {marketing: {consent: 'SUBSCRIBED'}}},
   });
   assert.equal(requests[0].init.headers.Authorization, undefined);
   globalThis.fetch.mock.mockImplementation(async () => new Response(null, {status: 422}));
-  await assert.rejects(() => requestCollectiveSms('member@example.org', '+12125550123', 'LIST01'));
+  await assert.rejects(() => requestCollectiveSms('member@example.org', '+12125550123', 'S2VUPr', liveOrigin));
 });
 
 const {applyForCollective, applicationConfig} = await moduleUnderTest('app/lib/collective-apply.server.ts');
 const storefront = 'https://store.example';
 const appEnv = {
   FORMAL_SHOPIFY_SHOP: 'example.myshopify.com', FORMAL_SHOPIFY_CLIENT_ID: 'test-client-id', FORMAL_SHOPIFY_CLIENT_SECRET: 'test-client-secret',
-  PUBLIC_KLAVIYO_APPLICATION_LIST_ID: 'LIST01', SESSION_SECRET: 'offline-application-session',
+  SESSION_SECRET: 'offline-application-session',
 };
 function applicationRequest(data, overrideHeaders = {}) {
   return new Request(`${storefront}/api/collective/apply`, {method: 'POST', headers: {
@@ -109,8 +112,8 @@ test('native intake records only the pending email, independently of phone and S
   const [,email,visitor] = writes[0];
   assert.equal(email, 'member@example.org');
   assert.match(visitor, /^[a-f0-9]{64}$/);
-  assert.deepEqual(applicationConfig(appEnv), {applicationReady: true, smsListId: 'LIST01'});
-  assert.deepEqual(applicationConfig({}), {applicationReady: false, smsListId: null});
+  assert.equal(applicationConfig(appEnv, storefront).applicationReady, true);
+  assert.equal(applicationConfig({}, storefront).applicationReady, false);
 });
 test('native intake rejects missing configuration and invalid/cross-site requests before storage', async () => {
   const record = async () => {assert.fail('Unexpected write');};
@@ -122,4 +125,43 @@ test('native intake rejects missing configuration and invalid/cross-site request
   ]) assert.equal((await applyForCollective(req, settings, record)).status, status);
   assert.equal((await applyForCollective(applicationRequest({email:'member@example.org'}), appEnv, async () => false)).status, 429);
   assert.equal((await applyForCollective(applicationRequest({email:'member@example.org'}), appEnv, async () => {throw Error('offline');})).status, 503);
+});
+
+test('canonical production receives the verified default or a valid production override', () => {
+  for (const host of [liveOrigin, 'https://www.desertformal.com']) {
+    assert.equal(applicationConfig(appEnv, host).smsListId, 'S2VUPr');
+    assert.equal(applicationConfig(appEnv, host).allowLegacySms, true);
+    assert.equal(applicationConfig({...appEnv, PUBLIC_KLAVIYO_APPLICATION_LIST_ID: 'BAD!'}, host).smsListId, 'S2VUPr');
+    assert.equal(applicationConfig({...appEnv, PUBLIC_KLAVIYO_APPLICATION_LIST_ID: 'LIVE02', PUBLIC_KLAVIYO_TEST_LIST_ID: 'TEST01'}, host).smsListId, 'LIVE02');
+  }
+});
+
+test('preview SMS requires a distinct explicit test list and disables the live embed', () => {
+  const previewSettings = {...appEnv, FORMAL_SITE_ORIGIN: liveOrigin, PUBLIC_KLAVIYO_APPLICATION_LIST_ID: 'LIVE02'};
+  for (const url of [previewOrigin, 'http://desertformal.com', 'https://desertformal.com.example.org', 'http://localhost:3000']) {
+    for (const testList of [undefined, 'BAD!', 'S2VUPr', 's2vupr', 'LIVE02', 'live02', 'TEST01']) {
+      const config = applicationConfig({...previewSettings, PUBLIC_KLAVIYO_TEST_LIST_ID: testList}, url);
+      assert.equal(config.smsListId, testList === 'TEST01' ? 'TEST01' : null);
+      assert.equal(config.allowLegacySms, false);
+    }
+  }
+  assert.equal(applicationConfig({...appEnv, FORMAL_SITE_ORIGIN: previewOrigin}, liveOrigin).smsListId, null);
+});
+
+test('preview builds never select the live list even on the production hostname', async () => {
+  const {applicationConfig: previewConfig} = await moduleUnderTest('app/lib/collective-apply.server.ts', true);
+  assert.deepEqual(previewConfig(appEnv, liveOrigin), {applicationReady: true, smsListId: null, allowLegacySms: false});
+  assert.equal(previewConfig({...appEnv, PUBLIC_KLAVIYO_TEST_LIST_ID: 'TEST01'}, liveOrigin).smsListId, 'TEST01');
+});
+
+test('browser rejects a stale production list before any preview request leaves the page', async t => {
+  const fetchCalls = [];
+  t.mock.method(globalThis, 'fetch', async (...args) => {fetchCalls.push(args); return new Response(null, {status: 202});});
+  const {requestCollectiveSms: previewSms} = await moduleUnderTest('app/lib/collective-sms.ts', true);
+  for (const [send, origin] of [[requestCollectiveSms, previewOrigin], [previewSms, liveOrigin]]) {
+    await assert.rejects(() => send('member@example.org', '+12125550123', 'S2VUPr', origin));
+  }
+  assert.equal(fetchCalls.length, 0);
+  await previewSms('member@example.org', '+12125550123', 'TEST01', previewOrigin);
+  assert.equal(JSON.parse(fetchCalls[0][1].body).data.relationships.list.data.id, 'TEST01');
 });

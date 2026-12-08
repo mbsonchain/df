@@ -4,10 +4,10 @@ The Join bubble and `/join` can collect one application email and an optional SM
 
 ## Connect the combined form
 
-1. In FORMAL’s Klaviyo account `R97gaz`, choose the dedicated FORMAL application SMS list, enable double opt-in, and confirm the markets/senders, wording and SMS policies for these promotional texts. Copy the actual list ID from Klaviyo. The form ID `T9ERha` and the public account ID `R97gaz` identify different resources.
-2. Add the public list ID to Oxygen as `PUBLIC_KLAVIYO_APPLICATION_LIST_ID`. The member application form then offers an unchecked SMS option. When selected, the applicant supplies a number in international format and sees the disclosure before submitting. Private keys never go to the browser. Account email is also used to match the email/phone in Klaviyo, without subscribing the email to marketing.
-3. An application posts only the email to `/api/collective/apply`. The server validates the origin and uses Oxygen’s buyer IP to derive a daily pseudonymous rate key. The roster records a pending application once. When the request succeeds, the opted-in browser calls Klaviyo’s client subscriptions endpoint with SMS as the only requested channel. A `202` means the request was accepted; delivery and actual confirmed consent remain in Klaviyo.
-4. Without the list setting, a configured roster accepts email-only applications. The existing Klaviyo phone-only form `T9ERha` remains available as a separate **get SMS updates** choice. A signup in that original phone-only form alone does not provide an email to invite. If the roster is unavailable, the page also offers the existing FORMAL contact email for applications.
+1. The live storefront uses **FORMAL Collective Applications** (`S2VUPr`) in the Strikeout Klaviyo account (`R97gaz`). Double opt-in is enabled on this list. The default applies on the canonical HTTPS storefront domains, `desertformal.com` and `www.desertformal.com`. To switch production to another double-opt-in list in this account, set its public ID in Oxygen as `PUBLIC_KLAVIYO_APPLICATION_LIST_ID`.
+2. To rehearse SMS on a preview, set `PUBLIC_KLAVIYO_TEST_LIST_ID` to a separate double-opt-in test list in the same account and redeploy. Previews ignore the production list setting and reject both `S2VUPr` and the configured production override as test destinations. Without a valid test list, a configured preview roster accepts email-only applications. The live phone-only embed is disabled on previews.
+3. On the combined form, an applicant can select **send me FORMAL texts**, enter a number in international format and review the SMS disclosure. The application posts only the email to `/api/collective/apply`. The server validates the origin and uses Oxygen’s buyer IP to derive a daily pseudonymous rate key. The roster records a pending application once. When the request succeeds, the opted-in browser supplies the same email and phone to Klaviyo and requests SMS marketing only. A `202` means Klaviyo accepted the request. Klaviyo tracks delivery and confirmed consent.
+4. If the roster is unavailable, the page offers the FORMAL contact email for applications. On the live storefront the existing phone-only form `T9ERha` remains available as a separate **get SMS updates** choice. A signup in this original form alone does not provide an email to invite.
 
 [Klaviyo Client Subscriptions API](https://developers.klaviyo.com/en/reference/create_client_subscription) · [Oxygen request headers](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/runtime)
 
@@ -30,6 +30,12 @@ Use this path only if form `T9ERha` is also changed to collect a complete applic
 ```
 
 [Hidden submit fields](https://help.klaviyo.com/hc/en-us/articles/4413550187035) · [Multi-step form behavior](https://help.klaviyo.com/hc/en-us/articles/4404256496283) · [Klaviyo profile ID](https://help.klaviyo.com/hc/en-us/articles/12902308138011) · [Flow webhooks](https://developers.klaviyo.com/en/docs/how_to_add_a_webhook_action_to_a_flow)
+
+## Account setup on December 8, 2026
+
+The [production application list](https://www.klaviyo.com/list/S2VUPr/settings) was created with double opt-in. The [application decision flow](https://www.klaviyo.com/flow/StpsCz/edit) is a draft. Its custom event will be available for trigger selection once Klaviyo receives the first server-side review event. Rehearse with a designated test profile while the flow is still a draft, then select the event, add the approved and declined branches and verify current SMS consent before enabling delivery.
+
+At the time of review, Klaviyo showed active FORMAL sender IDs in the UK, France, Germany, Denmark and Italy. Its shared US/Canada toll-free registration showed a website-review rejection dated October 16, 2026. Recheck the carrier status in SMS sender settings before enabling US/Canada sends.
 
 ## Send application decisions
 
