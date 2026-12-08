@@ -55,9 +55,11 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
           </div>}
         </div> : <p role="status">the film is temporarily unavailable.</p>}
         <div className="network-entrance-actions">
-          <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
-          <Link className="desert-join-link" to="/network/archive" target={embedded ? '_blank' : undefined}
-            rel={embedded ? 'noopener noreferrer' : undefined} aria-label={embedded ? 'Enter the network in a new tab' : undefined}>enter</Link>
+          {(filmState === 'finished' || !intro) && <>
+            <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
+            <Link className="desert-join-link" to="/network/archive" target={embedded ? '_blank' : undefined}
+              rel={embedded ? 'noopener noreferrer' : undefined} aria-label={embedded ? 'Enter the network in a new tab' : undefined}>enter</Link>
+          </>}
         </div>
       </div>
     </div>

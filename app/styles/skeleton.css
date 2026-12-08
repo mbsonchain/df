@@ -176,6 +176,34 @@ html.network-canvas {
 @media (orientation: portrait) {
   html.network-canvas { --network-art: url('../assets/formal-desert-camo-portrait.webp'); }
 }
+html.network-canvas[data-strikeout-bleed] {
+  overflow: hidden;
+}
+html.network-canvas[data-strikeout-bleed] > body {
+  height: auto;
+  padding-block: 50vh;
+  padding-block: 50lvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+  background: inherit;
+}
+.site-footer .network-master {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  font-size: min(9px, 1em);
+}
+.network-master::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
 .has-desert-backdrop {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }

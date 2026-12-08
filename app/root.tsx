@@ -1,7 +1,7 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
-import {DesertBackdropPreload, hasDesertBackdrop} from '~/components/DesertBackdrop';
+import {DesertBackdropPreload, hasDesertBackdrop, NetworkViewportAnchor} from '~/components/DesertBackdrop';
 import skeletonStyles from '~/styles/skeleton.css?url';
 import pagedContentStyles from '~/styles/paged-content.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
@@ -19,7 +19,7 @@ export function links() {return [{rel: 'stylesheet', href: 'https://use.typekit.
 
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
-  const {pathname} = useLocation();
+  const {pathname, key} = useLocation();
   const desert = hasDesertBackdrop(pathname);
   return (
     <html lang="en" className={desert ? 'network-canvas' : undefined}>
@@ -33,6 +33,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
       <body>
         {children}
         <ScrollRestoration nonce={nonce} />
+        {desert && <NetworkViewportAnchor navigationKey={key}/>}
         <Scripts nonce={nonce} />
       </body>
     </html>

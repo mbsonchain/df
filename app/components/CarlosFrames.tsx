@@ -29,15 +29,27 @@ export function CarlosFrames({clock, paused, track, onCaption, onEnded, onError}
     if (!target || !context || paused || finished.current) return;
     let timer: number;
     let last = performance.now();
+    let waiting: HTMLImageElement | undefined;
+    let waitingAt = clock.current;
 
     function imageFor(sheet: number) {
       let image = images.current.get(sheet);
       if (!image) {
         image = new Image();
+        image.decoding = 'async';
         image.src = sheets[sheet];
         images.current.set(sheet, image);
       }
       return image;
+    }
+    function imageReady() {
+      waiting?.removeEventListener('load', imageReady);
+      waiting?.removeEventListener('error', imageReady);
+      waiting = undefined;
+      // Resume at the frame we requested, excluding time spent downloading it.
+      clock.current = waitingAt;
+      last = performance.now();
+      tick();
     }
     function tick() {
       if (!target || !context || document.hidden) return;
@@ -48,33 +60,42 @@ export function CarlosFrames({clock, paused, track, onCaption, onEnded, onError}
       const sheet = Math.floor(frame / 24);
       const cell = frame % 24;
       const image = imageFor(sheet);
-      if (image.complete) {
-        if (!image.naturalWidth) {
-          images.current.delete(sheet);
-          onError();
-          return;
-        }
-        context.drawImage(image, (cell % 4) * width, Math.floor(cell / 4) * height, width, height, 0, 0, width, height);
-        target.dataset.frame = String(frame);
-        clock.current = elapsed;
-        if (cell >= 12 && sheet + 1 < sheets.length) imageFor(sheet + 1);
-        images.current.delete(sheet - 1);
-
-        const cues = Array.from(track.current?.track.cues ?? []);
-        onCaption(cues.filter(cue => cue.startTime <= elapsed && elapsed < cue.endTime)
-          .map(cue => (cue as VTTCue).text).join(' '));
-        if (elapsed === duration) {
-          finished.current = true;
-          onEnded?.();
-          return;
-        }
+      if (!image.complete) {
+        waiting = image;
+        waitingAt = elapsed;
+        image.addEventListener('load', imageReady, {once: true});
+        image.addEventListener('error', imageReady, {once: true});
+        return;
       }
-      // A late sheet holds the preceding image and its caption until it can draw.
-      timer = window.setTimeout(tick, image.complete ? 1000 / fps : 60);
+      if (!image.naturalWidth) {
+        images.current.delete(sheet);
+        onError();
+        return;
+      }
+      context.drawImage(image, (cell % 4) * width, Math.floor(cell / 4) * height, width, height, 0, 0, width, height);
+      target.dataset.frame = String(frame);
+      clock.current = elapsed;
+      if (cell >= 6 && sheet + 1 < sheets.length) imageFor(sheet + 1);
+      images.current.delete(sheet - 1);
+
+      const cues = Array.from(track.current?.track.cues ?? []);
+      onCaption(cues.filter(cue => cue.startTime <= elapsed && elapsed < cue.endTime)
+        .map(cue => (cue as VTTCue).text).join(' '));
+      if (elapsed === duration) {
+        finished.current = true;
+        onEnded?.();
+        return;
+      }
+      const next = Math.min(duration, (frame + 1) / fps);
+      timer = window.setTimeout(tick, Math.max(1, Math.ceil((next - elapsed) * 1000)));
     }
 
     tick();
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      waiting?.removeEventListener('load', imageReady);
+      waiting?.removeEventListener('error', imageReady);
+    };
   }, [paused, clock, track, onCaption, onEnded, onError]);
 
   return <canvas className="formal-film-frames" width={width} height={height} ref={canvas} aria-hidden="true"/>;

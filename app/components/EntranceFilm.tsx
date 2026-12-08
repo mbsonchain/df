@@ -12,12 +12,14 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
   const track = useRef<HTMLTrackElement>(null);
   const clock = useRef(0);
   const takingOver = useRef(false);
+  const awaitingAutoplay = useRef(false);
   const phase = useRef<Playback>('starting');
   const [mode, setMode] = useState<Playback>('starting');
   const [muted, setMuted] = useState(true);
   const [caption, setCaption] = useState('');
   const [hidden, setHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [requestedPlayback, setRequestedPlayback] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [failed, setFailed] = useState(false);
   const suspendedNow = suspended || hidden;
@@ -31,6 +33,7 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
     const element = player.current;
     if (!element) return;
     if (phase.current === 'native') clock.current = element.currentTime;
+    awaitingAutoplay.current = false;
     takingOver.current = false;
     setSwitching(false);
     element.pause();
@@ -80,53 +83,80 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
     const element = player.current;
     if (!element) return;
     let active = true;
+    const revealNative = () => {
+      if (!active) return;
+      if (suspendedNow || document.hidden) {
+        element.pause();
+        return;
+      }
+      if (element.paused || element.seeking || element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      if (phase.current === 'frames' && !takingOver.current) {
+        if (!awaitingAutoplay.current) {
+          element.pause();
+          return;
+        }
+        // Keep the last drawn fallback frame visible until the MP4 reaches it.
+        if (Math.abs(element.currentTime - clock.current) > 0.17) {
+          takingOver.current = true;
+          setSwitching(true);
+          element.currentTime = clock.current;
+          return;
+        }
+      }
+      takingOver.current = false;
+      awaitingAutoplay.current = false;
+      setSwitching(false);
+      setFailed(false);
+      changeMode('native');
+      const text = track.current?.track;
+      const cues = text?.mode === 'hidden' ? Array.from(text.activeCues ?? []) : [];
+      setCaption(cues.map(cue => (cue as VTTCue).text).join(' '));
+    };
+    const checkProgress = () => {
+      if (phase.current !== 'native' && element.currentTime > 0) revealNative();
+    };
     const start = () => {
       if (suspendedNow || document.hidden) {
         element.pause();
-      } else if (phase.current !== 'frames' && !element.ended) {
-        if (element.paused) {
-          void element.play().catch(error => {
-            if (active && !document.hidden && !(error instanceof DOMException && error.name === 'AbortError')) useFrames();
-          });
-        } else if (element.currentTime > 0 && !element.seeking && element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-          changeMode('native');
+      } else if ((phase.current !== 'frames' || awaitingAutoplay.current) && !element.ended) {
+        if (!element.paused) {
+          checkProgress();
+          return;
         }
+        void element.play().then(revealNative).catch(error => {
+          if (active && !document.hidden && !(error instanceof DOMException && error.name === 'AbortError')) useFrames();
+        });
       }
     };
-    start();
-    // Some mobile browsers leave play() pending while the native player stalls.
-    const timeout = window.setTimeout(() => {
-      if (!suspendedNow && !document.hidden && phase.current === 'starting') useFrames();
-    }, 3500);
+    element.addEventListener('playing', revealNative);
+    element.addEventListener('seeked', revealNative);
+    element.addEventListener('timeupdate', checkProgress);
     element.addEventListener('canplay', start);
     window.addEventListener('pageshow', start);
+    start();
+    // Pending autoplay is distinct from denied autoplay: show moving frames
+    // while the first segment buffers, and let the native decoder keep working.
+    const timeout = window.setTimeout(() => {
+      if (!suspendedNow && !document.hidden && phase.current === 'starting') {
+        awaitingAutoplay.current = true;
+        changeMode('frames');
+      }
+    }, 1800);
     return () => {
       active = false;
       window.clearTimeout(timeout);
       window.removeEventListener('pageshow', start);
+      element.removeEventListener('playing', revealNative);
+      element.removeEventListener('seeked', revealNative);
+      element.removeEventListener('timeupdate', checkProgress);
       element.removeEventListener('canplay', start);
     };
   }, [suspendedNow, useFrames]);
 
-  function nativePlaying() {
-    const element = player.current;
-    if (!element) return;
-    if (suspendedNow || document.hidden || (phase.current === 'frames' && !takingOver.current)) {
-      element.pause();
-      return;
-    }
-    takingOver.current = false;
-    setSwitching(false);
-    setFailed(false);
-    changeMode('native');
-    const text = track.current?.track;
-    const cues = text?.mode === 'hidden' ? Array.from(text.activeCues ?? []) : [];
-    setCaption(cues.map(cue => (cue as VTTCue).text).join(' '));
-  }
-
   function toggleSound() {
     const element = player.current;
     if (!element) return;
+    setRequestedPlayback(true);
     if (phase.current === 'frames') {
       // Keep the tap's user activation for play(), even when metadata is pending.
       takingOver.current = true;
@@ -156,17 +186,18 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
       aria-pressed={!muted} onClick={toggleSound}>
       {/* Keep the native element in view so WebKit can grant inline autoplay. */}
       <video ref={player} className="formal-video" aria-label={title} src={video.src}
-        autoPlay={mode !== 'frames'} muted={muted} playsInline disablePictureInPicture preload="auto" poster={opening}
+        autoPlay={mode !== 'frames' || awaitingAutoplay.current} muted={muted} playsInline disablePictureInPicture preload="auto" poster={opening}
         onLoadedMetadata={({currentTarget}) => {
           if (takingOver.current) currentTarget.currentTime = clock.current;
-          else if (phase.current === 'starting' && currentTarget.currentTime > 0) currentTarget.currentTime = 0;
+          else if (phase.current === 'starting' && currentTarget.paused && currentTarget.currentTime > 0) currentTarget.currentTime = 0;
         }}
-        onPlaying={nativePlaying} onError={useFrames} onEnded={() => {if (phase.current === 'native') onEnded?.();}}>
+        onError={useFrames} onEnded={() => {if (phase.current === 'native') onEnded?.();}}>
         {video.captions && <track ref={track} src={video.captions.src} kind="captions"
           srcLang={video.captions.language} label={video.captions.label}/>}
       </video>
-      {mode !== 'native' && <img className="formal-film-opening" src={opening} alt="" aria-hidden="true"/>}
-      {mode === 'frames' && <CarlosFrames clock={clock} paused={suspendedNow || reducedMotion || switching || failed}
+      {mode !== 'native' && <img className={mode === 'starting' ? 'formal-film-opening formal-film-paused-mask' : 'formal-film-opening'}
+        src={opening} alt="" aria-hidden="true"/>}
+      {mode === 'frames' && <CarlosFrames clock={clock} paused={suspendedNow || (reducedMotion && !requestedPlayback) || switching || failed}
         track={track} onCaption={setCaption} onEnded={onEnded} onError={framesFailed}/>}
       {caption && <span className="formal-film-caption" aria-hidden="true">{caption}</span>}
     </button>
