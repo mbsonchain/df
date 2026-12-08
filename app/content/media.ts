@@ -12,6 +12,9 @@ export const mediaLibrary: {
   collectiveNote?: string[];
   amorePointImages: {src: string; alt: string}[];
 } = {
-  carlosVideo: {src: `${formalMediaBase}carlosattempt2.mp4`},
+  carlosVideo: {
+    src: `${formalMediaBase}carlosattempt2.mp4`,
+    captions: {src: '/captions/carlos-en.vtt', language: 'en', label: 'English'},
+  },
   amorePointImages: [],
 };

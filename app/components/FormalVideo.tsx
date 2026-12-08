@@ -16,6 +16,24 @@ export function FormalVideo({video, title, onEnded, requireComplete = false, min
   const [attempt, setAttempt] = useState(0);
   const [muted, setMuted] = useState(true);
   const playerRef = useRef<HTMLVideoElement>(null);
+  const captionsRef = useRef<HTMLTrackElement>(null);
+  const [caption, setCaption] = useState('');
+  const captionsSrc = video.captions?.src;
+  const localCaptions = captionsSrc?.startsWith('/') && !captionsSrc.startsWith('//');
+
+  useEffect(() => {
+    const track = captionsRef.current?.track;
+    if (!minimal || !track) return;
+    // Keep the browser's cue timing and render the inline player's captions in the site font.
+    track.mode = 'hidden';
+    function syncCaption() {
+      const cues = Array.from(track?.activeCues ?? []);
+      setCaption(cues.map(cue => (cue as VTTCue).text).join('\n'));
+    }
+    syncCaption();
+    track.addEventListener('cuechange', syncCaption);
+    return () => track.removeEventListener('cuechange', syncCaption);
+  }, [minimal, video.captions, attempt]);
 
   useEffect(() => {
     if (!minimal) return;
@@ -45,7 +63,7 @@ export function FormalVideo({video, title, onEnded, requireComplete = false, min
   const film = <>
     {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Captions are supplied per film; silent films may omit them. */}
     <video ref={playerRef} key={`${video.src}:${attempt}`} className="formal-video" controls={!minimal} autoPlay={minimal} muted={minimal ? muted : undefined} playsInline disablePictureInPicture={minimal} preload={minimal ? 'auto' : requireComplete ? 'metadata' : 'none'} poster={video.poster}
-      crossOrigin={video.captions ? 'anonymous' : undefined} aria-label={title}
+      crossOrigin={captionsSrc && !localCaptions ? 'anonymous' : undefined} aria-label={title}
       onSeeking={event => {
         if (!requireComplete) return;
         const player = event.currentTarget;
@@ -58,12 +76,15 @@ export function FormalVideo({video, title, onEnded, requireComplete = false, min
       }}
       onError={() => setFailed(true)}>
       <source src={video.src} type="video/mp4"/>
-      {video.captions ? <track kind="captions" src={video.captions.src} srcLang={video.captions.language} label={video.captions.label}/> : null}
+      {video.captions ? <track ref={captionsRef} default={minimal} kind="captions" src={video.captions.src} srcLang={video.captions.language} label={video.captions.label}/> : null}
       Your browser cannot play this film. {!minimal ? <a href={video.src}>Open the video</a> : null}
     </video>
   </>;
   return <div className={`formal-video-wrap${minimal ? ' formal-video-minimal' : ''}`}>
-    {minimal ? <button type="button" className="formal-video-surface" aria-label={`${title} — ${muted ? 'turn sound on' : 'turn sound off'}`} aria-pressed={!muted} onClick={toggleSound}>{film}</button> : film}
+    {minimal ? <button type="button" className="formal-video-surface" aria-label={`${title} — ${muted ? 'turn sound on' : 'turn sound off'}`} aria-pressed={!muted} onClick={toggleSound}>
+      {film}
+      {caption && <span className="formal-film-caption" aria-hidden="true"><span>{caption}</span></span>}
+    </button> : film}
     {failed ? <p className="formal-video-error" role="status">the film couldn’t load. <button type="button" onClick={() => {setFailed(false); setAttempt(value => value + 1);}}>try again</button></p> : null}
   </div>;
 }

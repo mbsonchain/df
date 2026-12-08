@@ -69,15 +69,16 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const [params] = useSearchParams();
   const galleryPage = /^\/gallery\/?$/.test(pathname);
   const networkEntrance = /^\/network\/?$/.test(pathname);
+  const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
   const home = pathname === '/';
   const productPage = pathname.startsWith('/products/');
   const fixedPage = home || pathname === '/about' || productPage;
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
   const flower = <>
-    <img src={networkEntrance ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
+    <img src={networkEntrance || networkArchive ? identity.flowerTransparent : identity.flower} alt="FORMAL flower" width="110" height="118"/>
   </>;
-  return <div className={`site-shell ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
+  return <div className={`site-shell${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
     {networkEntrance && <DesertBackdrop />}
     <a href="#main" className="skip-link">Skip to content</a>
     <WorldClocks activeId={activeId}/>

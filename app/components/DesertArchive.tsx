@@ -2,18 +2,38 @@ import {useEffect, useRef, useState} from 'react';
 import {identity} from '~/content/site';
 import {mediaLibrary} from '~/content/media';
 import {FormalVideo} from './FormalVideo';
+import {FormalWordmark} from './FormalWordmark';
 import {NetworkSignup} from './NetworkSignup';
 
 export function DesertArchive({embedded = false}: {embedded?: boolean}) {
+  const [filmState, setFilmState] = useState<'playing' | 'fading' | 'finished'>('playing');
   const [joinOpen, setJoinOpen] = useState(false);
   const [signupOpened, setSignupOpened] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const filmLayer = useRef<HTMLDivElement>(null);
   const intro = mediaLibrary.carlosVideo;
 
   useEffect(() => {
     if (joinOpen) dialog.current?.showModal();
     else dialog.current?.close();
   }, [joinOpen]);
+
+  useEffect(() => {
+    if (filmState !== 'fading') return;
+    const fade = filmLayer.current?.animate?.([{opacity: 1}, {opacity: 0}], {
+      duration: 360, easing: 'ease-in-out', fill: 'forwards',
+    });
+    if (!fade) {
+      setFilmState('finished');
+      return;
+    }
+    fade.onfinish = () => setFilmState('finished');
+    return () => fade.cancel();
+  }, [filmState]);
+
+  function finishFilm() {
+    setFilmState(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'finished' : 'fading');
+  }
 
   function openJoin(event: React.MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
@@ -22,13 +42,19 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
   }
 
   return <div className="desert-room">
-    <div className="desert-introduction">
+    <div className={`desert-introduction${filmState !== 'playing' ? ' film-ended' : ''}`}>
       <img className="desert-bloom bloom-one" src={identity.flowerTransparent} alt="" width="110" height="118"/>
       <img className="desert-bloom bloom-two" src={identity.flowerTransparent} alt="" width="110" height="118"/>
       <div className="desert-intro-content">
-        {intro
-          ? <FormalVideo video={intro} title="Carlos — introducing desert FORMAL" minimal suspended={joinOpen}/>
-          : <p role="status">the film is temporarily unavailable.</p>}
+        {intro ? <div className="network-intro-stage">
+          {filmState !== 'playing' && <div className="network-end-card" role="img" aria-label="FORMAL">
+            <span className="formal-wordmark"><FormalWordmark/></span>
+          </div>}
+          {filmState !== 'finished' && <div ref={filmLayer} className={filmState === 'fading' ? 'network-film-out' : undefined}>
+            <FormalVideo video={intro} title="Carlos — introducing desert FORMAL" minimal
+              suspended={joinOpen || filmState === 'fading'} onEnded={finishFilm}/>
+          </div>}
+        </div> : <p role="status">the film is temporarily unavailable.</p>}
         <div className="network-entrance-actions">
           <a className="desert-join-link" href="/join" aria-haspopup="dialog" onClick={openJoin}>join</a>
           <a className="desert-join-link" href="/network/archive" target={embedded ? '_blank' : undefined}

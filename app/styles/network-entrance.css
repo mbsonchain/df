@@ -1,3 +1,40 @@
+.network-intro-stage { display: grid; container-type: inline-size; }
+.network-intro-stage .formal-video-surface { position: relative; }
+.formal-film-caption {
+  position: absolute;
+  inset: auto 4% 5%;
+  color: #fff;
+  text-align: center;
+  font: 900 clamp(14px, 3.65cqi, 25px)/1.16 'articulat-heavy-cf', var(--sans);
+  white-space: pre-line;
+  pointer-events: none;
+}
+.formal-film-caption > span {
+  padding: .06em .26em;
+  background: rgb(0 0 0 / 76%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.network-intro-stage > * { grid-area: 1 / 1; }
+
+.network-end-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.network-end-card .formal-wordmark { font-size: 23cqi; }
+
+.desert-introduction.film-ended .desert-bloom { visibility: hidden; }
+
+.network-film-out { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .network-film-out { visibility: hidden; }
+}
+
 .network-entrance-actions {
   display: flex;
   justify-content: space-between;
@@ -15,6 +52,36 @@
 
 .network-entrance-actions .desert-join-link:last-child {
   justify-content: flex-end;
+}
+
+.site-shell.is-desert-archive {
+  --quiet: var(--ink);
+  isolation: isolate;
+}
+
+/* Keep the same landscape or portrait camo behind both the feed and scrolling work pages. */
+.is-desert-archive::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #cbb98f var(--desert-camo-image) center / cover no-repeat;
+}
+
+.is-desert-archive > :is(.world-clock, .site-header, .site-footer) {
+  background: transparent;
+}
+
+.is-desert-archive:has(.network-work) {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.is-desert-archive:has(.network-work) > .site-footer {
+  position: static;
+  margin-top: auto;
 }
 
 .network-archive-page {
