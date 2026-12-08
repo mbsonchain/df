@@ -18,7 +18,7 @@ function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
 }
 
-for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
+for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   const html = await response.text();
@@ -26,7 +26,12 @@ for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/n
     assert.ok(html.includes('href="mailto:mb@desertformal.com">mb@desertformal.com</a>'), path + ' links to FORMAL support');
     assert.ok(!html.includes('mb@strikeout.us'), path + ' omits the former contact');
   }
-  if (path === '/join') {
+  if (path === '/') {
+    const policyNav = html.match(/<nav\b[^>]*aria-label="SMS policies"[^>]*>(.*?)<\/nav>/s)?.[1];
+    assert.ok(policyNav, 'The homepage exposes the SMS policies in rendered HTML.');
+    assert.match(policyNav, /<a\b[^>]*href="\/sms-privacy"[^>]*>SMS privacy<\/a>/);
+    assert.match(policyNav, /<a\b[^>]*href="\/sms-terms"[^>]*>SMS terms<\/a>/);
+  } else if (path === '/join') {
     for (const phrase of ['FORMAL text updates', 'mobile phone number', 'recurring promotional texts', 'Message frequency varies', 'STOP', 'HELP', 'href="/sms-privacy"', 'href="/sms-terms"', 'klaviyo-form-T9ERha']) {
       assert.ok(html.includes(phrase), phrase);
     }
