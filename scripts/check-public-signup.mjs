@@ -57,14 +57,24 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.match(html, /src="https:\/\/cdn\.shopify\.com\/videos\/c\/o\/v\/[a-f0-9]+\.mp4"/, path);
     assert.ok(html.includes(`src="${captionPath}"`), path);
     assert.doesNotMatch(html, /<a\b[^>]*>(?:join|enter)<\/a>/i, path + ' reserves entry links for the end card');
-    const master = html.match(/<a\b[^>]*>master<\/a>/i)?.[0];
+    const shortcut = html.match(/<a\b[^>]*aria-label="FORMAL Network login"[^>]*>\s*<img[^>]+>/i)?.[0];
     if (path === '/network') {
-      assert.match(master ?? '', /href="https:\/\/[^"]+\.myshopify\.dev\/owner"/);
+      assert.match(shortcut ?? '', /href="\/network\/quick-entry"/);
+      assert.match(shortcut, /formal-primary-paper-flower/);
     } else {
-      assert.equal(master, undefined, 'owner access belongs in the network footer');
+      assert.equal(shortcut, undefined, 'the archive shortcut belongs in the storefront footer');
     }
   }
 }
+
+const quickEntry = await get('/network/quick-entry');
+assert.equal(quickEntry.status, 200);
+const login = await quickEntry.text();
+checkNetworkBackdrop(login, '/network/quick-entry');
+assert.match(login, /<form\b[^>]*method="post"[^>]*>/i);
+assert.match(login, /<input\b[^>]*name="username"/);
+assert.match(login, /<input\b[^>]*type="password"/);
+assert.doesNotMatch(login, /<video\b|\.myshopify\.dev\/owner/);
 
 const captions = await get(captionPath);
 assert.equal(captions.status, 200);

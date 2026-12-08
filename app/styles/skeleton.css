@@ -167,51 +167,46 @@ html:has(.desert-feed),body:has(.desert-feed){overflow:hidden;overscroll-behavio
 }
 @media(max-width:760px) and (max-height:540px){.desert-content{width:min(100%,480px,80cqh)}.desert-entry{padding:8px 24px 48px}.desert-content h2{margin:10px 0 4px}.desert-content p{line-height:1.4}}
 
-/* The document canvas owns the artwork, including the area outside the page content. */
+/* Use one large-viewport crop for the root canvas and the body that Safari samples.
+   Both receive the opaque watercolor base in the document head before this CSS loads. */
 html.network-canvas {
+  --network-height: 100vh;
+  --network-preview-height: max(var(--network-height), calc(100vw * 2 / 3));
+  --network-art-height: var(--network-preview-height);
   --network-art: url('../assets/formal-desert-camo-landscape.webp');
-  background: var(--network-art) center / cover no-repeat,
-              url('../assets/formal-desert-camo-preview.webp?inline') center / cover no-repeat;
+  background-color: #c79866;
+  background-image: var(--network-art), url('../assets/formal-desert-camo-preview.webp?inline');
+  background-size: auto var(--network-art-height), auto var(--network-preview-height);
+  background-position: center calc((var(--network-height) - var(--network-art-height)) / 2),
+                       center calc((var(--network-height) - var(--network-preview-height)) / 2);
+  background-repeat: no-repeat;
+}
+@supports (height: 100lvh) {
+  html.network-canvas { --network-height: 100lvh; }
 }
 @media (orientation: portrait) {
-  html.network-canvas { --network-art: url('../assets/formal-desert-camo-portrait.webp'); }
+  html.network-canvas {
+    --network-art: url('../assets/formal-desert-camo-portrait.webp');
+    --network-art-height: max(var(--network-height), 100vw);
+  }
 }
-html.network-canvas[data-strikeout-bleed] {
-  overflow: hidden;
-}
-html.network-canvas[data-strikeout-bleed] > body {
-  height: auto;
-  padding-block: 50vh;
-  padding-block: 50lvh;
-  overflow: hidden;
-  overscroll-behavior: none;
-  touch-action: pinch-zoom;
+html.network-canvas > body {
+  /* Paint under expanded or collapsed browser chrome without adding document length. */
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--network-height);
   background: inherit;
+  background-color: #c79866;
 }
-html[data-strikeout-bleed] .skip-link:not(:focus) {
-  clip-path: inset(50%);
-}
-.site-footer .network-master {
-  position: relative;
+.site-footer .network-footer-flower {
   grid-column: 2;
   grid-row: 1;
   justify-self: center;
-  font-size: min(9px, 1em);
-}
-.network-master::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
 }
 .has-desert-backdrop {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .has-desert-backdrop > :is(.world-clock, .site-header, .site-footer) { background: transparent; }
-html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavior:none}
 .site-shell:has(.desert-camo) .view-toggle-track{border-color:var(--ink)}
 .site-shell:has(.desert-camo){color:var(--ink)}
 .site-shell:has(.desert-camo) a{color:var(--ink)}
@@ -382,6 +377,14 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 @media(prefers-reduced-motion:reduce){.archive-widget{transition:none}}
 
 /* The homepage flower opens the read-only regional directory. */
+.network-quick-entry { height: 100%; overflow: auto; display: grid; align-items: safe center; justify-items: center; padding: 8px 18px; }
+.network-quick-entry form { width: min(100%, 268px); display: grid; gap: 12px; padding: 18px 22px 10px; background: var(--paper); color: var(--ink); }
+.network-quick-entry h1 { font: inherit; margin: 0 0 4px; }
+.network-quick-entry label { display: grid; gap: 3px; }
+.network-quick-entry input { width: 100%; font: 16px/1.5 var(--mono); color: var(--ink); background: transparent; padding: 4px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; }
+.network-quick-entry p { margin: 0; }
+.archive-login-actions { display: flex; justify-content: space-between; align-items: center; }
+.archive-login-actions :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; }
 .regional-sites{grid-column:2;grid-row:1;justify-self:center}
 .edition-flower{display:grid;place-items:center;width:44px;height:44px}
 .edition-flower>img{width:24px;height:26px;object-fit:contain;transition:transform .2s}
