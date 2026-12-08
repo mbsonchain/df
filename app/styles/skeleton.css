@@ -188,6 +188,9 @@ html.network-canvas[data-strikeout-bleed] > body {
   touch-action: pinch-zoom;
   background: inherit;
 }
+html[data-strikeout-bleed] .skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
 .site-footer .network-master {
   position: relative;
   grid-column: 2;
