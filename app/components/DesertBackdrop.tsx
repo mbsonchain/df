@@ -1,5 +1,4 @@
 import {useEffect, useRef, useState} from 'react';
-import {useLocation} from 'react-router';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 import landscape from '~/assets/formal-desert-camo-landscape.webp?url';
 import portrait from '~/assets/formal-desert-camo-portrait.webp?url';
@@ -16,8 +15,7 @@ export function DesertBackdropPreload() {
   </>;
 }
 
-export function DesertBackdrop({networkPanel}: {networkPanel: boolean}) {
-  const {key} = useLocation();
+export function DesertBackdrop() {
   const image = useRef<HTMLImageElement>(null);
   const [useFallback, setUseFallback] = useState(false);
 
@@ -33,37 +31,6 @@ export function DesertBackdrop({networkPanel}: {networkPanel: boolean}) {
     window.addEventListener('online', reconnect);
     return () => window.removeEventListener('online', reconnect);
   }, []);
-
-  useEffect(() => {
-    if (!networkPanel) return;
-    const panel = document.querySelector<HTMLElement>('.site-shell.has-desert-backdrop');
-    if (!panel) return;
-    const touch = window.matchMedia('(pointer: coarse)');
-    const viewport = window.visualViewport;
-    let frame = 0;
-    function align() {
-      if (!panel || !touch.matches || (viewport && viewport.scale > 1) || panel.querySelector('dialog[open]')) return;
-      // Leave real photographic document content beyond both ends of the visible panel.
-      const offset = panel.getBoundingClientRect().top;
-      if (Math.abs(offset) > 1) window.scrollTo({top: window.scrollY + offset, behavior: 'instant'});
-    }
-    function schedule() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(align);
-    }
-    schedule();
-    window.addEventListener('pageshow', schedule);
-    window.addEventListener('resize', schedule);
-    viewport?.addEventListener('resize', schedule);
-    touch.addEventListener('change', schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('pageshow', schedule);
-      window.removeEventListener('resize', schedule);
-      viewport?.removeEventListener('resize', schedule);
-      touch.removeEventListener('change', schedule);
-    };
-  }, [networkPanel, key]);
 
   return <picture className="desert-backdrop" aria-hidden="true">
     {!useFallback && <source media="(orientation: portrait)" srcSet={portrait}/>}

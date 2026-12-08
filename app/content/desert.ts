@@ -16,3 +16,8 @@ export type ArchiveWork = Offering & {
   linkLabel: string;
   video?: HostedVideo;
 };
+
+export function archiveReturnHref(id: string) {
+  const slug = encodeURIComponent(id);
+  return `/network/archive?work=${slug}#offering-${slug}`;
+}

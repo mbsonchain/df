@@ -1,6 +1,7 @@
 import {useRef, useState} from 'react';
 import {identity, locations, type SiteId} from '~/content/site';
 import {FormalText} from './FormalText';
+import {PagedContent} from './PagedContent';
 
 export function RegionalSites({activeId}: {activeId: SiteId | null}) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -14,12 +15,14 @@ export function RegionalSites({activeId}: {activeId: SiteId | null}) {
     <dialog id="edition-menu" className="edition-menu" ref={dialog}
       onClose={() => setOpen(false)} aria-label="Regional sites">
       <button className="edition-menu-close" type="button" aria-label="Close regional sites" onClick={() => dialog.current?.close()}>×</button>
-      <ul className="edition-options">
-        {locations.map(site => <li key={site.id} aria-current={site.id === activeId ? 'location' : undefined}>
-          <span><FormalText>{site.brand}</FormalText>{site.id === activeId && ' (default)'}</span>
-          <small>{site.territory}</small>
-        </li>)}
-      </ul>
+      <PagedContent>
+        <ul className="edition-options">
+          {locations.map(site => <li key={site.id} aria-current={site.id === activeId ? 'location' : undefined}>
+            <span><FormalText>{site.brand}</FormalText>{site.id === activeId && ' (default)'}</span>
+            <small>{site.territory}</small>
+          </li>)}
+        </ul>
+      </PagedContent>
     </dialog>
   </div>;
 }

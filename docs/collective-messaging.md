@@ -1,47 +1,55 @@
 # FORMAL collective and messaging
 
-## Set up the owner first
+## Start with one owner on preview
 
-Use a preview environment for the first owner sign-in. Keep the existing public release on the main branch until Matteo confirms he can open the archive and staff tools. Use a stable preview hostname with its own Shopify app installation and Clerk instance. Previews never send live Twilio messages.
+FORMAL’s native accounts use Shopify for the member roster and Twilio Verify for SMS verification. Set `FORMAL_IDENTITY_PROVIDER=twilio` to select this mode. The owner signs in at `/owner` using a username, password and a code sent to one phone number configured on the server. Owner authentication works before the Shopify roster is connected. Members use a separate invitation and set their own usernames and passwords.
 
-1. In FORMAL’s Clerk application, enable restricted sign-up, username/password sign-in, phone sign-in, and a second-factor method. Enable phone verification by SMS for invited members. Add the storefront origin and configure the Clerk production domain for the live environment.
-2. In Clerk’s **Users** screen, create or select Matteo’s individual account and set his requested username. Use a primary identifier he controls and a private password. Enable MFA on the owner account **before** assigning the owner role. Copy its immutable Clerk user ID. Accounts on development and production instances have different IDs.
-3. In Shopify Admin, open **Hydrogen → FORMAL storefront → Storefront settings → Environments and variables**. Set the following values for the intended environment and redeploy. Mark server keys and auth tokens secret. The staff console reads them on the server.
+In Shopify Admin, open **Hydrogen → FORMAL storefront → Storefront settings → Environments and variables**. Add a private custom environment and select the existing `formal-messaging-suite` branch. Use that environment’s generated stable HTTPS URL, including for `/owner`. The shared Preview environment has only per-deployment URLs. Put preview credentials exclusively in this dedicated private environment. Use the Production column only for a later approved release. Mark credentials as secrets in Oxygen and redeploy after changing bindings.
 
-| Oxygen variable | Value |
+| Setting | Production | Preview |
+| --- | --- | --- |
+| Identity provider | `FORMAL_IDENTITY_PROVIDER=twilio` | Same setting |
+| Storefront origin | `FORMAL_SITE_ORIGIN` set to the canonical FORMAL HTTPS origin | Set both `FORMAL_SITE_ORIGIN` and `FORMAL_VERIFY_PREVIEW_ORIGIN` to the same stable preview HTTPS origin |
+| Session signing | `SESSION_SECRET` | Independent `SESSION_SECRET`. Use a strong random value of at least 32 characters in each environment |
+| Owner credentials | `FORMAL_OWNER_USERNAME`, `FORMAL_OWNER_PASSWORD` | `FORMAL_PREVIEW_OWNER_USERNAME`, `FORMAL_PREVIEW_OWNER_PASSWORD` |
+| Owner SMS destination | `FORMAL_OWNER_PHONE` in E.164 format | `FORMAL_PREVIEW_OWNER_PHONE` set to a phone the tester controls |
+| Twilio Verify | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | `TWILIO_PREVIEW_ACCOUNT_SID`, `TWILIO_PREVIEW_AUTH_TOKEN`, `TWILIO_PREVIEW_VERIFY_SERVICE_SID` from the trial account and Verify Service used for testing |
+| Eligible destinations | `FORMAL_SMS_SENDING_COUNTRIES` defaults to `US,CA` | Same variable, restricted to the countries under test |
+
+One Twilio trial account is sufficient for the first owner test. Set only the preview-prefixed Twilio bindings in the private environment. When preparing production, keep its credentials in Production and remove or rotate the test bindings before reusing the account there.
+
+Use a Verify Service SID beginning with `VA`. On a Twilio trial, the test destination must already be verified in that account. The preview can send actual verification codes to its own test phones. It cannot send production announcements or membership invitations.
+
+Configure the Verify Service’s `formal_owner` rate limit before testing. In a private shell with the environment’s Twilio credentials available, run `node scripts/setup-twilio-verify.mjs --preview` for preview or `node scripts/setup-twilio-verify.mjs` for production. Add `--dry-run` to inspect the proposed setup first. Supply the environment’s Verify Service SID to use an existing service. Copy the resulting `VA` SID into the matching Oxygen variable and redeploy. The script configures the service and its rate limits without sending an SMS, charging for a number or upgrading the account. Owner sign-in requires limits of at most three verification starts per 600 seconds and eight per 86,400 seconds. [Twilio Verify service rate limits](https://www.twilio.com/docs/verify/api/programmable-rate-limits)
+
+**Owner acceptance check.** Matteo opens `/owner?next=/admin/messaging-connection` on the configured preview domain, signs in, enters the code received on his phone and opens **connection**. Then he opens `/network/archive` in the same session. Once the roster is connected, he also opens `/admin/collective` and `/admin/messaging`. Signing out at `/owner` should return private routes to sign-in. Keep the current public release on main until Matteo completes the real owner sign-in and confirms access. After that confirmation, configure the separate production bindings, release the tested branch and repeat the check on the canonical domain.
+
+## Connect the roster and sending service
+
+| Oxygen variable | Purpose |
 | --- | --- |
-| `FORMAL_SITE_ORIGIN` | Exact HTTPS storefront origin for this environment. |
-| `PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` | Matching keys from the same Clerk application. |
-| `FORMAL_OWNER_USER_ID` | Matteo's Clerk user ID. The owner has archive and staff access after verified sign-in with MFA. |
-| `FORMAL_STAFF_USER_IDS` | Optional comma-separated IDs for additional operators. |
-| `FORMAL_SHOPIFY_SHOP` | Canonical myshopify.com domain. The existing `PUBLIC_STORE_DOMAIN` can supply it if it uses that hostname. |
-| `FORMAL_SHOPIFY_CLIENT_ID` and `FORMAL_SHOPIFY_CLIENT_SECRET` | Dedicated custom app owned by the store's Shopify organization and installed on the store. Its private app-installation metafields hold the roster, consent, campaigns, inbox and delivery records. Keep using the same installation. |
-| `SESSION_SECRET` | The existing stable storefront session secret. |
+| `FORMAL_SHOPIFY_SHOP` | Canonical myshopify.com domain. `PUBLIC_STORE_DOMAIN` can supply it when it uses that hostname. |
+| `FORMAL_SHOPIFY_CLIENT_ID`, `FORMAL_SHOPIFY_CLIENT_SECRET` | Credentials for FORMAL’s installed Shopify app. Private app-installation metafields store membership, consent, campaigns, replies and delivery records. Keep the production installation and its identity stable. Use a separate installation on preview. |
+| `TWILIO_MESSAGING_SERVICE_SID` | Production SMS Messaging Service with an approved US/Canada sender. Use its `MG` identifier. |
+| `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | Optional scoped credentials for API requests. Keep the account auth token configured for webhook signatures and the connection check. If using a restricted key, allow the Verify operations and rate-limit reads used by sign-in. |
+| `TWILIO_RCS_MESSAGING_SERVICE_SID` | Optional, separate Messaging Service with an approved branded RCS sender and an eligible SMS fallback sender. |
+| `FORMAL_TWILIO_LIVE_SENDS=true` | Enable production sending only when FORMAL is ready to send approved invitations and campaigns from its paid account. |
 
-4. Open `/network?enter=1&next=/admin/messaging-connection` on the configured hostname and sign in. The **connection** page confirms owner access independently of the roster. Open `/network/archive` to test owner access, then `/admin/collective` to check the roster. Sign out and confirm that the preview archive returns to the member sign-in. Assign the production owner ID from the production Clerk instance before publishing the gate.
+Configure each production messaging service to send incoming messages by HTTP POST to `https://desertformal.com/api/twilio/inbound`. Enable Advanced Opt-Out and configure STOP, START and HELP replies. FORMAL supplies a delivery-status callback per outbound message. In **Messaging → Connection**, select **check connection** to verify the account and inbound webhook. A trial account can be checked before upgrading. RCS additionally requires Twilio sender approval for the intended markets. Membership decisions use SMS. [Twilio Messaging Services](https://www.twilio.com/docs/messaging/services) · [Twilio RCS and fallback](https://www.twilio.com/docs/rcs/send-an-rcs-message)
 
-## Connect Twilio
+## Applications and messages
 
-Add `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` to the intended Oxygen environment. The auth token is also used to verify signatures from Twilio. Redeploy, open **Messaging → Connection**, and select **check connection**. A verified trial shows **Connected · free trial**. This read-only account check works without a sender or a plan upgrade. The trial's predefined SMS test runs inside the Twilio console.
+- At `/join`, applicants give permission for application texts and separately choose whether to receive announcements. When the live roster is unconfigured, the existing Klaviyo form can still offer promotional signup. Existing Klaviyo contacts stay in their original list.
+- At `/admin/collective`, staff review applications, send decisions and revoke access. Approval creates a seven-day SMS invitation. An accepted applicant verifies the invited phone and sets a username and password. A returning member uses those credentials to sign in and can request SMS account recovery.
+- At `/admin/messaging`, staff select a consented audience, preview recipients, save drafts, send campaigns, review delivery history and answer inbound messages. Keep the campaign open during a send. Progress is saved between batches and can be resumed. STOP suppresses messages. START alone does not grant promotional consent.
+- The archive gates FORMAL’s cards and detail pages. Its two launch works link to public publishers. Use authenticated private media hosting for future confidential work.
 
-For actual membership invitations and campaigns:
+## Existing Clerk installations
 
-1. Upgrade the account in Twilio when ready. Create a dedicated Messaging Service for FORMAL and add its approved US/Canada SMS sender. Set `TWILIO_MESSAGING_SERVICE_SID` to that service’s MG identifier. Set `FORMAL_SMS_SENDING_COUNTRIES` to the countries the sender covers (for example `US,CA`).
-2. In the service’s inbound settings, select **Send a webhook**, use HTTP POST, and enter `https://desertformal.com/api/twilio/inbound` for the live site. Enable Advanced Opt-Out and configure the sender’s STOP, START and HELP replies. The suite supplies a unique delivery-status callback on each message.
-3. If using a restricted Twilio API key for outbound messages, set both `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET`. Keep the account auth token for inbound signature verification and the owner connection check.
-4. To add branded text via RCS, register the FORMAL sender with Twilio for the desired countries. Add the approved RCS sender and an eligible SMS fallback sender to a second Messaging Service, configure its inbound webhook and opt-out, and set `TWILIO_RCS_MESSAGING_SERVICE_SID` to that service. The message editor offers RCS with SMS fallback. Membership decisions use SMS.
-5. On the production storefront only, set `FORMAL_TWILIO_LIVE_SENDS=true` when you intend to start sending, then redeploy. Check the connection again after changing settings. An active paid account and configured sender are required for an outbound message. The connection check reports account and webhook configuration; a delivered message is the delivery test.
-
-## Use the suite
-
-- **Applications** at `/join` records a mobile number with permission to text about the application. Applicants choose separately whether to receive recurring announcements. The production storefront keeps the earlier Klaviyo signup available for promotional updates while the roster is unconfigured. Existing Klaviyo contacts stay in their original list.
-- **Collective** at `/admin/collective` lets staff hold, approve, decline, resend or revoke. An approval issues a seven-day SMS invitation. A member must verify the invited number before entering. Account settings lets members manage credentials available in the configured Clerk instance.
-- **Messaging** at `/admin/messaging` saves drafts, previews recipients and sends to eligible people who opted in to announcements. Select all eligible subscribers, pending applicants, invited applicants or active members. Keep the campaign open during a send. Progress is saved between batches and can be resumed. Review delivery history for individual results.
-- **Inbox** shows incoming messages and supports staff replies. STOP suppresses sending across channels. START alone does not grant promotional consent. An uncertain provider response stays recorded for reconciliation before an operator initiates another message.
-- The archive restricts the storefront’s cards and detail pages. The two launch works link to publishers whose content is already public. Store any future confidential media in private storage and serve it through authenticated access.
+Leave `FORMAL_IDENTITY_PROVIDER` unset for Clerk-based accounts. Supply matching `PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, the canonical `FORMAL_SITE_ORIGIN`, and the immutable owner ID in `FORMAL_OWNER_USER_ID`. Owner access requires a verified primary email or phone, enrolled MFA, and a second factor verified in the current Clerk session. Configure phone verification, restricted signup and optional usernames/passwords for invited members. Additional operators can be allowlisted by their Clerk IDs with `FORMAL_STAFF_USER_IDS`. [Clerk session tokens](https://clerk.com/docs/guides/sessions/session-tokens)
 
 ## Checks
 
-Run `npm run typecheck`, `node scripts/check-twilio.mjs`, and `node scripts/check-messaging-ledger.mjs`. Build with `npm run build`, then run `node scripts/check-suite-integration.mjs` and `node scripts/check-public-signup.mjs`. The integration exercise uses test accounts, a simulated Shopify installation and intercepted Twilio requests.
+Run `npm run typecheck`, `node scripts/check-twilio.mjs`, `node scripts/check-twilio-verify.mjs` and `node scripts/check-messaging-ledger.mjs`. Build with `npm run build`, then run `node scripts/check-suite-integration.mjs` and `node scripts/check-public-signup.mjs`. These checks use fixtures and intercepted requests. The owner acceptance check above requires the real preview deployment and phone.
 
-[Shopify Oxygen settings](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/environments) · [Twilio Messaging Services](https://www.twilio.com/docs/messaging/services) · [Twilio RCS and fallback](https://www.twilio.com/docs/rcs/send-an-rcs-message)
+[Shopify Oxygen environments](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/environments)

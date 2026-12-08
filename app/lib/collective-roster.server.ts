@@ -113,19 +113,23 @@ export async function getInvitationPhone(env: Env, claim: string): Promise<strin
   return value && validInvite(value, digest) ? value.phone : null;
 }
 
-export async function redeemMembership(env: Env, identity: {userId: string; phone: string; invitationKey: string | null}): Promise<boolean> {
+type ClaimIdentity = {userId: string; phone: string; invitationKey: string | null};
+
+export async function redeemMembershipAtomic(env: Env, identity: ClaimIdentity, extraFields: Field<unknown>[]): Promise<boolean> {
   const {userId, invitationKey} = identity;
   const phone = normalizeCollectivePhone(identity.phone);
-  if (!userId || !phone) return false;
-  if (!invitationKey || !hexKey.test(invitationKey)) return hasActiveMembership(env, userId, phone);
+  if (!userId || !phone || !invitationKey || !hexKey.test(invitationKey)) return false;
   const [id, userKey, digest] = await Promise.all([recordKey(phone), recordKey(userId), recordKey(invitationKey)]);
   const [field, binding] = await Promise.all([readField<Member>(env, 'sms_members', id), readField<Identity>(env, 'sms_identities', userKey)]);
   const row = field.value;
-  if (binding.value?.active) return binding.value.recordId === id;
-  if (!row || row.phone !== phone || !validInvite(row, digest) || (binding.value && binding.value.recordId !== id)) return false;
+  if (binding.value?.active || !row || row.phone !== phone || !validInvite(row, digest) || (binding.value && binding.value.recordId !== id)) return false;
   const active = {...row, ...noInvite, notice_claim: null, status: 'active', clerk_user_id: userId, revision: row.revision + 1};
-  if (await writeFields(env, [{...field, value: active}, {...binding, value: {recordId: id, active: true}}])) return true;
-  return hasActiveMembership(env, userId, phone);
+  return writeFields(env, [{...field, value: active}, {...binding, value: {recordId: id, active: true}}, ...extraFields]);
+}
+
+export async function redeemMembership(env: Env, identity: ClaimIdentity): Promise<boolean> {
+  if (await redeemMembershipAtomic(env, identity, [])) return true;
+  return hasActiveMembership(env, identity.userId, identity.phone);
 }
 
 export const rosterPageSize = 25;

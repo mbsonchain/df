@@ -1,6 +1,7 @@
 // Exercise the built public storefront without contacting Shopify or subscribing a number.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {checkNetworkBackdrop} from './network-backdrop-fixture.mjs';
 import {InMemoryCache} from '@shopify/hydrogen';
 import worker from '../dist/server/index.js';
 
@@ -19,19 +20,6 @@ const captionPath = '/captions/carlos-en.vtt?v=4';
 
 function get(path) {
   return worker.fetch(new Request('https://desertformal.com' + path, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
-}
-
-function checkNetworkBackdrop(html, path) {
-  const hints = Array.from(html.matchAll(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/gi), match => match[0]);
-  const picture = html.match(/<picture\b[^>]*class="desert-backdrop"[^>]*>(.*?)<\/picture>/s)?.[1];
-  assert.ok(picture, path + ' serves the background before hydration');
-  for (const orientation of ['portrait', 'landscape']) {
-    const hint = hints.find(tag => tag.includes('media="(orientation: ' + orientation + ')"'));
-    assert.ok(hint, path + ' preloads the ' + orientation + ' artwork');
-    const href = hint.match(/href="([^"]+)"/i)?.[1];
-    assert.ok(href?.includes('formal-desert-camo-' + orientation), path);
-    assert.ok(picture.includes('="' + href + '"'), path + ' displays the preloaded artwork');
-  }
 }
 
 for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {

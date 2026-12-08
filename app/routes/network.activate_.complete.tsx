@@ -1,6 +1,7 @@
 import {data, Form, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/network.activate_.complete';
 import {CollectiveSignOut} from '~/components/CollectiveLogin';
+import {nativeMemberMode} from '~/lib/native-member.server';
 import {getCollectiveIdentity} from '~/lib/collective-auth.server';
 import {getInvitationPhone, redeemMembership} from '~/lib/collective-roster.server';
 
@@ -8,6 +9,7 @@ export function headers() {return {'Cache-Control': 'private, no-store', 'Referr
 export function meta() {return [{title: 'Activate your membership — FORMAL'}];}
 
 export async function loader({request, context}: Route.LoaderArgs) {
+  if (nativeMemberMode(context.env)) return redirect('/network/activate', {headers: headers()});
   try {
     const claim = context.session.get('collectiveInvitation');
     const phone = typeof claim === 'string' ? await getInvitationPhone(context.env, claim) : null;
@@ -25,6 +27,7 @@ export async function action({request, context}: Route.ActionArgs) {
   if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin) {
     throw new Response('Request rejected.', {status: 403, headers: headers()});
   }
+  if (nativeMemberMode(context.env)) return redirect('/network/activate', {headers: headers()});
   try {
     const claim = context.session.get('collectiveInvitation');
     const identity = await getCollectiveIdentity(request, context.env);

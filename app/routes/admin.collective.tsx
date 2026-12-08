@@ -1,5 +1,6 @@
 import {data, Form, Link, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/admin.collective';
+import {ownerAuthConfigured} from '~/lib/owner-auth.server';
 import {getCollectiveStaffId} from '~/lib/collective-auth.server';
 import {listApplications, memberStatuses, reviewApplication, ReviewConflict} from '~/lib/collective-roster.server';
 import type {MemberStatus, ReviewAction} from '~/lib/collective-roster.server';
@@ -11,17 +12,19 @@ export const meta = () => [{title: 'Collective review — FORMAL'}, {name: 'robo
 export const links = () => [{rel: 'stylesheet', href: styles}];
 
 export async function loader({request, context}: Route.LoaderArgs) {
+  const ownerAvailable = ownerAuthConfigured(context.env, request.url);
   try {
-    if (!await getCollectiveStaffId(request, context.env)) return data({error: 'Staff sign-in required.'} as const, {status: 403, headers: privateHeaders});
+    const staffId = await getCollectiveStaffId(request, context.env);
+    if (!staffId) return data({error: 'Staff sign-in required.', ownerAvailable} as const, {status: 403, headers: privateHeaders});
     const params = new URL(request.url).searchParams;
     const status = memberStatuses.find(value => value === params.get('status')) ?? 'pending';
     const after = params.get('after');
-    if (after && after.length > 2048) return data({error: 'Invalid application page.'} as const, {status: 400, headers: privateHeaders});
+    if (after && after.length > 2048) return data({error: 'Invalid application page.', ownerAvailable} as const, {status: 400, headers: privateHeaders});
     const {rows, next} = await listApplications(context.env, status, after);
-    return data({rows, next, after, status, statuses: memberStatuses}, {headers: privateHeaders});
+    return data({rows, next, after, status, statuses: memberStatuses, nativeOwner: staffId === 'native-owner'}, {headers: privateHeaders});
   } catch (error) {
     if (error instanceof Response && error.headers.has('Location')) throw error;
-    return data({error: 'Collective review is temporarily unavailable.'} as const, {status: 503, headers: privateHeaders});
+    return data({error: 'Collective review is temporarily unavailable.', ownerAvailable} as const, {status: 503, headers: privateHeaders});
   }
 }
 
@@ -58,11 +61,11 @@ export default function CollectiveReview() {
   const roster = useLoaderData<typeof loader>();
   const feedback = useActionData<typeof action>();
   const navigation = useNavigation();
-  if ('error' in roster) return <section className="collective-review"><h1>collective review</h1><p role="status">{roster.error}</p><a href="/network?enter=1&amp;next=/admin/collective">sign in</a></section>;
+  if ('error' in roster) return <section className="collective-review"><h1>collective review</h1><p role="status">{roster.error}</p><a href={roster.ownerAvailable ? '/owner?next=/admin/collective' : '/network?enter=1&next=/admin/collective'}>sign in</a></section>;
 
   return <section className="collective-review" aria-labelledby="review-title">
     <h1 id="review-title">collective review</h1>
-    <Link to="/admin/messaging">messaging</Link>
+    <Link to="/admin/messaging">messaging</Link>{roster.nativeOwner && <> · <Link to="/owner">owner account</Link></>}
     <nav aria-label="Application status" className="review-tabs">{roster.statuses.map(status => <Link key={status} aria-current={status === roster.status ? 'page' : undefined} to={reviewUrl(status)}>{status}</Link>)}</nav>
     {feedback && <p role="status">{feedback.message}</p>}
     {roster.rows.length === 0 ? <p>No {roster.status} applications on this page.</p> : <ul className="review-list">{roster.rows.map(row => {

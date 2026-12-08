@@ -2,6 +2,8 @@ import {createClerkClient} from '@clerk/backend';
 import {parsePublishableKey} from '@clerk/shared/keys';
 import type {CollectiveAccess} from './collective-paths';
 import {matchesCollectiveOrigin} from './collective-origin';
+import {getOwnerSessionId} from './owner-auth.server';
+import {getNativeMemberAccess, nativeMemberMode} from './native-member.server';
 import {hasActiveMembership} from './collective-roster.server';
 
 declare global {
@@ -75,7 +77,7 @@ async function authenticatedUser(request: Request, env: Env) {
   const user = await client.users.getUser(auth.userId);
   if (user.banned || user.locked || user.deprovisioned) return 'restricted' as const;
   const verifiedIdentifier = user.primaryPhoneNumber?.verification?.status === 'verified' || user.primaryEmailAddress?.verification?.status === 'verified';
-  const owner = Boolean(env.FORMAL_OWNER_USER_ID && user.id === env.FORMAL_OWNER_USER_ID);
+  const owner = !nativeMemberMode(env) && Boolean(env.FORMAL_OWNER_USER_ID && user.id === env.FORMAL_OWNER_USER_ID);
   // Clerk v2 signs the factor verification ages (minutes). -1 means no second factor was verified.
   const secondFactorAge = auth.sessionClaims.fva?.[1];
   const ownerReady = owner && verifiedIdentifier && user.twoFactorEnabled && typeof secondFactorAge === 'number' &&
@@ -107,11 +109,20 @@ function staffResult(account: Awaited<ReturnType<typeof authenticatedUser>>, env
 }
 
 export async function getCollectiveStaffId(request: Request, env: Env) {
+  const owner = await getOwnerSessionId(request, env);
+  if (owner) return owner;
+  if (nativeMemberMode(env) && !env.CLERK_SECRET_KEY) return null;
   return staffResult(await authenticatedUser(request, env), env);
 }
 
 export async function getCollectiveAccess(request: Request, env: Env, destination: 'archive' | 'staff' = 'archive'): Promise<CollectiveAccess> {
   try {
+    if (await getOwnerSessionId(request, env)) return 'member';
+    if (destination === 'archive' && nativeMemberMode(env)) {
+      const native = await getNativeMemberAccess(request, env);
+      if (native !== 'guest' || !env.CLERK_SECRET_KEY) return native;
+    }
+    if (destination === 'staff' && nativeMemberMode(env) && !env.CLERK_SECRET_KEY) return 'guest';
     const account = await authenticatedUser(request, env);
     if (!account) return 'guest';
     if (account === 'restricted') return 'denied';

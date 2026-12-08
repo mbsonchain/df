@@ -12,6 +12,7 @@ import {
 } from 'react-router';
 import type {Route} from './+types/admin.messaging';
 import {CollectiveAccountSettings, CollectiveSignOut} from '~/components/CollectiveLogin';
+import {ownerAuthConfigured} from '~/lib/owner-auth.server';
 import {getCollectiveStaffId} from '~/lib/collective-auth.server';
 import {
   createCampaign,
@@ -72,20 +73,21 @@ function validAudience(value: string): value is keyof typeof audienceLabels {
   return Object.prototype.hasOwnProperty.call(audienceLabels, value);
 }
 
-const loadError = (error: string, status: number) =>
-  data({view: 'error' as const, error, status}, {status, headers: privateHeaders});
+const loadError = (error: string, status: number, ownerPortal = false) =>
+  data({view: 'error' as const, error, status, ownerPortal}, {status, headers: privateHeaders});
 const actionError = (error: string, status: number) =>
   data({kind: 'error' as const, error}, {status, headers: privateHeaders});
 
 export async function loader({request, context}: Route.LoaderArgs) {
   try {
-    if (!(await getCollectiveStaffId(request, context.env))) return loadError('Staff sign-in required.', 403);
     const env = context.env;
+    const staffId = await getCollectiveStaffId(request, env);
+    if (!staffId) return loadError('Staff sign-in required.', 403, ownerAuthConfigured(env, request.url));
     const params = new URL(request.url).searchParams;
     const view = params.get('view') ?? 'campaigns';
     const after = params.get('after');
     if (after && after.length > 2048) return loadError('Invalid page.', 400);
-    const ready = twilioConfiguration(env);
+    const ready = {...twilioConfiguration(env), ownerPortal: staffId === 'native-owner'};
     if (view === 'activity')
       return data(
         {view: 'activity' as const, page: await listDirectDeliveries(env, after), ready},
@@ -490,7 +492,7 @@ export default function Messaging() {
         <h1>messaging</h1>
         <p role="status">{screen.error}</p>
         {screen.status === 403 && (
-          <Link className="ms-link" to="/network?enter=1&next=/admin/messaging">
+          <Link className="ms-link" to={screen.ownerPortal ? '/owner' : '/network?enter=1&next=/admin/messaging'}>
             staff sign in
           </Link>
         )}
@@ -503,8 +505,7 @@ export default function Messaging() {
         <h1 id="messaging-heading">messaging</h1>
         <div className="ms-staff-tools">
           <Link to="/admin/collective">collective roster</Link>
-          <CollectiveAccountSettings />
-          <CollectiveSignOut staffReturn={path} />
+          {screen.ready.ownerPortal ? <Link to="/owner">owner account</Link> : <><CollectiveAccountSettings /><CollectiveSignOut staffReturn={path} /></>}
         </div>
       </header>
       <nav className="ms-nav" aria-label="Messaging">

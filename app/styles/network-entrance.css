@@ -1,5 +1,13 @@
 .network-intro-stage { display: grid; container-type: inline-size; }
+.network-intro-stage .formal-video-wrap,
 .network-intro-stage .formal-video-surface { position: relative; }
+.network-intro-stage .formal-video-error {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 6px;
+  color: #fff;
+  background: #171717;
+}
 .formal-film-caption {
   position: absolute;
   inset: auto 4% 5%;
@@ -43,8 +51,6 @@
   white-space: nowrap;
   font-size: 21.08cqi;
 }
-
-.desert-introduction.film-ended .desert-bloom { visibility: hidden; }
 
 .network-film-out { pointer-events: none; }
 
@@ -118,21 +124,17 @@ body:has(.is-desert-archive) {
   width: 100%;
   max-width: none;
   padding: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
+  overflow: clip;
+  touch-action: pinch-zoom;
 }
 
 .network-archive-page .desert-feed:focus-visible { outline-offset: -3px; }
-.network-archive-page .desert-feed::-webkit-scrollbar { display: none; }
 
 .network-archive-page .desert-entry {
   min-height: 100%;
   height: 100%;
   padding: 12px clamp(24px, 5vw, 64px) 48px;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  scroll-snap-align: none;
 }
 
 .network-archive-page .desert-content {
@@ -167,14 +169,16 @@ body:has(.is-desert-archive) {
   transform: translateX(-50%);
 }
 
-.network-archive-page .desert-steps button {
+.network-archive-page .desert-steps a {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   font: 16px var(--mono);
   color: var(--ink);
 }
 
-.network-archive-page .desert-steps button:disabled {
+.network-archive-page .desert-steps [aria-disabled="true"] {
   opacity: .3;
   cursor: default;
 }
@@ -266,7 +270,17 @@ body:has(.is-desert-archive) {
   .network-archive-page .desert-meta { margin-bottom: 4px; }
 }
 
-/* Let a short landscape viewport or large text expand past one screen. */
+/* Keep the current work and both controls together on a short screen. */
 @container (max-height: 290px) {
-  .network-archive-page .desert-entry { height: auto; min-height: 100%; }
+  .network-archive-page .desert-entry { padding-block: 4px 44px; }
+  .network-archive-page .desert-content {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 16px;
+    width: min(100%, 660px, calc(260cqh - 100px));
+  }
+  .network-archive-page .desert-frame { grid-row: 1 / span 3; grid-column: 1; }
+  .network-archive-page .desert-content :is(.desert-meta, h2, p) { grid-column: 2; }
 }

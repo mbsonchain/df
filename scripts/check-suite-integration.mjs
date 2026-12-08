@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {createHash, createHmac, generateKeyPairSync, randomUUID, sign} from 'node:crypto';
 import {InMemoryCache} from '@shopify/hydrogen';
+import {checkNetworkBackdrop} from './network-backdrop-fixture.mjs';
+import {verificationProvider, checkNativeIdentity} from './suite-native-fixture.mjs';
 
 const origin = 'https://desertformal.com';
 const clerkHost = 'suite-clerk.example.invalid';
@@ -27,6 +29,7 @@ const fieldKey = phone => createHash('sha256').update(phone).digest('hex');
 const installationId = 'gid://shopify/AppInstallation/42';
 const fields = new Map();
 const outgoing = [];
+const verify = verificationProvider(accountSid);
 const unexpected = [];
 let revision = 0;
 let accountType = 'Full';
@@ -73,6 +76,7 @@ function shopifyGraphQL({query, variables}) {
 const responses = async (input, init) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
+  if (url.hostname === 'verify.twilio.com') return verify.handle(request);
   if (url.hostname === env.FORMAL_SHOPIFY_SHOP && url.pathname === '/admin/oauth/access_token') {
     return Response.json({access_token: 'fixture-only', expires_in: 86000});
   }
@@ -124,7 +128,7 @@ try {
         ...(user ? {authorization: 'Bearer ' + jwt(user, claims)} : {}), ...headers},
     }), requestEnv, {waitUntil() {}});
   };
-  const apply = (person, marketing, extra = {}) => siteRequest('/api/collective/apply', {json: {
+  const apply = (person, marketing, extra = {}, requestEnv = env) => siteRequest('/api/collective/apply', {requestEnv, json: {
     phone: person.phone, applicationSmsConsent: true, consentVersion: 'collective-application-v2-2026-12-08',
     marketing, ...(marketing ? {marketingConsentVersion: 'formal-promotional-v1-2026-12-08'} : {}), ...extra,
   }});
@@ -200,14 +204,39 @@ try {
   assert.equal(member(applicant).status, 'invited');
   assert.equal((await siteRequest('/network/activate/complete', {method: 'POST', user: applicant, headers: {origin, cookie}})).status, 303);
   await assertGated('/network/archive', applicant, {requestEnv: {...env, FORMAL_OWNER_USER_ID: applicant.id}});
-  const archive = await siteRequest('/network/archive', {user: applicant});
+  const memberPage = path => siteRequest(path, {user: applicant});
+  const archive = await memberPage('/network/archive');
   assert.equal(archive.status, 200);
   const archiveMarkup = await archive.text();
+  checkNetworkBackdrop(archiveMarkup, '/network/archive');
+  const cards = [...archiveMarkup.matchAll(/<article\b[^>]*\bid="offering-([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(cards, ['ghost-town'], 'only the first work occupies the initial archive');
+  assert.match(archiveMarkup, /href="[^"]*\?work=conamore"/, 'the next work is reachable without JavaScript');
   for (const slug of ['ghost-town', 'conamore']) {
-    assert.ok(archiveMarkup.includes('/network/archive/' + slug));
-    const work = await siteRequest('/network/archive/' + slug, {user: applicant});
-    assert.equal(work.status, 200);
-    assert.match(await work.text(), /work-title/);
+    const path = '/network/archive/' + slug;
+    const work = await memberPage(path);
+    assert.equal(work.status, 200, path);
+    const html = await work.text();
+    checkNetworkBackdrop(html, path);
+    assert.match(html, /work-title/);
+    const backLink = html.match(/<a\b[^>]*class="desert-back"[^>]*>/)?.[0] ?? '';
+    const backHref = backLink.match(/href="([^"]+)"/)?.[1];
+    assert.equal(backHref, `/network/archive?work=${slug}#offering-${slug}`, path);
+    const legacy = await memberPage('/network/formal/' + slug);
+    assert.equal(legacy.status, 302);
+    assert.equal(legacy.headers.get('Location'), path);
+    const backUrl = new URL(backHref, origin);
+    const selected = await memberPage(backUrl.pathname + backUrl.search);
+    assert.equal(selected.status, 200);
+    const selectedFeed = await selected.text();
+    assert.equal((selectedFeed.match(/<article\b[^>]*\bid="offering-/g) ?? []).length, 1);
+    assert.ok(selectedFeed.includes('id="' + backUrl.hash.slice(1) + '"'), 'the selected card exists before hydration');
+    assert.ok(selectedFeed.includes('href="' + path + '"'), 'the selected card opens the full work');
+    if (slug === 'ghost-town') {
+      assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
+    } else {
+      assert.match(html, /href="https:\/\/www\.visitconamore\.com\/"/, path);
+    }
   }
   assert.ok(!JSON.stringify(member(applicant)).includes(claimUrl.searchParams.get('claim')));
   assert.equal((await review('revoke')).status, 200);
@@ -298,6 +327,7 @@ try {
   assert.equal(outgoing.length, 4, 'Upgrading after a blocked trial submission can safely send the original notice');
   assert.equal((await retryApproval()).status, 200);
   assert.equal(outgoing.length, 4, 'Retrying the queued invitation must never send a duplicate');
+  await checkNativeIdentity({siteRequest, env, verify, apply, member, outgoing});
   assert.deepEqual(unexpected, []);
   console.log('Offline suite integration passed.');
 } finally {

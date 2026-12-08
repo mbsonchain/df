@@ -17,6 +17,7 @@
     "@clerk/backend": "3.36.2",
     "@clerk/react": "6.20.1",
     "@clerk/shared": "4.53.0",
+    "@noble/hashes": "1.8.0",
     "@shopify/hydrogen": "2025.7.0",
     "graphql": "^16.10.0",
     "graphql-tag": "^2.12.6",

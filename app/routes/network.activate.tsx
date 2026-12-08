@@ -2,6 +2,8 @@ import {useState} from 'react';
 import {data, Form, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/network.activate';
 import {CollectiveActivation, CollectiveSignOut, VerifyInvitedPhone} from '~/components/CollectiveLogin';
+import {NativeMemberAccount} from '~/components/NativeMemberAccount';
+import {nativeMemberMode, nativeMemberReady, nativeChallengePurpose} from '~/lib/native-member.server';
 import {prepareInvitedPhone, resolveCollectiveIdentity} from '~/lib/collective-auth.server';
 import {normalizeCollectivePhone} from '~/lib/collective-phone';
 import {getInvitationPhone} from '~/lib/collective-roster.server';
@@ -25,6 +27,13 @@ export async function loader({request, context}: Route.LoaderArgs) {
     const claim = context.session.get('collectiveInvitation');
     const phone = typeof claim === 'string' ? await getInvitationPhone(context.env, claim) : null;
     if (!phone) return data({status: 'missing' as const}, {status: 403, headers: headers()});
+    if (nativeMemberMode(context.env)) {
+      if (!nativeMemberReady(context.env, request.url)) return data({status: 'unavailable' as const}, {status: 503, headers: headers()});
+      const checking = await nativeChallengePurpose(request, context.env) === 'claim' && url.searchParams.get('code') !== 'new';
+      const notice = context.session.get('collectiveAccountFeedback');
+      if (notice) context.session.unset('collectiveAccountFeedback');
+      return data({status: checking ? 'native-code' as const : 'native-phone' as const, notice: typeof notice === 'string' ? notice : ''}, {headers: headers()});
+    }
     const identity = await resolveCollectiveIdentity(request, context.env);
     if (identity) {
       if (identity !== 'restricted') {
@@ -45,6 +54,7 @@ export async function action({request, context}: Route.ActionArgs) {
   if (request.method !== 'POST' || request.headers.get('Origin') !== new URL(request.url).origin) {
     throw new Response('Request rejected.', {status: 403, headers: headers()});
   }
+  if (nativeMemberMode(context.env)) return data({error: 'Use the invitation form to verify your mobile number.'}, {status: 400, headers: headers()});
   try {
     const claim = context.session.get('collectiveInvitation');
     const expected = typeof claim === 'string' ? await getInvitationPhone(context.env, claim) : null;
@@ -62,13 +72,15 @@ export async function action({request, context}: Route.ActionArgs) {
 }
 
 export default function CollectiveInvitation() {
-  const {status} = useLoaderData<typeof loader>();
+  const screen = useLoaderData<typeof loader>();
+  const {status} = screen;
   const result = useActionData<typeof action>();
   const pending = useNavigation().state !== 'idle';
   const [phone, setPhone] = useState('');
   return <section className="sms-policy-page" aria-label="collective invitation">
     {status === 'missing' ? <p>{invalidInvitation}</p>
       : status === 'unavailable' ? <p>{unavailable}</p>
+      : status === 'native-phone' || status === 'native-code' ? <><h1>activate your membership</h1><NativeMemberAccount initial={status === 'native-code' ? 'claim-finish' : 'claim-start'} notice={screen.notice}/></>
       : status === 'verify-primary' ? <VerifyInvitedPhone/>
       : status === 'switch' ? <><p>sign in with the mobile number that received this invitation.</p><CollectiveSignOut returnTo="/network/activate"/></>
       : status === 'verify' || result?.error === null ? <CollectiveActivation phone={normalizeCollectivePhone(phone) ?? undefined}/>

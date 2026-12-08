@@ -38,7 +38,7 @@ export default {
 
       const pathname = new URL(request.url).pathname;
       // Member documents, data responses and redirects depend on the viewer's session.
-      const collectiveRoute = /^\/(?:network|embed\/network|admin\/(?:collective|messaging|messaging-connection)|api\/(?:collective|twilio))(?:[/.]|$)/.test(pathname);
+      const collectiveRoute = /^\/(?:owner|network|embed\/network|admin\/(?:collective|messaging|messaging-connection)|api\/(?:collective|twilio))(?:[/.]|$)/.test(pathname);
       if (collectiveRoute) {
         response.headers.set('Cache-Control', 'private, no-store');
         response.headers.set('Referrer-Policy', 'no-referrer');

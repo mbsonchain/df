@@ -29,12 +29,23 @@ function inboundAddress(env: Env) {
   }
 }
 
+function diagnosticEnvironment(env: Env): Env {
+  if (import.meta.env?.VITE_FORMAL_PREVIEW !== 'true' && !import.meta.env?.DEV) return env;
+  return {...env,
+    TWILIO_ACCOUNT_SID: env.TWILIO_PREVIEW_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN: env.TWILIO_PREVIEW_AUTH_TOKEN,
+    TWILIO_MESSAGING_SERVICE_SID: undefined,
+    TWILIO_RCS_MESSAGING_SERVICE_SID: undefined,
+  };
+}
+
 export async function loader({request, context}: Route.LoaderArgs) {
   const status = await staffAccess(request, context.env);
-  if (status !== 200) return data({allowed: false} as const, {status, headers: privateHeaders});
-  const env = context.env;
+  const native = context.env.FORMAL_IDENTITY_PROVIDER === 'twilio';
+  if (status !== 200) return data({allowed: false, native} as const, {status, headers: privateHeaders});
+  const env = diagnosticEnvironment(context.env);
   return data({
-    allowed: true, accountConfigured: Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN),
+    allowed: true, native, accountConfigured: Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN),
     callback: inboundAddress(env), channels: twilioConfiguration(env),
   } as const, {headers: privateHeaders});
 }
@@ -45,7 +56,7 @@ export async function action({request, context}: Route.ActionArgs) {
   }
   const status = await staffAccess(request, context.env);
   if (status !== 200) return data(null, {status, headers: privateHeaders});
-  const env = context.env;
+  const env = diagnosticEnvironment(context.env);
   const account = await getTwilioAccountStatus(env, true);
   const canCheckServices = account === 'full' || account === 'trial';
   const callback = inboundAddress(env);
@@ -70,8 +81,8 @@ export default function MessagingConnection() {
   const check = useActionData<typeof action>();
   const navigation = useNavigation();
   if (!setup.allowed) return <section className="collective-review"><h1>messaging connection</h1>
-    <p>Staff sign-in required.</p><Link to="/network?enter=1&next=/admin/messaging-connection">sign in</Link></section>;
-  return <section className="collective-review"><nav><Link to="/admin/messaging">messaging</Link></nav>
+    <p>Staff sign-in required.</p><Link to={setup.native ? "/owner" : "/network?enter=1&next=/admin/messaging-connection"}>sign in</Link></section>;
+  return <section className="collective-review"><nav className="review-pagination"><Link to="/admin/messaging">messaging</Link>{setup.native && <Link to="/owner">owner account</Link>}</nav>
     <h1>connection</h1>
     <dl className="connection-results">
       <div><dt>Twilio account</dt><dd>{check ? accountLabels[check.account] : setup.accountConfigured ? 'Ready to check' : 'Account SID and auth token needed'}</dd></div>

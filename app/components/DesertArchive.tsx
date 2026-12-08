@@ -1,14 +1,15 @@
 import {useEffect, useRef, useState} from 'react';
 import type {CollectiveAccess} from '~/lib/collective-paths';
+import {NativeMemberAccount} from './NativeMemberAccount';
 import {CollectiveLogin} from './CollectiveLogin';
-import {identity} from '~/content/site';
 import {mediaLibrary} from '~/content/media';
 import {FormalVideo} from './FormalVideo';
 import {FormalWordmark} from './FormalWordmark';
 import {NetworkSignup} from './NetworkSignup';
+import {PagedContent} from './PagedContent';
 
-type EntranceProps = {embedded?: boolean; access?: CollectiveAccess; returnTo?: string; showLogin?: boolean};
-export function DesertArchive({embedded = false, access = 'guest', returnTo, showLogin}: EntranceProps) {
+type EntranceProps = {embedded?: boolean; access?: CollectiveAccess; returnTo?: string; showLogin?: boolean; nativeAccount?: boolean; nativeReady?: boolean; accountStep?: 'login' | 'reset-start' | 'reset-finish'; notice?: string};
+export function DesertArchive({embedded = false, access = 'guest', returnTo, showLogin, nativeAccount, nativeReady, accountStep, notice}: EntranceProps) {
   const [filmState, setFilmState] = useState<'playing' | 'fading' | 'finished'>('playing');
   const [panel, setPanel] = useState<'enter' | 'join' | null>(showLogin ? 'enter' : null);
   const [signupOpened, setSignupOpened] = useState(false);
@@ -17,8 +18,13 @@ export function DesertArchive({embedded = false, access = 'guest', returnTo, sho
   const intro = mediaLibrary.carlosVideo;
 
   useEffect(() => {
-    if (panel && !dialog.current?.open) dialog.current?.showModal();
-    else if (!panel) dialog.current?.close();
+    const target = dialog.current;
+    if (!target) return;
+    if (panel && !target.matches(':modal')) {
+      // A server-opened login also works before JavaScript is available.
+      target.removeAttribute('open');
+      target.showModal();
+    } else if (!panel) target.close();
   }, [panel]);
 
   useEffect(() => {
@@ -45,9 +51,7 @@ export function DesertArchive({embedded = false, access = 'guest', returnTo, sho
   }
 
   return <div className="desert-room">
-    <div className={`desert-introduction${filmState !== 'playing' ? ' film-ended' : ''}`}>
-      <img className="desert-bloom bloom-one" src={identity.flowerTransparent} alt="" width="110" height="118"/>
-      <img className="desert-bloom bloom-two" src={identity.flowerTransparent} alt="" width="110" height="118"/>
+    <div className="desert-introduction">
       <div className="desert-intro-content">
         {intro ? <div className="network-intro-stage">
           {filmState !== 'playing' && <div className="network-end-card" role="img" aria-label="FORMAL">
@@ -71,12 +75,13 @@ export function DesertArchive({embedded = false, access = 'guest', returnTo, sho
             }}>enter</a>
         </div>
       </div>
-      <img className="desert-bloom bloom-three" src={identity.flowerTransparent} alt="" width="110" height="118"/>
     </div>
-    <dialog className={`archive-window ${panel === 'enter' ? 'is-login' : 'is-signup'}`} ref={dialog} onClose={() => setPanel(null)} aria-labelledby="archive-window-title">
+    <dialog open={nativeAccount && showLogin && panel === 'enter' ? true : undefined} className={`archive-window ${panel === 'enter' ? 'is-login' : 'is-signup'}`} ref={dialog} onClose={() => setPanel(null)} aria-labelledby="archive-window-title">
       <header><h2 id="archive-window-title">{panel === 'enter' ? 'member sign-in' : 'join'}</h2><button type="button" onClick={() => setPanel(null)} aria-label="Close dialog">×</button></header>
-      {panel === 'enter' && <CollectiveLogin access={access} returnTo={returnTo}/>}
-      {signupOpened && <div hidden={panel !== 'join'}><NetworkSignup/></div>}
+      {panel === 'enter' && <PagedContent>{nativeAccount
+        ? nativeReady ? <NativeMemberAccount initial={accountStep} notice={notice} next={returnTo}/> : <p role="status">member sign-in is temporarily unavailable.</p>
+        : <CollectiveLogin access={access} returnTo={returnTo}/>}</PagedContent>}
+      {signupOpened && <div className="network-join-pages" hidden={panel !== 'join'}><PagedContent><NetworkSignup/></PagedContent></div>}
     </dialog>
   </div>;
 }
