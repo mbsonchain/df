@@ -28,7 +28,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <meta charSet="utf-8" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
         {desert && <>
-          <style nonce={nonce}>{'html.network-canvas,html.network-canvas body{background-color:#c79866}'}</style>
+          <style nonce={nonce}>{'html.network-canvas,html.network-canvas body{background-color:#c8985d}'}</style>
           <DesertBackdropPreload/>
         </>}
         <Meta />
