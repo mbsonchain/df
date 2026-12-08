@@ -12,8 +12,10 @@ class ProviderError extends Error {
   }
 }
 
-export async function setupVerify(env, {preview = false, dryRun = false, request = fetch} = {}) {
-  if (preview && env.FORMAL_PREVIEW_VERIFY_TRIAL === 'true') {
+export async function setupVerify(env, {preview = false, afterTrial = false, dryRun = false, request = fetch} = {}) {
+  if (afterTrial && !preview) throw Error('--after-trial requires --preview.');
+  const trial = preview && env.FORMAL_PREVIEW_VERIFY_TRIAL === 'true';
+  if (trial && !afterTrial) {
     throw Error('Use the shared trial Verify service SID shown in Twilio Console for this preview. Custom service setup requires an upgraded account.');
   }
   const prefix = preview ? 'TWILIO_PREVIEW_' : 'TWILIO_';
@@ -26,6 +28,7 @@ export async function setupVerify(env, {preview = false, dryRun = false, request
     throw Error('Set the account SID and a complete set of credentials for this environment.');
   }
   if (specified && !sidOf('VA')(specified)) throw Error('The configured Verify service SID is invalid.');
+  if (afterTrial && !specified) throw Error('Set TWILIO_PREVIEW_VERIFY_SERVICE_SID to the current preview service before running --after-trial.');
   if (preview && (account.toLowerCase() === env.TWILIO_ACCOUNT_SID?.toLowerCase() ||
       token === env.TWILIO_AUTH_TOKEN || specified && specified.toLowerCase() === env.TWILIO_VERIFY_SERVICE_SID?.toLowerCase())) {
     throw Error('Preview requires a separate Twilio account and Verify service.');
@@ -79,25 +82,41 @@ export async function setupVerify(env, {preview = false, dryRun = false, request
     }
     throw cause || Error('Twilio has not confirmed the change. Rerun setup to reconcile it.');
   }
-  // An API key might belong to another account. Check its identity before creating the first service.
-  if (key) {
+  if (key || afterTrial) {
     const identity = await api('https://api.twilio.com/2010-04-01/Accounts/' + account + '.json');
+    if (afterTrial && (identity.sid !== account || identity.status !== 'active' || identity.type !== 'Full')) {
+      throw Error('Twilio must confirm that this same preview account is active and upgraded to Full before setup can continue.');
+    }
     if (identity.sid !== account || identity.status !== 'active') throw Error('The API key could not verify the selected active account.');
   }
   const services = '/v2/Services';
-  // Verify Service creation exposes FriendlyName, which does not guarantee uniqueness across hosts.
-  // Re-read after create, and require an explicit VA if simultaneous first-time setups produced duplicates.
+  const name = preview ? 'FORMAL Preview' : 'FORMAL';
+  const sameSid = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+  // The trial SID is only a value to exclude. Never address it or any of its children.
+  const selected = afterTrial && trial ? null : specified;
   async function findService() {
-    const matches = (await list(services, 'services')).filter(s => s.friendly_name === 'FORMAL');
-    if (matches.length > 1) throw Error('Multiple FORMAL Verify services exist. Set the intended Verify service SID and rerun.');
+    const matches = (await list(services, 'services')).filter(s =>
+      s.friendly_name === name && !(preview && sameSid(s.sid, env.TWILIO_VERIFY_SERVICE_SID)));
+    if (afterTrial && trial && matches.some(s => sameSid(s.sid, specified))) {
+      throw Error('The trial setting still points to a service named FORMAL Preview. If you already saved the paid preview SID, set FORMAL_PREVIEW_VERIFY_TRIAL=false and rerun. Otherwise resolve the name conflict in Twilio first.');
+    }
+    if (afterTrial && selected) {
+      const current = matches.find(s => sameSid(s.sid, selected));
+      if (!current) throw Error('The configured SID does not identify a dedicated FORMAL Preview service. Keep the trial flag true with the original trial SID until setup succeeds.');
+      return current;
+    }
+    if (matches.length > 1) {
+      const recovery = afterTrial ? 'Confirm the dedicated preview service in Twilio. Set its SID with the trial flag off and rerun.' : 'Set the intended Verify service SID and rerun.';
+      throw Error(`Multiple ${name} Verify services exist. ${recovery}`);
+    }
     return matches[0];
   }
-  let service = specified ? await api(verify + services + '/' + specified) : await findService();
-  if (!service) service = await reconcile('Create the FORMAL Verify service', services, {FriendlyName: 'FORMAL'}, findService);
+  let service = selected && !afterTrial ? await api(verify + services + '/' + selected) : await findService();
+  if (!service) service = await reconcile(`Create the ${name} Verify service`, services, {FriendlyName:name}, findService);
   const needLimit = 'Create the formal_owner rate limit';
   const needBucket = c => `Set the owner limit to ${c.max} per ${c.interval} seconds`;
   if (!service) return {serviceSid: null, plan: [...plan, needLimit, ...caps.map(needBucket)]};
-  if (!sidOf('VA')(service.sid) || service.account_sid !== account || specified && service.sid !== specified) {
+  if (!sidOf('VA')(service.sid) || service.account_sid !== account || selected && !sameSid(service.sid, selected)) {
     throw Error('The Verify service did not match the selected account and SID.');
   }
   const limits = services + '/' + service.sid + '/RateLimits';
@@ -124,13 +143,15 @@ export async function setupVerify(env, {preview = false, dryRun = false, request
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2);
-    if (args.some(arg => !['--preview', '--dry-run'].includes(arg))) throw Error('Usage: node scripts/setup-twilio-verify.mjs [--preview] [--dry-run]');
+    if (args.some(arg => !['--preview', '--after-trial', '--dry-run'].includes(arg))) throw Error('Usage: node scripts/setup-twilio-verify.mjs [--preview [--after-trial]] [--dry-run]');
     const preview = args.includes('--preview');
+    const afterTrial = args.includes('--after-trial');
     const dryRun = args.includes('--dry-run');
-    const {serviceSid, plan} = await setupVerify(process.env, {preview, dryRun});
+    const {serviceSid, plan} = await setupVerify(process.env, {preview, afterTrial, dryRun});
     for (const step of plan) console.log((dryRun ? 'Would apply: ' : 'Applied: ') + step);
     if (!plan.length) console.log('The owner rate limit is already configured.');
-    if (serviceSid) console.log((preview ? 'TWILIO_PREVIEW_VERIFY_SERVICE_SID=' : 'TWILIO_VERIFY_SERVICE_SID=') + serviceSid);
+    if (serviceSid && !(afterTrial && dryRun)) console.log((preview ? 'TWILIO_PREVIEW_VERIFY_SERVICE_SID=' : 'TWILIO_VERIFY_SERVICE_SID=') + serviceSid);
+    if (afterTrial && !dryRun) console.log('FORMAL_PREVIEW_VERIFY_TRIAL=false');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

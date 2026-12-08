@@ -304,9 +304,9 @@ try {
   assert.match(await (await siteRequest('/admin/messaging?view=inbox', {user: staff})).text(), /STOP/);
   const nextId = randomUUID();
   assert.equal((await admin({...draft, id: nextId})).status, 303);
-  await admin({...send, id: nextId, revision: String(campaign(nextId).revision)});
-  assert.equal(outgoing.length, 3, 'An opted-out subscriber and application-only contacts must stay out of subsequent campaigns');
 
+  const savedApproval = await checkOnboardingCopy({siteRequest, apply, member, fields, outgoing, staff, applicant, env, origin, assertGated});
+  const sentBeforeTrial = outgoing.length;
   accountType = 'Trial';
   const trialEnv = {...env};
   const checked = await siteRequest('/admin/messaging-connection', {user: staff, form: {}, requestEnv: trialEnv});
@@ -320,17 +320,30 @@ try {
   const approvedOnTrial = await siteRequest('/admin/collective', {user: staff, requestEnv: trialEnv,
     form: {intent: 'approve', id: trialRow.id, revision: String(trialRow.revision)}});
   assert.equal(approvedOnTrial.status, 200);
-  assert.equal(outgoing.length, 3, 'Approval on a Trial account must never POST a custom invitation to Twilio');
+  assert.equal(outgoing.length, sentBeforeTrial, 'Approval on a Trial account must never POST a custom invitation to Twilio');
   assert.equal(member(trialPerson).notice_delivery, 'not-configured');
+  const savedNotice = member(trialPerson).notice_id;
   accountType = 'Full';
-  const retryApproval = () => siteRequest('/admin/collective', {user: staff, requestEnv: trialEnv,
+  const retryApproval = (requestEnv = trialEnv) => siteRequest('/admin/collective', {user: staff, requestEnv,
     form: {intent: 'retry-notice', id: trialRow.id, revision: String(member(trialPerson).revision)}});
+  const sendsPaused = {...trialEnv, FORMAL_TWILIO_LIVE_SENDS: undefined};
+  assert.equal((await retryApproval(sendsPaused)).status, 200);
+  assert.equal(member(trialPerson).notice_id, savedNotice);
+  assert.equal(member(trialPerson).notice_delivery, 'not-configured');
+  assert.equal(outgoing.length, sentBeforeTrial, 'An upgraded account still requires the live-send flag');
+  const editor = await siteRequest('/admin/onboarding', {user: staff, requestEnv: sendsPaused});
+  assert.equal(editor.status, 200);
+  assert.ok((await editor.text()).includes(savedApproval), 'Custom copy must survive the account transition');
+  assert.equal((await admin({...send, id: nextId, revision: String(campaign(nextId).revision)})).status, 200);
+  assert.equal(campaign(nextId).state, 'complete');
+  assert.equal(campaign(nextId).recipients, 0, 'The saved campaign excludes the opted-out subscriber and application-only contacts after upgrade');
+  assert.equal(outgoing.length, sentBeforeTrial);
   assert.equal((await retryApproval()).status, 200);
-  assert.equal(outgoing.length, 4, 'Upgrading after a blocked trial submission can safely send the original notice');
+  assert.equal(outgoing.length, sentBeforeTrial + 1, 'Upgrading after a blocked trial submission can safely send the original notice');
+  assert.ok(outgoing.at(-1).params.get('Body').includes(savedApproval));
   assert.equal((await retryApproval()).status, 200);
-  assert.equal(outgoing.length, 4, 'Retrying the queued invitation must never send a duplicate');
+  assert.equal(outgoing.length, sentBeforeTrial + 1, 'Retrying the queued invitation must never send a duplicate');
   await checkNativeIdentity({siteRequest, env, verify, apply, member, outgoing});
-  await checkOnboardingCopy({siteRequest, apply, member, fields, outgoing, staff, applicant, env, origin, assertGated});
   // Pass the private-preview build separately. A standard build intentionally refuses trial owner codes.
   if (process.argv[2]) {
     const {default: previewWorker} = await import(pathToFileURL(process.argv[2]));

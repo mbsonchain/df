@@ -73,4 +73,5 @@ export async function checkOnboardingCopy({siteRequest, apply, member, fields, o
   assert.equal((await review(declined, 'retry-notice')).status, 200);
   const legacyText = outgoing.at(-1).params.get('Body');
   assert.equal(legacyText, 'FORMAL: thank you for applying to the collective. We are unable to offer you membership at this time. Reply STOP to opt out.');
+  return second.approved;
 }

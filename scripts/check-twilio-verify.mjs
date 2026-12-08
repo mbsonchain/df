@@ -212,9 +212,8 @@ test('upgraded, inactive or unconfirmed trial account cannot send or check an ow
 });
 
 const {setupVerify} = await import('./setup-twilio-verify.mjs');
-function configurationApi() {
-  const account = env.TWILIO_ACCOUNT_SID;
-  const service = {account_sid:account, sid:env.TWILIO_VERIFY_SERVICE_SID, friendly_name:'FORMAL'};
+function configurationApi({account = env.TWILIO_ACCOUNT_SID, serviceSid = env.TWILIO_VERIFY_SERVICE_SID, name = 'FORMAL'} = {}) {
+  const service = {account_sid:account, sid:serviceSid, friendly_name:name};
   const rate = {account_sid:account, service_sid:service.sid, sid:'RK' + '9'.repeat(32), unique_name:'formal_owner'};
   const state = {services:[], limits:[], buckets:[], mutations:[], requests:[]};
   const base = '/v2/Services';
@@ -234,8 +233,8 @@ function configurationApi() {
     } else if (init.method === 'POST') {
       const fields = Object.fromEntries(init.body);
       if (pathname === base) {
-        assert.deepEqual(fields, {FriendlyName:'FORMAL'});
-        state.services.push({...service, sid:state.services.length ? 'VA' + '8'.repeat(32) : service.sid});
+        assert.deepEqual(fields, {FriendlyName:name});
+        state.services.push({...service, sid:state.services.some(s => s.sid === service.sid) ? 'VA' + '8'.repeat(32) : service.sid});
       } else if (pathname === limitPath) {
         assert.deepEqual(fields, {UniqueName:'formal_owner'});
         if (state.limits.length) return conflict(60208);
@@ -303,4 +302,68 @@ test('Verify setup reconciles an unconfirmed POST without resubmitting and will 
   const before = state.requests.length;
   await assert.rejects(() => setupVerify({...sandbox, TWILIO_PREVIEW_ACCOUNT_SID: env.TWILIO_ACCOUNT_SID},{request,preview:true}), /separate Twilio/);
   assert.equal(state.requests.length,before);
+});
+
+const paidSid = 'VA' + '7'.repeat(32);
+function previewSetup() {
+  const account = sandbox.TWILIO_PREVIEW_ACCOUNT_SID;
+  const api = configurationApi({account, serviceSid:paidSid, name:'FORMAL Preview'});
+  const state = api.state;
+  state.identity = {sid:account, status:'active', type:'Full'};
+  state.services.push({account_sid:account,sid:trialEnv.TWILIO_PREVIEW_VERIFY_SERVICE_SID,friendly_name:'FORMAL'},
+    {account_sid:account,sid:env.TWILIO_VERIFY_SERVICE_SID,friendly_name:'FORMAL'});
+  const accountUrl = 'https://api.twilio.com/2010-04-01/Accounts/' + account + '.json';
+  return {state, request:async (url, init) => {
+    if (url !== accountUrl) return api.request(url, init);
+    state.requests.push([init.method, new URL(url).pathname]);
+    assert.equal(init.method, 'GET');
+    assert.equal(init.headers.Authorization,'Basic '+btoa(account+':'+sandbox.TWILIO_PREVIEW_AUTH_TOKEN));
+    return Response.json(state.identity);
+  }};
+}
+
+test('after-trial must verify the same active Full preview account before touching Verify', async () => {
+  const {request, state} = previewSetup();
+  await assert.rejects(() => setupVerify(trialEnv,{afterTrial:true,request}), /requires --preview/);
+  await assert.rejects(() => setupVerify({...trialEnv, TWILIO_PREVIEW_VERIFY_SERVICE_SID:undefined},
+    {preview:true,afterTrial:true,request}), /current preview service/);
+  assert.equal(state.requests.length,0);
+  const full = state.identity;
+  for (const change of [{type:'Trial'}, {status:'suspended'}, {sid:env.TWILIO_ACCOUNT_SID}, {type:undefined}]) {
+    state.identity = {...full,...change};
+    await assert.rejects(() => setupVerify(trialEnv,{preview:true,afterTrial:true,request}), /same preview account/);
+  }
+  assert.equal(state.requests.length,4);
+  assert.ok(state.requests.every(([method,path]) => method === 'GET' && path.includes('/Accounts/')));
+});
+
+test('after-trial dry run, apply and retries use one dedicated paid service and never address the old SID', async () => {
+  const {request, state} = previewSetup();
+  const options = {preview:true,afterTrial:true,request};
+  assert.equal((await setupVerify(trialEnv,{...options,dryRun:true})).serviceSid,null);
+  assert.equal(state.mutations.length,0);
+  const result = await setupVerify(trialEnv,options);
+  assert.equal(result.serviceSid,paidSid);
+  assert.equal(result.plan.length,4);
+  assert.equal(state.services.filter(s => s.friendly_name === 'FORMAL Preview').length,1);
+  assert.deepEqual((await setupVerify(trialEnv,options)).plan,[]);
+  await assert.rejects(() => setupVerify({...trialEnv,TWILIO_PREVIEW_VERIFY_SERVICE_SID:paidSid},options), /already saved the paid preview SID/);
+  await assert.rejects(() => setupVerify({...trialEnv,FORMAL_PREVIEW_VERIFY_TRIAL:'false'},options), /original trial SID/);
+  const saved = {...trialEnv, TWILIO_PREVIEW_VERIFY_SERVICE_SID:paidSid, FORMAL_PREVIEW_VERIFY_TRIAL:'false'};
+  assert.deepEqual(await setupVerify(saved,options),{serviceSid:paidSid,plan:[]});
+  assert.equal(state.mutations.length,4);
+  assert.ok(state.requests.every(([,path]) => !path.includes(trialEnv.TWILIO_PREVIEW_VERIFY_SERVICE_SID)
+    && !path.includes(env.TWILIO_VERIFY_SERVICE_SID) && !/Messages|Verifications/.test(path)));
+});
+
+test('paid preview discovery isolates the FORMAL production service and never guesses between preview duplicates', async () => {
+  const {request, state} = previewSetup();
+  assert.equal((await setupVerify({...sandbox,TWILIO_PREVIEW_VERIFY_SERVICE_SID:undefined},{preview:true,request})).serviceSid,paidSid);
+  assert.ok(state.requests.every(([,path]) => !path.includes('/Accounts/') && !path.includes(env.TWILIO_VERIFY_SERVICE_SID)));
+  state.services.push({...state.services.at(-1),sid:'VA'+'6'.repeat(32)});
+  const options = {preview:true,afterTrial:true,request};
+  await assert.rejects(() => setupVerify(trialEnv,options),/Multiple FORMAL Preview/);
+  const explicit = {...sandbox,TWILIO_PREVIEW_VERIFY_SERVICE_SID:paidSid,FORMAL_PREVIEW_VERIFY_TRIAL:'false'};
+  assert.deepEqual((await setupVerify(explicit,options)).plan,[]);
+  assert.equal(state.mutations.length,4);
 });

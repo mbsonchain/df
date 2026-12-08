@@ -3,7 +3,7 @@ import {data, Form, Link, useActionData, useLoaderData, useNavigation} from 'rea
 import type {Route} from './+types/admin.onboarding';
 import {getCollectiveStaffId} from '~/lib/collective-auth.server';
 import {readCollectiveBody} from '~/lib/collective-json.server';
-import {copyLimit, renderDecision, type Decision} from '~/lib/onboarding-copy';
+import {copyLimit, exportOnboardingCopy, importOnboardingCopy, renderDecision, transferLimit, type Decision, type OnboardingCopy} from '~/lib/onboarding-copy';
 import {getOnboardingCopy, saveOnboardingCopy} from '~/lib/onboarding-copy.server';
 import styles from '~/styles/messaging.css?url';
 
@@ -66,15 +66,14 @@ export async function action({request, context}: Route.ActionArgs) {
   }
 }
 
-function MessageField({decision, label, initial}: {decision: Decision; label: string; initial: string}) {
-  const [text, setText] = useState(initial);
+function MessageField({decision, label, text, onChange}: {decision: Decision; label: string; text: string; onChange: (text: string) => void}) {
   return (
     <section className="ms-editor" aria-labelledby={decision + '-title'}>
       <div className="ms-fields">
         <h2 id={decision + '-title'}>{label}</h2>
         <label>
           message text
-          <textarea name={decision} value={text} onChange={event => setText(event.target.value)} maxLength={copyLimit} rows={4} required />
+          <textarea name={decision} value={text} onChange={event => onChange(event.target.value)} maxLength={copyLimit} rows={4} required />
         </label>
       </div>
       <div className="ms-composer">
@@ -83,6 +82,57 @@ function MessageField({decision, label, initial}: {decision: Decision; label: st
       </div>
     </section>
   );
+}
+
+function WordingForm({initial, saved, disabled}: {initial: Draft; saved: OnboardingCopy; disabled: boolean}) {
+  const [copy, setCopy] = useState(initial.copy);
+  const [beforeImport, setBeforeImport] = useState<OnboardingCopy | null>(null);
+  const [reading, setReading] = useState(false);
+  const [transferStatus, setTransferStatus] = useState('');
+  const download = 'data:application/json;charset=utf-8,' + encodeURIComponent(exportOnboardingCopy(saved));
+
+  async function loadFile(file?: File) {
+    if (!file) return;
+    setReading(true);
+    try {
+      if (file.size > transferLimit) throw new Error('Choose a wording file of 16 KB or less.');
+      const imported = importOnboardingCopy(await file.text());
+      setBeforeImport(beforeImport ?? copy);
+      setCopy(imported);
+      setTransferStatus('Imported for preview. Save messages to use this wording for future decisions.');
+    } catch (error) {
+      setTransferStatus(error instanceof Error ? error.message : 'The wording file could not be read.');
+    } finally { setReading(false); }
+  }
+
+  return <>
+    <div className="ms-actions">
+      <a className="ms-link" href={download} download="FORMAL-onboarding-wording.json">download saved wording</a>
+      <label>import wording to preview
+        <input type="file" accept=".json,application/json" disabled={disabled || reading} onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          void loadFile(file);
+        }} />
+      </label>
+      {beforeImport && <button type="button" className="ms-link" disabled={reading || disabled} onClick={() => {
+        setCopy(beforeImport);
+        setBeforeImport(null);
+        setTransferStatus('Previous wording restored in the editor.');
+      }}>undo import</button>}
+    </div>
+    <p role="status">{transferStatus}</p>
+    <Form method="post" onSubmit={() => {setBeforeImport(null); setTransferStatus('');}}>
+      <input type="hidden" name="revision" value={initial.revision} />
+      <fieldset disabled={reading} className="ms-wording-fields">
+        <MessageField decision="approved" label="approval invitation" text={copy.approved} onChange={approved => setCopy({...copy, approved})} />
+        <MessageField decision="declined" label="decline notice" text={copy.declined} onChange={declined => setCopy({...copy, declined})} />
+        <div className="ms-actions">
+          <button type="submit" className="ms-primary" disabled={disabled || reading}>save messages</button>
+        </div>
+      </fieldset>
+    </Form>
+  </>;
 }
 
 export default function OnboardingMessages() {
@@ -111,14 +161,7 @@ export default function OnboardingMessages() {
       {result && <p className="ms-notice" role={result.status === 200 ? 'status' : 'alert'}>
         {result.message} {needsReload && <Link reloadDocument className="ms-link" to={path}>reload saved messages</Link>}
       </p>}
-      <Form key={current.revision} method="post">
-        <input type="hidden" name="revision" value={current.revision} />
-        <MessageField decision="approved" label="approval invitation" initial={current.copy.approved} />
-        <MessageField decision="declined" label="decline notice" initial={current.copy.declined} />
-        <div className="ms-actions">
-          <button type="submit" className="ms-primary" disabled={navigation.state !== 'idle' || needsReload}>save messages</button>
-        </div>
-      </Form>
+      <WordingForm key={current.revision} initial={current} saved={saved.copy} disabled={navigation.state !== 'idle' || needsReload} />
     </section>
   );
 }

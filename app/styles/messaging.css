@@ -44,6 +44,7 @@
 .ms-message-input span {font: 14px/1.45 var(--sans); color: #53514d;}
 .ms-message-input textarea {border-color: #d6d4d1;}
 .ms-actions {margin-top: 15px;}
+.ms-wording-fields {min-width: 0; border: 0; padding: 0; margin: 0;}
 .ms-message-body, .ms-received {white-space: pre-wrap; overflow-wrap: anywhere;}
 .ms-message-body {padding: 20px; background: #f5f4f1; font: 17px/1.5 var(--sans);}
 .ms-details dl {display: grid; gap: 2px; margin: 0;}

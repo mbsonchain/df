@@ -153,9 +153,17 @@ export async function checkNativeIdentity({siteRequest, env, verify, apply, memb
   await denied('/network/archive/ghost-town', memberSession);
   const credentials = {intent: 'login', username, password};
   assert.ok((await account({...credentials, password: password + 'typo'})).status >= 400);
-  const relogin = await account(credentials);
+  const noSms = {...native, TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '', TWILIO_VERIFY_SERVICE_SID: '', FORMAL_TWILIO_LIVE_SENDS: undefined};
+  const activeMember = member(memberPerson);
+  const verifyCalls = verify.requests.length;
+  const sentMessages = outgoing.length;
+  const relogin = await visit('/api/collective/account', '', {form: credentials, requestEnv: noSms});
   assert.equal(relogin.status, 200);
   const session = cookie(relogin, '__Host-formal-member');
+  assert.equal((await visit('/network/archive/ghost-town', session, {requestEnv: noSms})).status, 200);
+  assert.deepEqual(member(memberPerson), activeMember, 'Password login must preserve the existing approved roster record');
+  assert.equal(verify.requests.length, verifyCalls, 'Existing members can sign in without a verification service');
+  assert.equal(outgoing.length, sentMessages);
   assert.equal((await visit('/network/archive/ghost-town', session)).status, 200);
   await after(8 * 86400_000, () => denied('/network/archive/ghost-town', session));
   const reset = await account({intent: 'reset-start', username});
