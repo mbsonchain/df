@@ -44,8 +44,6 @@
   font-size: 21.08cqi;
 }
 
-.desert-introduction.film-ended .desert-bloom { visibility: hidden; }
-
 .network-film-out { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
