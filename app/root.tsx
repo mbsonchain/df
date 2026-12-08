@@ -1,7 +1,7 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
-import {DesertBackdropPreload, hasDesertBackdrop} from '~/components/DesertBackdrop';
+import {DesertBackdropPreload, hasDesertBackdrop, NetworkSheet} from '~/components/DesertBackdrop';
 import skeletonStyles from '~/styles/skeleton.css?url';
 import pagedContentStyles from '~/styles/paged-content.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
@@ -22,7 +22,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const {pathname} = useLocation();
   const desert = hasDesertBackdrop(pathname);
   return (
-    <html lang="en" className={desert ? 'network-canvas' : undefined}>
+    <html lang="en" className={desert ? 'network-canvas' : undefined}
+      data-network-sheet={desert && !isCatalogEmbedPath(pathname) ? '' : undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
@@ -34,7 +35,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <Links />
       </head>
       <body>
-        {children}
+        {desert ? <NetworkSheet>{children}</NetworkSheet> : children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>

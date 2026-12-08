@@ -167,36 +167,40 @@ html:has(.desert-feed),body:has(.desert-feed){overflow:hidden;overscroll-behavio
 }
 @media(max-width:760px) and (max-height:540px){.desert-content{width:min(100%,480px,80cqh)}.desert-entry{padding:8px 24px 48px}.desert-content h2{margin:10px 0 4px}.desert-content p{line-height:1.4}}
 
-/* Use one large-viewport crop for the root canvas and the body that Safari samples.
-   Both receive the opaque watercolor base in the document head before this CSS loads. */
-html.network-canvas {
-  --network-height: 100vh;
-  --network-preview-height: max(var(--network-height), calc(100vw * 2 / 3));
-  --network-art-height: var(--network-preview-height);
-  --network-art: url('../assets/formal-desert-camo-landscape.webp');
-  background-color: #c79866;
-  background-image: var(--network-art), url('../assets/formal-desert-camo-preview.webp?inline');
-  background-size: auto var(--network-art-height), auto var(--network-preview-height);
-  background-position: center calc((var(--network-height) - var(--network-art-height)) / 2),
-                       center calc((var(--network-height) - var(--network-preview-height)) / 2);
-  background-repeat: no-repeat;
+/* STRIKEOUT /formal paints one photograph across its page and both browser insets. */
+html.network-canvas,
+html.network-canvas > body { background-color: #c79866; }
+html.network-canvas > body { position: relative; }
+.network-sheet { position: relative; isolation: isolate; width: 100%; }
+.network-scenery {
+  position: absolute;
+  inset: calc(0px - var(--network-bleed, 0px)) 0;
+  display: block;
+  overflow: clip;
+  pointer-events: none;
+  background: #c79866 url('../assets/formal-desert-camo-preview.webp?inline') center / cover no-repeat;
 }
-@supports (height: 100lvh) {
-  html.network-canvas { --network-height: 100lvh; }
-}
-@media (orientation: portrait) {
-  html.network-canvas {
-    --network-art: url('../assets/formal-desert-camo-portrait.webp');
-    --network-art-height: max(var(--network-height), 100vw);
+.network-scenery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.network-sheet > .site-shell { position: relative; }
+html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path: inset(50%); }
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
+  html.network-canvas[data-network-sheet] {
+    --network-bleed: max(130px, 25lvh, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    overflow-x: clip;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
   }
-}
-html.network-canvas > body {
-  /* Paint under expanded or collapsed browser chrome without adding document length. */
-  position: fixed;
-  inset: 0 0 auto;
-  height: var(--network-height);
-  background: inherit;
-  background-color: #c79866;
+  html.network-canvas[data-network-sheet]::-webkit-scrollbar { display: none; }
+  html.network-canvas[data-network-sheet] > body {
+    height: auto;
+    min-height: 100%;
+    padding-block: var(--network-bleed);
+    overflow: visible;
+    touch-action: pinch-zoom;
+  }
+  html[data-network-sheet] .network-sheet { scroll-snap-align: start; }
 }
 .site-footer .network-footer-flower {
   grid-column: 2;
