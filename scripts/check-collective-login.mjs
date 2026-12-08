@@ -1,6 +1,6 @@
 // Run after the Hydrogen build. Exercise the real session verifier with a local test issuer.
 import assert from 'node:assert/strict';
-import {generateKeyPairSync, sign} from 'node:crypto';
+import {createHash, generateKeyPairSync, sign} from 'node:crypto';
 import {InMemoryCache} from '@shopify/hydrogen';
 
 const site = 'https://collective-check.invalid';
@@ -30,12 +30,18 @@ function token(extraClaims = {}) {
 }
 let active = false;
 let verified = true;
+const claim = 'b7b6ec83-81e2-4777-a50b-7ce317e290bf';
+const recordKey = value => createHash('sha256').update(value).digest('hex');
+const member = {id: recordKey(email), email, revision: 1, status: 'invited', invite_key: claim, invite_expires_at: new Date(Date.now() + 60_000).toISOString()};
 const originalFetch = globalThis.fetch;
 const originalCaches = globalThis.caches;
 try {
   globalThis.caches = {open: async () => new InMemoryCache()};
   globalThis.fetch = async (input, init) => {
     const url = new URL(input.url ?? input);
+    if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/clients/handshake_payload') {
+      return Response.json({directives: ['__session=' + token() + '; Path=/; Secure', '__client_uat=1; Path=/; Secure']});
+    }
     if (url.origin === 'https://api.clerk.com' && url.pathname === '/v1/jwks') {
       return Response.json({keys: [{...publicKey.export({format: 'jwk'}), alg: 'RS256', use: 'sig', kid}]});
     }
@@ -49,8 +55,19 @@ try {
     }
     if (url.hostname === env.FORMAL_SHOPIFY_SHOP && url.pathname.endsWith('/graphql.json')) {
       const body = JSON.parse(init?.body);
+      if (body.query.includes('mutation WriteCollectiveFields')) {
+        const [record, identity] = body.variables.metafields;
+        assert.equal(JSON.parse(record.value).clerk_user_id, userId);
+        assert.equal(JSON.parse(record.value).status, 'active');
+        assert.equal(JSON.parse(identity.value).recordId, member.id);
+        active = JSON.parse(identity.value).active;
+        return Response.json({data: {metafieldsSet: {userErrors: []}}});
+      }
       assert.match(body.query, /query CollectiveField\b/);
-      const metafield = active ? {value: JSON.stringify({recordId: 'test-record', active: true}), compareDigest: 'test'} : null;
+      const isIdentity = body.variables.namespace === 'formal_preview_identities';
+      assert.equal(body.variables.key, recordKey(isIdentity ? userId : email));
+      const value = isIdentity ? (active ? {recordId: member.id, active} : null) : member;
+      const metafield = value ? {value: JSON.stringify(value), compareDigest: 'test'} : null;
       return Response.json({data: {currentAppInstallation: {id: 'gid://shopify/AppInstallation/1', metafield}}});
     }
     throw new Error('Unexpected request in offline session check: ' + url.origin + url.pathname);
@@ -62,6 +79,12 @@ try {
   }
   assert.equal((await visit('/network/work/ghost-town')).status, 302);
   active = true;
+  const handshake = await visit('/network/work/ghost-town?__clerk_handshake_nonce=local-test', {});
+  assert.equal(handshake.status, 303, 'Clerk handshake completes with a clean redirect');
+  assert.equal(handshake.headers.get('Location'), site + '/network/work/ghost-town');
+  const cookies = handshake.headers.getSetCookie().map(value => value.split(';')[0]);
+  assert.deepEqual(cookies.map(value => value.split('=')[0]), ['__session', '__client_uat']);
+  assert.equal((await visit('/network/work/ghost-town', {cookie: cookies.join('; ')})).status, 200);
   const wrongOrigin = 'Bearer ' + token({azp: 'https://unrelated.invalid'});
   assert.equal((await visit('/network/work/ghost-town', {authorization: wrongOrigin})).status, 302, 'A different origin cannot open a protected work');
   const work = await visit('/network/work/ghost-town');
@@ -75,7 +98,6 @@ try {
   active = false;
   assert.equal((await visit('/network/work/ghost-town')).status, 302, 'Revocation takes effect on an existing session');
   assert.match(work.headers.get('Cache-Control') || '', /no-store/);
-  const claim = 'b7b6ec83-81e2-4777-a50b-7ce317e290bf';
   const received = await visit('/network/activate?claim=' + claim + '&__clerk_ticket=local-fixture', {});
   assert.equal(received.status, 302);
   assert.equal(received.headers.get('Location'), '/network/activate?__clerk_ticket=local-fixture');
@@ -87,6 +109,13 @@ try {
     method: 'POST', headers: {authorization, origin: 'https://unrelated.invalid'},
   }), env, {waitUntil() {}});
   assert.equal(wrongSite.status, 403, 'The activation form requires the same origin');
+  const accepted = await worker.fetch(new Request(site + '/network/activate/complete', {
+    method: 'POST', headers: {authorization, origin: site, cookie: received.headers.get('Set-Cookie').split(';')[0]},
+  }), env, {waitUntil() {}});
+  assert.equal(accepted.status, 303, 'A verified, invited applicant can activate the matching roster entry');
+  assert.equal(accepted.headers.get('Location'), '/network');
+  assert.match(accepted.headers.get('Set-Cookie') || '', /HttpOnly/i);
+  assert.equal((await visit('/network/work/ghost-town')).status, 200);
   console.log('Collective sign-in checks passed: verified session, active roster, protected detail, staff separation and immediate revocation.');
 } finally {
   globalThis.fetch = originalFetch;

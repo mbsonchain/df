@@ -18,9 +18,10 @@ export function clerkFrontendOrigin(env: Env) {
 
 export type CollectiveIdentity = {userId: string; email: string; invitationKey: string | null};
 
-export async function getCollectiveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | null> {
+async function resolveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | 'restricted' | null> {
   const origin = new URL(env.FORMAL_SITE_ORIGIN || 'https://desertformal.com').origin;
-  if (!env.CLERK_SECRET_KEY || !clerkFrontendOrigin(env) || new URL(request.url).origin !== origin) {
+  const frontendOrigin = clerkFrontendOrigin(env);
+  if (!env.CLERK_SECRET_KEY || !frontendOrigin || new URL(request.url).origin !== origin) {
     throw new Error('Collective sign-in is unavailable.');
   }
   const client = createClerkClient({secretKey: env.CLERK_SECRET_KEY, publishableKey: env.PUBLIC_CLERK_PUBLISHABLE_KEY});
@@ -37,7 +38,11 @@ export async function getCollectiveIdentity(request: Request, env: Env): Promise
     back.searchParams.delete('__clerk_handshake');
     back.searchParams.delete('__clerk_handshake_nonce');
     back.searchParams.delete('__clerk_help');
-    headers.set('Location', redirectUrl || back.toString());
+    const destination = redirectUrl ? new URL(redirectUrl, origin) : back;
+    if (destination.origin !== origin && destination.origin !== frontendOrigin) {
+      throw new Error('Unrecognized sign-in return address.');
+    }
+    headers.set('Location', destination.href);
     headers.set('Cache-Control', 'private, no-store');
     headers.set('Referrer-Policy', 'no-referrer');
     throw new Response(null, {status: 303, headers});
@@ -47,15 +52,21 @@ export async function getCollectiveIdentity(request: Request, env: Env): Promise
   if (!auth.userId || auth.actor || auth.sessionClaims.azp !== origin) return null;
   const user = await client.users.getUser(auth.userId);
   const primary = user.primaryEmailAddress;
-  if (!primary || primary.verification?.status !== 'verified' || user.banned || user.locked || user.deprovisioned) return null;
+  if (!primary || primary.verification?.status !== 'verified' || user.banned || user.locked || user.deprovisioned) return 'restricted';
   const key = user.publicMetadata.formalInvitationKey;
   return {userId: user.id, email: primary.emailAddress, invitationKey: typeof key === 'string' ? key : null};
 }
 
+export async function getCollectiveIdentity(request: Request, env: Env): Promise<CollectiveIdentity | null> {
+  const identity = await resolveIdentity(request, env);
+  return identity === 'restricted' ? null : identity;
+}
+
 export async function getCollectiveAccess(request: Request, env: Env): Promise<CollectiveAccess> {
   try {
-    const identity = await getCollectiveIdentity(request, env);
+    const identity = await resolveIdentity(request, env);
     if (!identity) return 'guest';
+    if (identity === 'restricted') return 'denied';
     return await hasActiveMembership(env, identity.userId) ? 'member' : 'denied';
   } catch (error) {
     if (error instanceof Response && error.headers.has('Location')) throw error;

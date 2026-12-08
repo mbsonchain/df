@@ -54,6 +54,7 @@ try {
     ['/network/formal/ghost-town', '/network/work/ghost-town'],
     ['/network/desert/conamore', '/network/work/conamore'],
     ['/network/formal/carlos', '/network'],
+    ['/network/desert/photographs', '/network'],
     ['/network/posts/journal', '/network'],
     ['/network/projects/strikeout', '/network'],
   ];
