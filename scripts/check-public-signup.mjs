@@ -24,11 +24,14 @@ function get(path) {
 function checkNetworkBackdrop(html, path) {
   const hints = Array.from(html.matchAll(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/gi), match => match[0]);
   assert.match(html, /<html\b[^>]*class="network-canvas"/, path + ' paints the artwork on the document before hydration');
+  const picture = html.match(/<picture\b[^>]*class="network-scenery"[^>]*>[\s\S]*?<\/picture>/i)?.[0];
+  assert.ok(picture, path + ' includes the artwork in the initial document');
   for (const orientation of ['portrait', 'landscape']) {
     const hint = hints.find(tag => tag.includes('media="(orientation: ' + orientation + ')"'));
     assert.ok(hint, path + ' preloads the ' + orientation + ' artwork');
     const href = hint.match(/href="([^"]+)"/i)?.[1];
     assert.ok(href?.includes('formal-desert-camo-' + orientation), path);
+    assert.ok(picture.includes(href), path + ' renders the preloaded ' + orientation + ' artwork');
   }
 }
 
@@ -73,8 +76,22 @@ const login = await quickEntry.text();
 checkNetworkBackdrop(login, '/network/quick-entry');
 assert.match(login, /<form\b[^>]*method="post"[^>]*>/i);
 assert.match(login, /<input\b[^>]*name="username"/);
-assert.match(login, /<input\b[^>]*type="password"/);
-assert.doesNotMatch(login, /<video\b|\.myshopify\.dev\/owner/);
+assert.doesNotMatch(login, /<input\b[^>]*type="password"|<video\b|\.myshopify\.dev\/owner/);
+
+function submitShortcut(username) {
+  const request = new Request('https://desertformal.com/network/quick-entry', {
+    method: 'POST', headers: {'User-Agent': 'Googlebot'}, body: new URLSearchParams({username}),
+  });
+  return worker.fetch(request, env, {waitUntil() {}});
+}
+const accepted = await submitShortcut('formal1727');
+assert.equal(accepted.status, 303);
+assert.equal(accepted.headers.get('Location'), '/network/archive');
+assert.equal(accepted.headers.get('Set-Cookie'), null);
+const unrecognized = await submitShortcut('unknown');
+assert.equal(unrecognized.status, 422);
+assert.equal(unrecognized.headers.get('Location'), null);
+assert.match(await unrecognized.text(), /check your username\./);
 
 const captions = await get(captionPath);
 assert.equal(captions.status, 200);
