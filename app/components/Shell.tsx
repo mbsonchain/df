@@ -7,6 +7,7 @@ import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
 import {ViewToggle} from './ViewToggle';
 import {hasDesertBackdrop} from './DesertBackdrop';
+import {PagedContent} from './PagedContent';
 import {RegionalSites} from './RegionalSites';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
@@ -72,7 +73,10 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
   const home = pathname === '/';
   const productPage = pathname.startsWith('/products/');
-  const fixedPage = home || pathname === '/about' || productPage;
+  const networkEntrance = /^\/network\/?$/.test(pathname);
+  const aboutPage = /^\/about\/?$/.test(pathname);
+  const fixedPage = home || aboutPage || productPage;
+  const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive;
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
   const flower = <>
@@ -88,7 +92,9 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
       </div>
       <nav className="nav-right" aria-label="Network and store"><EntryLink to="/network">network</EntryLink><EntryLink to="/cart">store</EntryLink></nav>
     </header>
-    <main id="main" tabIndex={-1}>{children}</main>
+    <main id="main" tabIndex={-1}>
+      {needsPager ? <PagedContent key={pathname}>{children}</PagedContent> : children}
+    </main>
     <footer className="site-footer">
       <LocalClock site={site}/>
       {home && <RegionalSites activeId={activeId}/>}
@@ -101,7 +107,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
           <span aria-hidden="true">←</span>
         </Link>
       )}
-      {(pathname === '/about' || /^\/cart\/?$/.test(pathname)) && <p className="about-footer-copyright">© {new Date().getUTCFullYear()} <FormalText>FORMAL</FormalText></p>}
+      {(aboutPage || /^\/cart\/?$/.test(pathname)) && <p className="about-footer-copyright">© {new Date().getUTCFullYear()} <FormalText>FORMAL</FormalText></p>}
       {galleryPage && <ViewToggle section="gallery" labels={galleryViews} links={galleryViewLinks} active={viewIndex('gallery', params.get('view'))}/>}
     </footer>
   </div>;

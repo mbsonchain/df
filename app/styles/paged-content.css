@@ -1,0 +1,75 @@
+.paged-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.paged-content-viewport {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.paged-content-viewport:focus-visible {
+  outline-offset: -2px;
+}
+
+.paged-content-document {
+  display: flow-root;
+  width: 100%;
+}
+
+/* The site footer has its own row. The former footer clearance would add empty pages. */
+.paged-content-document > :is(.sms-policy-page, .reading-page, .project-detail, .desert-detail, .cart-page) {
+  padding-bottom: 12px;
+}
+
+.paged-content-document > .cart-is-empty {
+  padding-bottom: 0;
+}
+
+.paged-content-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 28px);
+  font: 11px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.paged-content-controls button {
+  min-width: 48px;
+  min-height: clamp(28px, 5dvh, 44px);
+  padding: 3px 6px;
+}
+
+.paged-content-controls button:focus-visible {
+  outline-offset: -2px;
+}
+
+.paged-content-controls button[aria-disabled='true'] {
+  color: var(--quiet);
+  cursor: default;
+}
+
+/* These ordinary links work before hydration and with scripting disabled. */
+@media (scripting: none) {
+  .paged-content-viewport { container-type: size; }
+  .paged-content-document {
+    --page-stride: max(75cqh, 100cqh - 42px);
+    transform: translateY(clamp(min(0px, 100cqh - 100%), calc(-1 * var(--requested-page, 0) * var(--page-stride)), 0px));
+  }
+  .paged-content > noscript { display: contents; }
+  .paged-content-controls a {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    min-height: clamp(28px, 5dvh, 44px);
+  }
+  .paged-content:has(.cart-is-empty) > noscript { display: none; }
+}

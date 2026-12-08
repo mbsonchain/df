@@ -35,6 +35,11 @@ export const archiveWorks: readonly ArchiveWork[] = [
   },
 ];
 
+export function archiveReturnHref(id: string) {
+  const slug = encodeURIComponent(id);
+  return `/network/archive?work=${slug}#offering-${slug}`;
+}
+
 export const desertOfferings: readonly Offering[] = [
   ...archiveWorks,
   {id: 'carlos', kind: 'video', location: 'desert', detail: 'an introduction', title: 'carlos / introducing desert FORMAL', description: 'watch the introduction, then enter the archive.', href: '/network?view=desert'},

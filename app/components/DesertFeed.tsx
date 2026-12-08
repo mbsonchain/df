@@ -1,55 +1,89 @@
-import {useEffect, useRef} from 'react';
-import {Link, useLocation, useNavigationType} from 'react-router';
+import {useEffect, useRef, useState, type TouchEvent} from 'react';
+import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
 import {archiveWorks} from '~/content/desert';
 import {DesertMedia} from './DesertMedia';
 
 const returnKey = 'formal:network:last-work';
 
-function scrollToOffering(region: HTMLDivElement | null, index: number, behavior: ScrollBehavior) {
-  const entry = region?.children.item(index);
-  if (!region || !(entry instanceof HTMLElement)) return;
-  region.scrollTo({
-    top: entry.getBoundingClientRect().top - region.getBoundingClientRect().top + region.scrollTop,
-    behavior,
-  });
-}
-
-function rememberOffering(id: string) {
-  try {window.sessionStorage.setItem(returnKey, id);} catch { /* Links also carry a return anchor. */ }
-}
-
 export function DesertFeed() {
-  const feed = useRef<HTMLDivElement>(null);
   const {hash} = useLocation();
   const navigationType = useNavigationType();
+  const [params, setParams] = useSearchParams();
+  const [returnId, setReturnId] = useState('');
+  const touch = useRef<{x: number; y: number} | null>(null);
+  const swiped = useRef(false);
 
   useEffect(() => {
     let id = hash.startsWith('#offering-') ? hash.slice('#offering-'.length) : '';
     if (!id && navigationType === 'POP') {
-      try {id = window.sessionStorage.getItem(returnKey) || '';} catch { /* Start at the first card. */ }
+      try {id = sessionStorage.getItem(returnKey) || '';} catch { /* Use the first work. */ }
     }
-    const index = archiveWorks.findIndex(item => item.id === id);
-    if (index < 0) return;
-    const frame = requestAnimationFrame(() => scrollToOffering(feed.current, index, 'instant'));
-    return () => cancelAnimationFrame(frame);
+    setReturnId(id);
   }, [hash, navigationType]);
 
-  function goTo(index: number) {
-    scrollToOffering(feed.current, index, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+  const selected = params.get('work') || returnId;
+  const index = Math.max(0, archiveWorks.findIndex(work => work.id === selected));
+  const work = archiveWorks[index];
+  const previous = archiveWorks[index - 1];
+  const next = archiveWorks[index + 1];
+
+  function workSearch(id: string) {
+    const search = new URLSearchParams(params);
+    search.set('work', id);
+    return search;
   }
 
-  return <div className="desert-feed" ref={feed} role="region" aria-label="FORMAL archive" tabIndex={0}>
-    {archiveWorks.map((item, index) => <article className="desert-entry" id={`offering-${item.id}`} key={item.id} aria-labelledby={`title-${item.id}`}>
-      <Link to={`/network/archive/${item.id}`} className="desert-content desert-card-link" aria-labelledby={`title-${item.id}`} onClick={() => rememberOffering(item.id)}>
-        <div className="desert-meta"><span>{item.location}</span><span>{item.detail}</span></div>
-        <DesertMedia item={item}/>
-        <h2 id={`title-${item.id}`}>{item.title}</h2>
-        <p>{item.description}</p>
+  function selectWork(id: string | undefined) {
+    if (id) setParams(workSearch(id), {replace: true, preventScrollReset: true});
+  }
+
+  function startSwipe(event: TouchEvent) {
+    swiped.current = false;
+    const point = event.touches[0];
+    touch.current = event.touches.length === 1 ? {x: point.clientX, y: point.clientY} : null;
+  }
+
+  function endSwipe(event: TouchEvent) {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || event.touches.length || (window.visualViewport?.scale ?? 1) > 1) return;
+    const point = event.changedTouches[0];
+    const dy = point.clientY - start.y;
+    if (Math.abs(dy) < 48 || Math.abs(dy) < Math.abs(point.clientX - start.x) * 1.5) return;
+    swiped.current = true;
+    selectWork(dy < 0 ? next?.id : previous?.id);
+  }
+
+  return <div className="desert-feed" role="region" aria-label="FORMAL archive" tabIndex={0}
+    onPointerDown={event => {if (event.pointerType !== 'touch') swiped.current = false;}}
+    onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => {touch.current = null;}}
+    onClickCapture={event => {
+      if (swiped.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
+      swiped.current = false;
+    }}
+    onKeyDown={event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        selectWork(event.key === 'ArrowDown' ? next?.id : previous?.id);
+      }
+    }}>
+    <article className="desert-entry" id={`offering-${work.id}`} aria-labelledby={`title-${work.id}`}>
+      <Link to={`/network/archive/${work.id}`} className="desert-content desert-card-link" aria-labelledby={`title-${work.id}`} onClick={() => {
+        try {sessionStorage.setItem(returnKey, work.id);} catch { /* The detail also has a return anchor. */ }
+      }}>
+        <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
+        <DesertMedia item={work}/>
+        <h2 id={`title-${work.id}`}>{work.title}</h2>
+        <p>{work.description}</p>
       </Link>
       {archiveWorks.length > 1 && <div className="desert-steps">
-        <button type="button" aria-label="Previous work" disabled={index === 0} onClick={() => goTo(index - 1)}>↑</button>
-        <button type="button" aria-label="Next work" disabled={index === archiveWorks.length - 1} onClick={() => goTo(index + 1)}>↓</button>
+        {([['Previous work', '↑', previous], ['Next work', '↓', next]] as const).map(([label, arrow, destination]) =>
+          <Link key={label} to={{search: '?' + workSearch(destination?.id ?? work.id)}} replace preventScrollReset
+            aria-label={label} aria-disabled={!destination} tabIndex={destination ? undefined : -1}
+            onClick={event => {if (!destination) event.preventDefault();}}>{arrow}</Link>)}
       </div>}
-    </article>)}
+    </article>
+    <span className="sr-only" role="status">{work.title}, {index + 1} of {archiveWorks.length}</span>
   </div>;
 }

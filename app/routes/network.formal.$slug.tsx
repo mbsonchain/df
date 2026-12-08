@@ -1,6 +1,6 @@
 import {Link, redirect, useLoaderData, isRouteErrorResponse, useRouteError} from 'react-router';
 import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
-import {desertOfferings, retiredOfferingIds} from '~/content/desert';
+import {archiveReturnHref, archiveWorks, desertOfferings, retiredOfferingIds} from '~/content/desert';
 import {DesertMedia} from '~/components/DesertMedia';
 
 export function loader({params}: LoaderFunctionArgs) {
@@ -16,8 +16,9 @@ export const meta: MetaFunction<typeof loader> = ({data}) => [
 
 export default function FormalOffering() {
   const {offering} = useLoaderData<typeof loader>();
+  const archived = archiveWorks.some(work => work.id === offering.id);
   return <article className="desert-detail" aria-labelledby="offering-title">
-    <Link className="desert-back" to={`/network?view=formal#offering-${offering.id}`}>← back to FORMAL</Link>
+    <Link className="desert-back" to={archived ? archiveReturnHref(offering.id) : `/network?view=formal#offering-${offering.id}`}>← back to {archived ? 'archive' : 'FORMAL'}</Link>
     <div className="desert-meta"><span>{offering.location}</span><span>{offering.detail}</span></div>
     <DesertMedia item={offering} detail/>
     <h1 id="offering-title">{offering.title}</h1>

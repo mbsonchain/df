@@ -84,15 +84,27 @@ assert.equal(archive.status, 200);
 const feed = await archive.text();
 checkNetworkBackdrop(feed, '/network/archive');
 const cards = Array.from(feed.matchAll(/<article\b[^>]*\bid="offering-([^"]+)"/g), match => match[1]);
-assert.deepEqual(cards.sort(), workIds);
+assert.deepEqual(cards, ['ghost-town'], 'only the first work occupies the initial archive');
+assert.match(feed, /href="[^"]*\?work=conamore"/, 'the next work is reachable without JavaScript');
 for (const id of workIds) {
   const path = '/network/archive/' + id;
-  assert.ok(feed.includes(`href="${path}"`), path);
   const detail = await get(path);
   assert.equal(detail.status, 200, path);
   const html = await detail.text();
   checkNetworkBackdrop(html, path);
-  assert.ok(html.includes(`href="/network/archive#offering-${id}"`), path);
+  const backLink = html.match(/<a\b[^>]*class="desert-back"[^>]*>/)?.[0] ?? '';
+  const backHref = backLink.match(/href="([^"]+)"/)?.[1];
+  assert.equal(backHref, `/network/archive?work=${id}#offering-${id}`, path);
+  const legacy = await get('/network/formal/' + id);
+  assert.equal(legacy.status, 200);
+  assert.ok((await legacy.text()).includes(`href="${backHref}"`), 'the legacy detail returns to the same card');
+  const backUrl = new URL(backHref, 'https://desertformal.com');
+  const selected = await get(backUrl.pathname + backUrl.search);
+  assert.equal(selected.status, 200);
+  const selectedFeed = await selected.text();
+  assert.equal((selectedFeed.match(/<article\b[^>]*\bid="offering-/g) || []).length, 1);
+  assert.ok(selectedFeed.includes(`id="${backUrl.hash.slice(1)}"`), 'return anchor exists before hydration');
+  assert.ok(selectedFeed.includes(`href="${path}"`), path);
   if (id === 'ghost-town') {
     assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
   } else {

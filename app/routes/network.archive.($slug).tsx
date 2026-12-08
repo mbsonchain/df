@@ -3,7 +3,7 @@ import type {Route} from './+types/network.archive.($slug)';
 import {DesertFeed} from '~/components/DesertFeed';
 import {DesertMedia} from '~/components/DesertMedia';
 import {FormalVideo} from '~/components/FormalVideo';
-import {archiveWorks} from '~/content/desert';
+import {archiveReturnHref, archiveWorks} from '~/content/desert';
 import networkStyles from '~/styles/network-entrance.css?url';
 
 export function links() {return [{rel: 'stylesheet', href: networkStyles}];}
@@ -23,7 +23,7 @@ export default function Archive() {
   if (!work) return <section className="network-page network-archive-page" aria-label="Archive"><DesertFeed/></section>;
 
   return <article className="desert-detail network-work" aria-labelledby="work-title">
-    <Link className="desert-back" to={`/network/archive#offering-${work.id}`}>← back to archive</Link>
+    <Link className="desert-back" to={archiveReturnHref(work.id)}>← back to archive</Link>
     <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
     <div className="network-work-media">
       {work.video

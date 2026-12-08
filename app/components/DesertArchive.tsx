@@ -4,6 +4,7 @@ import {mediaLibrary} from '~/content/media';
 import {FormalVideo} from './FormalVideo';
 import {FormalWordmark} from './FormalWordmark';
 import {NetworkSignup} from './NetworkSignup';
+import {PagedContent} from './PagedContent';
 
 export function DesertArchive({embedded = false}: {embedded?: boolean}) {
   const [filmState, setFilmState] = useState<'playing' | 'fading' | 'finished'>('playing');
@@ -62,7 +63,7 @@ export function DesertArchive({embedded = false}: {embedded?: boolean}) {
     </div>
     <dialog className="archive-window is-signup" ref={dialog} onClose={() => setJoinOpen(false)} aria-labelledby="archive-window-title">
       {signupOpened && <header><h2 id="archive-window-title">join</h2><button type="button" onClick={() => setJoinOpen(false)} aria-label="Close signup">×</button></header>}
-      {signupOpened && <NetworkSignup/>}
+      {signupOpened && <PagedContent><NetworkSignup/></PagedContent>}
     </dialog>
   </div>;
 }
