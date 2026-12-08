@@ -359,7 +359,7 @@ html:has(.desert-camo),body:has(.desert-camo){overflow:hidden;overscroll-behavio
 .desert-intro-placeholder>span:nth-child(2){font:400 clamp(24px,4vw,42px)/1.1 Georgia,serif}
 .desert-intro-content h1{font:400 12px/1.6 var(--mono);margin:18px 0 6px}
 .desert-join-link{font:11px/1.6 var(--mono);min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:4px}
-.site-shell:has(.desert-camo) .desert-join-link{color:var(--pink)}
+.network-entrance-actions a.desert-join-link{color:#000}
 .desert-bloom{position:absolute;object-fit:contain;pointer-events:none}
 .bloom-one{width:clamp(54px,9vw,130px);height:auto;left:7%;top:19%;transform:rotate(-18deg)}
 .bloom-two{width:clamp(40px,6vw,80px);height:auto;right:9%;top:4%;transform:rotate(18deg)}
