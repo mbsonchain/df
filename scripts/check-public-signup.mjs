@@ -22,8 +22,12 @@ for (const path of ['/join', '/sms-terms', '/sms-privacy', '/network', '/embed/n
   const response = await get(path);
   assert.equal(response.status, 200, path);
   const html = await response.text();
+  if (['/join', '/sms-terms', '/sms-privacy'].includes(path)) {
+    assert.ok(html.includes('href="mailto:mb@desertformal.com">mb@desertformal.com</a>'), path + ' links to FORMAL support');
+    assert.ok(!html.includes('mb@strikeout.us'), path + ' omits the former contact');
+  }
   if (path === '/join') {
-    for (const phrase of ['FORMAL text updates', 'mobile phone number', 'recurring promotional texts', 'Message frequency varies', 'STOP', 'HELP', 'mb@strikeout.us', 'href="/sms-privacy"', 'href="/sms-terms"', 'klaviyo-form-T9ERha']) {
+    for (const phrase of ['FORMAL text updates', 'mobile phone number', 'recurring promotional texts', 'Message frequency varies', 'STOP', 'HELP', 'href="/sms-privacy"', 'href="/sms-terms"', 'klaviyo-form-T9ERha']) {
       assert.ok(html.includes(phrase), phrase);
     }
   } else if (path === '/sms-terms') {
