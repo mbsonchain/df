@@ -9,6 +9,7 @@ import {ViewToggle} from './ViewToggle';
 import {hasDesertBackdrop} from './DesertBackdrop';
 import {PagedContent} from './PagedContent';
 import {RegionalSites} from './RegionalSites';
+import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
   const {pathname} = useLocation();
@@ -76,7 +77,8 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const networkEntrance = /^\/network\/?$/.test(pathname);
   const aboutPage = /^\/about\/?$/.test(pathname);
   const fixedPage = home || aboutPage || productPage;
-  const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive;
+  const networkQuickEntry = /^\/network\/quick-entry\/?$/.test(pathname);
+  const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive && !networkQuickEntry;
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
   const flower = <>
@@ -97,8 +99,9 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     </main>
     <footer className="site-footer">
       <LocalClock site={site}/>
-      {networkEntrance && <a className="network-master" aria-label="Owner access"
-        href="https://01m9bk18p1h8d7r6v9wsrxz1nx-90783f2e41511c3cd9c7.myshopify.dev/owner">master</a>}
+      {networkEntrance && <Link className="edition-flower network-footer-flower" aria-label="FORMAL Network login" to="/network/quick-entry">
+        <img src={primaryFlower} width="24" height="24" alt=""/>
+      </Link>}
       {home && <RegionalSites activeId={activeId}/>}
       {productPage && (
         <Link

@@ -44,7 +44,10 @@
 .network-intro-stage > * { grid-area: 1 / 1; }
 
 /* The painted logo occupies 998 of the source film's 1280 pixels. */
-.desert-intro-content { --film-wordmark-width: 77.96875%; }
+.desert-intro-content {
+  --film-wordmark-width: 77.96875%;
+  container-type: inline-size;
+}
 
 .network-end-card {
   position: relative;
@@ -79,12 +82,21 @@
   margin-inline: auto;
 }
 
+/* The brush ends 16.7% of the frame width above the bottom of the film.
+   Keep the row's space in the layout so the film and end card stay registered. */
+.network-intro-stage + .network-entrance-actions .desert-join-link {
+  position: relative;
+  top: calc(4px - 16.7cqi);
+}
+
 .network-entrance-actions .desert-join-link {
   min-width: 44px;
   min-height: 44px;
   padding-inline: 0;
   justify-content: flex-start;
+  align-items: flex-start;
   font-size: 14px;
+  line-height: 1.2;
   text-decoration: none;
 }
 
