@@ -1,14 +1,15 @@
 import {useLayoutEffect, useRef, type ReactNode} from 'react';
 import {useLocation} from 'react-router';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
-import desertGold from '~/assets/formal-desert-gold-vegetato.webp?url';
+
+export const desertGoldPrint = 'https://cdn.shopify.com/s/files/1/0690/9103/3319/files/formal-desert-gold-print.svg?v=1796776185';
 
 export function hasDesertBackdrop(pathname: string) {
   return pathname === '/network' || pathname.startsWith('/network/') || isCatalogEmbedPath(pathname);
 }
 
 export function DesertBackdropPreload() {
-  return <link rel="preload" as="image" href={desertGold} fetchPriority="high"/>;
+  return <link rel="preload" as="image" href={desertGoldPrint} fetchPriority="high"/>;
 }
 
 export function NetworkSheet({children}: {children: ReactNode}) {
@@ -34,9 +35,7 @@ export function NetworkSheet({children}: {children: ReactNode}) {
   }, [key]);
 
   return <div ref={sheet} className="network-sheet">
-    <picture className="network-scenery" aria-hidden="true">
-      <img src={desertGold} width="1254" height="1254" alt="" fetchPriority="high"/>
-    </picture>
+    <div className="network-scenery" aria-hidden="true"/>
     {children}
   </div>;
 }
