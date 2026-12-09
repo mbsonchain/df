@@ -24,11 +24,10 @@ function get(path) {
 function checkNetworkBackdrop(html, path) {
   const hints = Array.from(html.matchAll(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/gi), match => match[0]);
   assert.match(html, /<html\b[^>]*class="network-canvas"/, path + ' paints the artwork on the document before hydration');
-  const picture = html.match(/<picture\b[^>]*class="network-scenery"[^>]*>[\s\S]*?<\/picture>/i)?.[0];
-  assert.ok(picture, path + ' includes the artwork in the initial document');
-  const backdrop = picture.match(/<img\b[^>]*src="([^"]+)"/i)?.[1];
-  assert.ok(backdrop?.includes('formal-desert-gold-vegetato-'), path + ' renders the approved desert-gold print');
-  assert.ok(hints.some(tag => tag.includes('href="' + backdrop + '"')), path + ' preloads the displayed print');
+  assert.match(html, /<div\b[^>]*class="network-scenery"/, path + ' includes the print layer before hydration');
+  const print = html.match(/--network-print:url\((https:\/\/cdn\.shopify\.com\/[^)]+\/formal-desert-gold-print\.svg\?v=\d+)\)/)?.[1];
+  assert.ok(print, path + ' paints the full desert-gold swatch');
+  assert.ok(hints.some(tag => tag.includes('href="' + print + '"')), path + ' preloads the displayed print');
 }
 
 for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
