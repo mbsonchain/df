@@ -9,7 +9,7 @@ import {ViewToggle} from './ViewToggle';
 import {hasDesertBackdrop} from './DesertBackdrop';
 import {PagedContent} from './PagedContent';
 import {RegionalSites} from './RegionalSites';
-import networkFlower from '~/assets/formal-network-heart-flower.svg?url';
+import secondaryFlower from '~/assets/formal-network-heart-flower.svg?url';
 import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
@@ -89,7 +89,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
       <nav className="nav-left" aria-label="Gallery and information"><EntryLink to="/gallery">gallery</EntryLink><EntryLink to="/about">about</EntryLink></nav>
       <div className="flower-center">
         <Link className="flower-switch" to="/" aria-label="Home">
-          <img src={desert ? networkFlower : primaryFlower} alt="FORMAL flower" width="110" height="110"/>
+          <img src={desert ? secondaryFlower : primaryFlower} alt="FORMAL flower" width="110" height="110"/>
         </Link>
       </div>
       <nav className="nav-right" aria-label="Network and store"><EntryLink to="/network">network</EntryLink><EntryLink to="/cart">store</EntryLink></nav>
@@ -100,7 +100,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     <footer className="site-footer">
       <LocalClock site={site}/>
       {networkEntrance && <Link className="edition-flower network-footer-flower" aria-label="FORMAL Network login" to="/network/quick-entry">
-        <img src={primaryFlower} width="24" height="24" alt=""/>
+        <img src={secondaryFlower} width="24" height="24" alt=""/>
       </Link>}
       {home && <RegionalSites activeId={activeId}/>}
       {productPage && (

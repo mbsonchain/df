@@ -58,7 +58,10 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     const shortcut = html.match(/<a\b[^>]*aria-label="FORMAL Network login"[^>]*>\s*<img[^>]+>/i)?.[0];
     if (path === '/network') {
       assert.match(shortcut ?? '', /href="\/network\/quick-entry"/);
-      assert.match(shortcut, /formal-primary-paper-flower/);
+      const home = html.match(/<a\b[^>]*aria-label="Home"[^>]*>\s*<img[^>]+>/i)?.[0] ?? '';
+      assert.match(home, /href="\/"/);
+      assert.match(home, /formal-network-heart-flower/);
+      assert.match(shortcut, /formal-network-heart-flower/);
     } else {
       assert.equal(shortcut, undefined, 'the archive shortcut belongs in the storefront footer');
     }
