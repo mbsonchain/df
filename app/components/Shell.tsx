@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, NavLink, useLocation, useRouteLoaderData, useSearchParams} from 'react-router';
 import type {loader as productLoader} from '~/routes/products.$slug';
-import {identity, locations, clockLocationsByTime, type RegionalSite, type SiteId} from '~/content/site';
+import {locations, clockLocationsByTime, type RegionalSite, type SiteId} from '~/content/site';
 import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
@@ -9,6 +9,7 @@ import {ViewToggle} from './ViewToggle';
 import {hasDesertBackdrop} from './DesertBackdrop';
 import {PagedContent} from './PagedContent';
 import {RegionalSites} from './RegionalSites';
+import networkFlower from '~/assets/formal-network-heart-flower.svg?url';
 import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
 
 function EntryLink({to, children}: {to:string; children:React.ReactNode}) {
@@ -88,7 +89,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
       <nav className="nav-left" aria-label="Gallery and information"><EntryLink to="/gallery">gallery</EntryLink><EntryLink to="/about">about</EntryLink></nav>
       <div className="flower-center">
         <Link className="flower-switch" to="/" aria-label="Home">
-          <img src={desert ? identity.flowerTransparent : primaryFlower} alt="FORMAL flower" width="110" height={desert ? 118 : 110}/>
+          <img src={desert ? networkFlower : primaryFlower} alt="FORMAL flower" width="110" height="110"/>
         </Link>
       </div>
       <nav className="nav-right" aria-label="Network and store"><EntryLink to="/network">network</EntryLink><EntryLink to="/cart">store</EntryLink></nav>
