@@ -2,7 +2,7 @@ import {useLayoutEffect, useRef, type ReactNode} from 'react';
 import {useLocation} from 'react-router';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 
-export const desertGoldPrint = '/formal-street-vegetato-desert.webp';
+export const desertGoldPrint = 'https://desertformal.com/formal-street-vegetato-desert.webp';
 
 export function hasDesertBackdrop(pathname: string) {
   return pathname === '/network' || pathname.startsWith('/network/') || isCatalogEmbedPath(pathname);
