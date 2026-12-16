@@ -22,13 +22,13 @@
 }
 .formal-film-caption {
   position: absolute;
-  inset: auto 4% 5%;
+  inset: calc(100% + 6px) 4% auto;
   color: var(--pink);
   background: transparent;
   text-align: center;
   font: normal 400 min(3.55cqi, 14px)/1.25 var(--mono);
   white-space: nowrap;
-  text-shadow: none;
+  text-shadow: 0 1px 2px #302013, 0 0 2px #302013;
   pointer-events: none;
 }
 
