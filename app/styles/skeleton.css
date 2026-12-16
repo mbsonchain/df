@@ -315,6 +315,7 @@ html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path:
 .collage-caption{position:absolute;bottom:7%;right:9%;z-index:2;color:#252b20;font:italic 11px Georgia,serif;transform:rotate(-5deg)}
 .formal-video-wrap{width:100%}
 .city-clock[aria-current=location]{color:var(--pink)}
+.clock-code{text-transform:none}
 .formal-video-surface{display:block;width:100%;line-height:0;border-radius:0}
 .formal-video-minimal video::-webkit-media-controls{display:none!important}
 .formal-video-minimal video::-webkit-media-controls-start-playback-button{display:none!important}

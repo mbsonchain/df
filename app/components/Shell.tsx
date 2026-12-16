@@ -41,7 +41,8 @@ function WorldClocks({activeId}: {activeId: SiteId | null}) {
   return <div className="world-clock">
     <div className="clock-track">{[0,1].map(copy => <div className="clock-run" key={copy} aria-hidden={copy === 1}>
       {orderedLocations.map(place => <span key={place.id} className="city-clock" aria-current={place.id === activeId ? 'location' : undefined}>
-        <span>{place.name}</span><time>{timeAt(now,place.zone)}</time>
+        <span>{`${place.name}, `}<span className="clock-code">{place.code}</span></span>
+        <time>{timeAt(now,place.zone)}</time>
       </span>)}
     </div>)}</div>
   </div>;

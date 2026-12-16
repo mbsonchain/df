@@ -16,7 +16,7 @@ const territories = {
   Copenhagen: 'rest of europe / africa / atlantic',
   Milano: 'italia',
 };
-const cities = ['Kilauea', 'Conamore', 'London', 'Copenhagen', 'Milano'];
+const cities = [['Kilauea', 'HI'], ['Conamore', 'FTo'], ['London', 'UK'], ['Copenhagen', 'ØR'], ['Milano', 'LM']];
 async function page(path, coordinates, zone) {
   const headers = new Headers({'user-agent': 'Googlebot'});
   if (coordinates) {
@@ -46,8 +46,9 @@ for (const [coordinates, zone, expected] of [
   assert.match(response.headers.get('Cache-Control'), /private.*no-store/);
   const html = await response.text();
   const strip = html.match(/<div class="clock-run" aria-hidden="false">(.*?)<\/div>/s)[1];
-  assert.deepEqual([...strip.matchAll(/class="city-clock"[^>]*><span>(\w+)<\/span>/g)].map(match => match[1]), cities);
-  assert.deepEqual([...strip.matchAll(/aria-current="location"><span>(\w+)<\/span>/g)].map(match => match[1]), [expected]);
+  const labels = [...strip.matchAll(/class="city-clock"([^>]*)><span>([^<]+), <span class="clock-code">([^<]+)<\/span>/g)];
+  assert.deepEqual(labels.map(([, , city, code]) => [city, code]), cities);
+  assert.deepEqual(labels.filter(([, attrs]) => attrs.includes('aria-current="location"')).map(([, , city]) => city), [expected]);
   assert.ok(html.includes('<span class="location-name">' + expected + '</span>'));
   assert.doesNotMatch(html, /pause moving clocks|resume moving clocks/i);
   const directory = html.match(/<ul class="edition-options">(.*?)<\/ul>/s)[1];
