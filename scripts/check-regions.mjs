@@ -16,7 +16,7 @@ const territories = {
   Copenhagen: 'rest of europe / africa / atlantic',
   Milano: 'italia',
 };
-const cities = Object.keys(territories);
+const cities = ['Kilauea', 'Conamore', 'London', 'Copenhagen', 'Milano'];
 async function page(path, coordinates, zone) {
   const headers = new Headers({'user-agent': 'Googlebot'});
   if (coordinates) {
@@ -37,6 +37,7 @@ for (const [coordinates, zone, expected] of [
   [[0, 179.9], null, 'Kilauea'],                 // Across the date line
   [[0, 0], null, 'Milano'],                      // Zero is a valid coordinate.
   [null, 'Europe/Copenhagen', 'Copenhagen'],
+  [null, 'Europe/London', 'Copenhagen'],          // London is a header clock only.
   [null, 'Europe/Paris', 'Milano'],               // Same UTC offset as Copenhagen.
   [['', 0], 'US/Hawaii', 'Kilauea'],
   [[91, 181], 'America/Los_Angeles', 'Conamore'],
@@ -61,4 +62,4 @@ assert.doesNotMatch(unknown, /aria-current="location"/, 'Wait for the browser fa
 const data = await page('/_root.data', [41.01, 28.98], null);
 assert.match(data.headers.get('Cache-Control'), /private.*no-store/);
 assert.match(await data.text(), /milano/i);
-console.log('Regional checks passed for all four sites, access and fallback locations, clock highlights and the read-only directory.');
+console.log('Regional checks passed for all four sites, five header clocks, access and fallback locations, clock highlights and the read-only directory.');

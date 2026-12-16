@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, NavLink, useLocation, useRouteLoaderData, useSearchParams} from 'react-router';
 import type {loader as productLoader} from '~/routes/products.$slug';
-import {locations, clockLocationsByTime, type RegionalSite, type SiteId} from '~/content/site';
+import {locations, clockLocations, clockLocationsByTime, type ClockLocation, type RegionalSite, type SiteId} from '~/content/site';
 import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
@@ -28,15 +28,15 @@ function useClock() {
   }, []);
   return now;
 }
-const formats = new Map<string, Intl.DateTimeFormat>(locations.map(place => [place.zone, new Intl.DateTimeFormat('en-GB', {timeZone:place.zone, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false})]));
-function timeAt(now: Date | null, zone: RegionalSite['zone']) {
+const formats = new Map<string, Intl.DateTimeFormat>(clockLocations.map(place => [place.zone, new Intl.DateTimeFormat('en-GB', {timeZone:place.zone, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false})]));
+function timeAt(now: Date | null, zone: ClockLocation['zone']) {
   return now ? formats.get(zone)!.format(now) : '--:--:--';
 }
 function WorldClocks({activeId}: {activeId: SiteId | null}) {
   const now = useClock();
   const clockMinute = now ? Math.floor(now.getTime() / 60_000) : null;
   const orderedLocations = useMemo(() => clockMinute === null
-    ? locations
+    ? clockLocations
     : clockLocationsByTime(new Date(clockMinute * 60_000)), [clockMinute]);
   return <div className="world-clock">
     <div className="clock-track">{[0,1].map(copy => <div className="clock-run" key={copy} aria-hidden={copy === 1}>
