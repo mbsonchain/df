@@ -2,7 +2,7 @@ import {useLayoutEffect, useRef, type ReactNode} from 'react';
 import {useLocation} from 'react-router';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 
-export const desertGoldPrint = 'https://cdn.shopify.com/s/files/1/0690/9103/3319/files/formal-desert-gold-print.svg?v=1796776185';
+export const desertGoldPrint = '/formal-street-vegetato-desert.webp';
 
 export function hasDesertBackdrop(pathname: string) {
   return pathname === '/network' || pathname.startsWith('/network/') || isCatalogEmbedPath(pathname);
