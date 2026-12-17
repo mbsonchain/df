@@ -200,7 +200,10 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
       {mode === 'frames' && <CarlosFrames clock={clock} paused={suspendedNow || (reducedMotion && !requestedPlayback) || switching || failed}
         track={track} onCaption={setCaption} onEnded={onEnded} onError={framesFailed}/>}
     </button>
-    {caption && <span className="formal-film-caption" aria-hidden="true">{caption}</span>}
+    {caption && <>
+      <span className="formal-film-caption formal-film-caption-top" aria-hidden="true">{caption}</span>
+      <span className="formal-film-caption" aria-hidden="true">{caption}</span>
+    </>}
     {failed && <p className="formal-video-error" role="status">the film couldn’t load. <button type="button"
       onClick={() => setFailed(false)}>try again</button></p>}
   </div>;
