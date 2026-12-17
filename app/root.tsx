@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
 import {useNonce} from '@shopify/hydrogen';
-import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
+import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useRouteLoaderData, type LoaderFunctionArgs} from 'react-router';
 import {pageDescription, publicPages, publicPath, siteOrigin, shareLogo} from '~/lib/public-pages';
 import {Shell} from '~/components/Shell';
 import {DesertBackdropPreload, desertGoldPrint, hasDesertBackdrop, NetworkSheet} from '~/components/DesertBackdrop';
@@ -11,8 +11,10 @@ import {isCatalogEmbedPath} from '~/lib/catalog-embed';
 import {siteForAccess} from '~/lib/regional-site';
 
 export function loader({request}: LoaderFunctionArgs) {
-  if (isCatalogEmbedPath(new URL(request.url).pathname)) return {siteId: null};
-  return {siteId: siteForAccess(request.headers)};
+  if (isCatalogEmbedPath(new URL(request.url).pathname)) return {siteId: null, instagram: false};
+  const ua = request.headers.get('user-agent') ?? '';
+  const instagram = /\bInstagram[ \/]\d+/i.test(ua) && /\b(?:iPhone|iPad|iPod|Android)\b/i.test(ua);
+  return {siteId: siteForAccess(request.headers), instagram};
 }
 
 // The document and route data contain the regional site selected for this request.
@@ -50,6 +52,7 @@ function PublicMetadata({pathname}: {pathname: string}) {
 
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
+  const instagram = useRouteLoaderData<typeof loader>('root')?.instagram;
   const {pathname} = useLocation();
   const desert = hasDesertBackdrop(pathname);
   const embedded = isCatalogEmbedPath(pathname);
@@ -66,6 +69,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   }, [embedded, nonce]);
   return (
     <html lang="en" className={desert ? 'network-canvas' : undefined}
+      data-instagram={instagram ? '' : undefined}
       data-network-sheet={desert && !isCatalogEmbedPath(pathname) ? '' : undefined}>
       <head>
         <meta charSet="utf-8" />
