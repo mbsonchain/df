@@ -1,0 +1,158 @@
+// Exercise the shared Network shell in headless Chrome with the real styles.
+// The extra document padding is deliberate. Mobile Safari uses it to paint
+// the print behind its bars. Only the inner icon grid must have zero scroll.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archive']
+  .map(name => readFileSync(new URL('../app/styles/' + name + '.css', import.meta.url), 'utf8'))
+  .join('\n');
+const icons = [
+  'ghost town.mp4', 'field notes', 'carlos.webp',
+  'interview.txt', 'visit CONAMORE', 'vegetato.webp',
+  'CONAMORE trailer.mp4', 'sketches', 'heart.svg',
+].map((label, index) => {
+  const tag = [1, 7].includes(index) ? 'button' : 'a';
+  return `<${tag} class="desk-file"><span class="desk-art"></span><span class="desk-name">${label}</span></${tag}>`;
+}).join('');
+const fixture = `<!doctype html>
+<html class="network-canvas" data-network-sheet>
+<head><style>${styles}</style></head>
+<body>
+  <div class="network-sheet">
+    <div class="network-scenery"></div>
+    <div class="site-shell has-desert-backdrop is-desert-archive is-inside is-network">
+      <div class="world-clock"></div>
+      <header class="site-header compact-header"></header>
+      <main id="main" tabindex="-1">
+        <section class="network-page network-archive-page">
+          <div class="network-desktop">${icons}</div>
+        </section>
+      </main>
+      <footer class="site-footer">
+        <nav class="view-toggle view-toggle-network"><a>view one</a><a>view all</a></nav>
+      </footer>
+    </div>
+  </div>
+</body></html>`;
+
+function measure(source) {
+  const results = [];
+  const rect = element => element.getBoundingClientRect();
+  const near = (a, b) => Math.abs(a - b) < 1.1;
+  for (const [width, height, instagram] of [
+    [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
+    [402,740], [430,932], [568,256], [667,375], [760,415], [1363,936],
+  ]) {
+    const key = width + 'x' + height + (instagram ? '-ig' : '');
+    function check(ok, label) {
+      if (!ok) throw Error(key + ' ' + label);
+    }
+    const frame = document.createElement('iframe');
+    frame.width = width;
+    frame.height = height;
+    document.body.append(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(source);
+    doc.close();
+    if (instagram) doc.documentElement.setAttribute('data-instagram', '');
+    const win = frame.contentWindow;
+    const style = element => win.getComputedStyle(element);
+    const main = doc.querySelector('main');
+    const sheet = doc.querySelector('.network-sheet');
+    const print = doc.querySelector('.network-scenery');
+    const grid = doc.querySelector('.network-desktop');
+
+    function backdrop() {
+      // Mirror NetworkSheet.alignSheet on load and on each view switch.
+      win.scrollTo(0, sheet.offsetTop);
+      const page = rect(sheet);
+      const paper = rect(print);
+      check(near(page.top, 0) && near(page.bottom, height), 'sheet alignment');
+      check(sheet.offsetTop >= 130 && paper.top <= -129 && paper.bottom >= height + 129,
+        'wallpaper clipped behind browser bars');
+      check(style(print).backgroundImage !== 'none', 'missing wallpaper');
+      return [sheet.offsetTop, paper.top, paper.bottom, style(print).backgroundPosition].join('/');
+    }
+
+    if (width > 760) {
+      const [first, second] = [...grid.children].map(rect);
+      check(style(grid).gridTemplateColumns.split(' ').length === 9 &&
+        first.top < second.top && second.left < first.left, 'desktop scatter');
+    } else {
+      const original = backdrop();
+      const area = rect(main);
+      const entries = [...grid.children];
+      const boxes = entries.map(rect);
+      const art = entries.map(item => rect(item.firstElementChild));
+      const labels = entries.map(item => rect(item.lastElementChild));
+      const columns = area.height <= 210 && width >= 520 ? 5 : 3;
+      main.focus({preventScroll:true});
+      check(style(main).outlineStyle === 'none', 'full-width outline');
+      grid.scrollTop = 100;
+      check(grid.scrollTop === 0 && grid.scrollHeight <= grid.clientHeight + 1 &&
+        grid.scrollWidth <= grid.clientWidth + 1, 'grid overflow');
+      check(style(grid).touchAction === 'pinch-zoom', 'grid accepts panning');
+      check(near(boxes[0].top - area.top, area.bottom - boxes.at(-1).bottom), 'grid off-center vertically');
+      for (let i = 0; i < entries.length; i++) {
+        const first = i - i % columns;
+        const last = Math.min(first + columns, entries.length) - 1;
+        check(near(boxes[first].left - area.left, area.right - boxes[last].right), 'row off-center');
+        check(near(boxes[i].width, boxes[0].width) && near(boxes[i].height, boxes[0].height),
+          'unequal tap targets');
+        check(near(art[i].top, art[first].top) && near(labels[i].top, labels[first].top), 'uneven row');
+        check(art[i].top >= boxes[i].top - 1 && labels[i].bottom <= boxes[i].bottom + 1 &&
+          art[i].width > 17 && boxes[i].height >= 44, 'cropped icon or label');
+      }
+
+      const feed = doc.createElement('div');
+      feed.className = 'desert-feed';
+      feed.tabIndex = 0;
+      feed.innerHTML = '<article class="desert-entry"></article>'.repeat(2);
+      grid.replaceWith(feed);
+      check(backdrop() === original, 'wallpaper changes in View One');
+      feed.focus({preventScroll:true});
+      check(style(feed).outlineStyle === 'none', 'feed outline');
+      feed.scrollTop = feed.clientHeight;
+      check(feed.scrollTop > 0 && style(feed).overflowY === 'auto', 'View One blocked');
+      feed.replaceWith(grid);
+      check(backdrop() === original && near(rect(grid.firstElementChild).top, boxes[0].top),
+        'wallpaper or icons shift on return');
+
+      main.parentElement.classList.remove('is-desert-archive');
+      main.innerHTML = '<section class="network-page desert-camo"><div class="network-end-card">FORMAL</div><a href="#">join</a></section>';
+      main.querySelector('a').focus();
+      main.focus();
+      check(style(main).outlineStyle === 'none', 'end card outline');
+    }
+    results.push(key);
+    frame.remove();
+  }
+  return results.join(' ');
+}
+
+const temp = mkdtempSync(join(tmpdir(), 'network-layout-'));
+try {
+  const html = `<!doctype html>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <body><script>
+      try { document.body.textContent = 'OK ' + (${measure})(${JSON.stringify(fixture)}); }
+      catch (error) { document.body.textContent = 'FAIL ' + error.message; }
+    </script>`;
+  const file = join(temp, 'network.html');
+  writeFileSync(file, html);
+  const dom = execFileSync('google-chrome', [
+    '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run',
+    '--user-data-dir=' + join(temp, 'profile'), '--dump-dom', pathToFileURL(file).href,
+  ], {encoding:'utf8', timeout:45000, stdio:['ignore','pipe','pipe']});
+  const result = dom.match(/<body>([^<]+)/)?.[1];
+  console.log('Network CSS checks:', result?.slice(0,350));
+  assert.ok(result?.startsWith('OK ') && result.includes('1363x936'), 'Network layout check failed');
+} finally {
+  rmSync(temp, {force:true, recursive:true});
+}

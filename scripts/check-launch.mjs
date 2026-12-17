@@ -40,3 +40,8 @@ for (const env of [{DEV: true}, {DEV: true, VITE_FORMAL_HOME_ONLY: 'true'}, {DEV
   }
 }
 console.log('Launch checks passed: public routes are open by default; explicit Home-only mode still works.');
+
+// The storefront's Linux CI runner includes Chrome. Local launch checks stay browser-free.
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_OS === 'Linux') {
+  await import('./check-network-layout.mjs');
+}

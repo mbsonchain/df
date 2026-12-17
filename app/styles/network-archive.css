@@ -190,31 +190,21 @@
   .network-desktop > .desk-file:nth-child(n) { transform: none; font-size: 11px; }
 }
 
-/* Only View All is a fixed sheet. View One keeps its native snap scrolling. */
+/* Both views share NetworkSheet's full-bleed wallpaper. Only the icons
+   are fixed in place, centered in the space between header and footer. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
-  html.network-canvas[data-network-sheet]:has(.network-desktop) {
-    overflow: hidden;
-    scroll-snap-type: none;
-  }
-  html.network-canvas[data-network-sheet]:has(.network-desktop) > body {
-    height: 100dvh;
-    min-height: 0;
-    padding-block: 0;
-    overflow: clip;
-  }
-  /* Keep the same print origin as View One, without extending the document. */
-  .network-sheet:has(.network-desktop) .network-scenery {
-    inset: 0;
-    background-position: 0 calc(0px - var(--network-bleed));
-  }
   .network-desktop {
     --icon: min(64px, 16vw, calc(33.333cqh - 53px));
+    flex: none;
+    margin: auto;
+    width: min(100%, 420px);
+    height: min(100%, 110vw, 450px);
     min-height: 0;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-rows: minmax(0, 1fr);
     gap: 10px 12px;
-    padding: 12px clamp(14px, 5vw, 24px) 16px;
+    padding: 14px clamp(14px, 5vw, 24px);
     overflow: clip;
     touch-action: pinch-zoom;
   }
@@ -247,8 +237,12 @@
   @container (max-height: 210px) and (min-width: 520px) {
     .network-desktop {
       --icon: clamp(18px, calc(50cqh - 35px), 48px);
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: min(100%, 620px);
+      grid-template-columns: repeat(10, minmax(0, 1fr));
     }
+    /* Center the four remaining files under the first five in landscape. */
+    .network-archive-page .network-desktop > .desk-file { grid-column: span 2; }
+    .network-archive-page .network-desktop > .desk-file:nth-child(6) { grid-column: 2 / span 2; }
   }
 }
 
