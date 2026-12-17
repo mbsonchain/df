@@ -40,3 +40,5 @@ for (const env of [{DEV: true}, {DEV: true, VITE_FORMAL_HOME_ONLY: 'true'}, {DEV
   }
 }
 console.log('Launch checks passed: public routes are open by default; explicit Home-only mode still works.');
+
+await import('./check-network-layout.mjs');
