@@ -221,6 +221,23 @@ html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path:
 .site-shell:has(.desert-camo) .site-header nav a.active{color:var(--pink)}
 .network-page.desert-camo{height:100%;min-height:0;padding:0}
 
+/* Focus on a full-width region can look like rules under the header and over
+   the footer. Indicate keyboard focus at the region's controls instead. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
+  #main, #main :is(.desert-feed, .conveyor, .paged-content-viewport) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  #main:focus, #main :is(.desert-feed, .conveyor, .paged-content-viewport):focus {
+    outline: none;
+  }
+  .desert-feed:focus-visible .desert-steps a:not([aria-disabled="true"]),
+  .conveyor:focus-visible .belt-name,
+  .paged-content-viewport:focus-visible ~ .paged-content-controls [role="status"] {
+    text-decoration: underline;
+    text-underline-offset: .25em;
+  }
+}
+
 /* On phones, view all is a fixed four-by-five collection within the screen. */
 @media(max-width:760px){
   html:has(.gallery-view-1),body:has(.gallery-view-1){overflow:hidden;overscroll-behavior:none}
