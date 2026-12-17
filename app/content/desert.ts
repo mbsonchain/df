@@ -24,7 +24,7 @@ const ghostTownPoster = 'https://www.strikeout.us/assets/ghost-town-poster.jpg';
 export const archiveWorks: readonly ArchiveWork[] = [
   {
     id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'ghost town',
-    description: 'a short film by matteo salvadei.', cover: ghostTownPoster,
+    description: 'A short film by Matteo Alessandro Salvadei.', cover: ghostTownPoster,
     video: {src: 'https://media.strikeout.us/films/ghost-town-1080p-20261015.mp4', poster: ghostTownPoster},
     href: 'https://www.strikeout.us/ghosts', linkLabel: 'watch through strikeout',
   },
