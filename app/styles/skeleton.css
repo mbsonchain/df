@@ -436,11 +436,17 @@ html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path:
 }
 :is(.archive-window.is-signup,.edition-menu) .paged-content-viewport{flex:1 1 auto}
 
-/* Move spare space below the content while keeping the header artwork and footer in place. */
+/* Move spare space below the footer without changing the content height. */
 @media (max-width: 760px) and (min-height: 601px) {
+  html[data-instagram] .site-shell { --ig-lift: min(28px, 3.8svh); }
+  html[data-instagram] .site-shell > .world-clock { margin-top: 4px; }
   html[data-instagram] .site-shell > .site-header {
-    height: calc(clamp(80px, 15svh, 132px) - 12px);
-    padding-top: 12px;
+    height: calc(clamp(80px, 15svh, 132px) + 12px - var(--ig-lift));
   }
-  html[data-instagram] .site-shell > main { margin-bottom: 12px; }
+  html[data-instagram] .site-shell > .site-footer { margin-bottom: var(--ig-lift); }
+}
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 600px) {
+  html[data-instagram] .site-shell > .world-clock { margin-top: 2px; }
+  html[data-instagram] .site-shell > .site-header { height: 64px; }
+  html[data-instagram] .site-shell > .site-footer { margin-bottom: 12px; }
 }
