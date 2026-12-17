@@ -74,7 +74,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const galleryPage = /^\/gallery\/?$/.test(pathname);
   const desert = hasDesertBackdrop(pathname);
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
-  const home = /^\/home\/?$/.test(pathname);
+  const home = pathname === '/' || /^\/home\/?$/.test(pathname);
   const productPage = pathname.startsWith('/products/');
   const networkEntrance = /^\/network\/?$/.test(pathname);
   const aboutPage = /^\/about\/?$/.test(pathname);
@@ -89,7 +89,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     <header className="site-header compact-header">
       <nav className="nav-left" aria-label="Gallery and information"><EntryLink to="/gallery">gallery</EntryLink><EntryLink to="/about">about</EntryLink></nav>
       <div className="flower-center">
-        <Link className="flower-switch" to="/home" aria-label="Home">
+        <Link className="flower-switch" to="/" aria-label="Home">
           <img src={desert ? secondaryFlower : primaryFlower} alt="FORMAL flower" width="110" height="110"/>
         </Link>
       </div>

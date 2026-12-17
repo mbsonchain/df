@@ -23,10 +23,10 @@ assert.equal(map.status, 200);
 assert.match(map.headers.get('Content-Type'), /xml/);
 const urls = [...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
 assert.equal(urls.length, new Set(urls).size);
-for (const path of ['/home', '/gallery', '/network', '/network/archive/ghost-town', '/products/formal-jacket']) {
+for (const path of ['/', '/gallery', '/network', '/network/archive/ghost-town', '/products/formal-jacket']) {
   assert.ok(urls.includes(origin + path), path);
 }
-for (const path of ['/cart', '/network/landing', '/network/quick-entry', '/embed/network', '/network/formal/ghost-town']) {
+for (const path of ['/home', '/cart', '/network/landing', '/network/quick-entry', '/embed/network', '/network/formal/ghost-town']) {
   assert.ok(!urls.includes(origin + path), path);
 }
 for (const path of [
@@ -41,18 +41,33 @@ for (const path of [
     assert.equal(await retired.text(), 'Gone');
   }
 }
-for (const url of urls) {
-  const response = await get(url);
+const descriptions = new Map([
+  [origin + '/network', 'Enter the desert FORMAL network.'],
+  [origin + '/network/archive/ghost-town', 'A short film by Matteo Alessandro Salvadei.'],
+]);
+const aliases = [
+  ['/home', '/'], ['/home/?ref=bookmark', '/'], ['/?ref=campaign', '/'],
+  ['/network/formal/ghost-town', '/network/archive/ghost-town'],
+];
+for (const [requested, url] of [
+  ...urls.map(url => [url, url]),
+  ...aliases.map(([path, canonical]) => [origin + path, origin + canonical]),
+]) {
+  const response = await get(requested);
   assert.equal(response.status, 200, url);
   assert.equal(response.headers.get('X-Robots-Tag'), 'index, follow', url);
   const head = (await response.text()).split('</head>')[0];
   assert.ok(head.includes('rel="canonical" href="' + url + '"'), url);
   assert.equal(head.match(/name="description"/g)?.length, 1, url);
   assert.ok(head.includes('property="og:image" content="' + origin + '/share-flower.png"'), url);
-  assert.ok(head.includes('property="og:description" content="A sustainable design label by STRIKEOUT."'), url);
+  const description = descriptions.get(url) ?? 'A sustainable design label by STRIKEOUT.';
+  if (url !== origin + '/join') assert.ok(head.includes('name="description" content="' + description + '"'), requested);
+  assert.ok(head.includes('property="og:url" content="' + url + '"'), requested);
+  assert.ok(head.includes('property="og:description" content="' + description + '"'), requested);
+  assert.ok(head.includes('name="twitter:description" content="' + description + '"'), requested);
   assert.ok(head.includes('name="twitter:image" content="' + origin + '/share-flower.png"'), url);
   const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
-  if (url === origin + '/home') assert.equal(title, 'FORMAL');
+  if (url === origin + '/') assert.equal(title, 'FORMAL');
   else assert.match(title, / - FORMAL$/, url);
   assert.ok(head.includes('property="og:title" content="' + title + '"'), url);
 }
@@ -60,6 +75,6 @@ for (const url of ['/network/landing', '/embed/network', '/cart']) {
   const response = await get(origin + url);
   assert.match(response.headers.get('X-Robots-Tag'), /noindex/);
 }
-const preview = await get('https://preview.example.org/home');
+const preview = await get('https://preview.example.org/');
 assert.match(preview.headers.get('X-Robots-Tag'), /noindex/);
 console.log('Verified ' + urls.length + ' canonical pages, live route metadata, sharing, and utility paths.');

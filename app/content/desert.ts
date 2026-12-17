@@ -31,7 +31,7 @@ export const archiveWorks: readonly ArchiveWork[] = [
   {
     id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'conamore',
     description: 'the project, the myth, and all it contains.',
-    href: 'https://www.visitconamore.com/home', linkLabel: 'visit conamore',
+    href: 'https://www.visitconamore.com/', linkLabel: 'visit conamore',
   },
 ];
 

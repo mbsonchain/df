@@ -52,7 +52,7 @@ try {
   assert.ok(empty.includes('your cart is empty.'));
   assert.ok(empty.includes('href="/about#purchasing"'));
   assert.equal(requests, 0);
-  assert.ok((await page('/home')).includes('href="/cart"'));
+  assert.ok((await page('/')).includes('href="/cart"'));
   assert.ok((await page('/about')).includes('id="purchasing"'));
 
   reply = {data: {cart: null}};

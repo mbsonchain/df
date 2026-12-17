@@ -1,6 +1,6 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
-import {brandDescription, publicPages, publicPath, siteOrigin, shareLogo} from '~/lib/public-pages';
+import {pageDescription, publicPages, publicPath, siteOrigin, shareLogo} from '~/lib/public-pages';
 import {Shell} from '~/components/Shell';
 import {DesertBackdropPreload, desertGoldPrint, hasDesertBackdrop, NetworkSheet} from '~/components/DesertBackdrop';
 import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
@@ -24,15 +24,16 @@ function PublicMetadata({pathname}: {pathname: string}) {
   const title = publicPages.get(path);
   if (!title) return null;
   const url = siteOrigin + path;
+  const description = pageDescription(path);
   return <>
     <link rel="canonical" href={url} />
     {/* Join already supplies its own opt-in description through Meta. */}
-    {path !== '/join' && <meta name="description" content={brandDescription} />}
+    {path !== '/join' && <meta name="description" content={description} />}
     <meta property="og:site_name" content="FORMAL" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:url" content={url} />
-    <meta property="og:description" content={brandDescription} />
+    <meta property="og:description" content={description} />
     <meta property="og:image" content={shareLogo} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1600" />
@@ -40,7 +41,7 @@ function PublicMetadata({pathname}: {pathname: string}) {
     <meta property="og:image:alt" content="FORMAL flower" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={brandDescription} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareLogo} />
     <meta name="twitter:image:alt" content="FORMAL flower" />
   </>;

@@ -30,13 +30,11 @@ function checkNetworkBackdrop(html, path) {
   assert.ok(hints.some(tag => tag.includes('href="' + print + '"')), path + ' preloads the displayed print');
 }
 
-for (const [from, to] of [['/', '/home'], ['/network/quick-entry', '/network/landing']]) {
-  const response = await get(from + '?ref=test');
-  assert.equal(response.status, 308);
-  assert.equal(response.headers.get('Location'), to + '?ref=test');
-}
+const quickRedirect = await get('/network/quick-entry?ref=test');
+assert.equal(quickRedirect.status, 308);
+assert.equal(quickRedirect.headers.get('Location'), '/network/landing?ref=test');
 
-for (const path of ['/home', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
+for (const path of ['/', '/home', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   const html = await response.text();
@@ -44,7 +42,7 @@ for (const path of ['/home', '/join', '/sms-terms', '/sms-privacy', '/network', 
     assert.ok(html.includes('href="mailto:mb@desertformal.com">mb@desertformal.com</a>'), path + ' links to FORMAL support');
     assert.ok(!html.includes('mb@strikeout.us'), path + ' omits the former contact');
   }
-  if (path === '/home') {
+  if (path === '/' || path === '/home') {
     const wordmark = html.match(/<a\b[^>]*aria-label="FORMAL — enter the gallery"[^>]*>/)?.[0] ?? '';
     assert.match(wordmark, /href="\/gallery"/);
     assert.doesNotMatch(html, /<a\b[^>]*href="\/sms-(?:privacy|terms)"/i);
@@ -65,7 +63,7 @@ for (const path of ['/home', '/join', '/sms-terms', '/sms-privacy', '/network', 
     if (path === '/network') {
       assert.match(shortcut ?? '', /href="\/network\/landing"/);
       const home = html.match(/<a\b[^>]*aria-label="Home"[^>]*>\s*<img[^>]+>/i)?.[0] ?? '';
-      assert.match(home, /href="\/home"/);
+      assert.match(home, /href="\/"/);
       assert.match(home, /formal-network-heart-flower/);
       assert.match(shortcut, /formal-network-heart-flower/);
     } else {
@@ -144,7 +142,7 @@ for (const id of workIds) {
     assert.ok(html.includes('href="https://www.strikeout.us/ghosts"'));
     assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
   } else {
-    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/home"/, path);
+    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/"/, path);
   }
 }
 

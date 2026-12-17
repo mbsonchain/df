@@ -1,12 +1,16 @@
-import {Link} from 'react-router';
-import {FormalWordmark} from '~/components/FormalWordmark';
-import {homeOnly} from '~/lib/launch';
+import {useEffect} from 'react';
+import {useLocation, useNavigate} from 'react-router';
+import Home from './_index';
 
-export function meta() {return [{title:'FORMAL'}];}
+export {meta} from './_index';
 
-export default function Home() {
-  return <section className="landing" aria-label="FORMAL">{homeOnly
-    ? <span className="formal-wordmark locked-entry" role="link" aria-disabled="true" aria-label="FORMAL"><FormalWordmark /></span>
-    : <Link to="/gallery" className="formal-wordmark" aria-label="FORMAL — enter the gallery"><FormalWordmark /></Link>}
-  </section>;
+// A cached 308 from / to /home would loop with a reverse HTTP redirect.
+// Render the same page for old bookmarks and replace the URL in the router.
+export default function LegacyHome() {
+  const {search, hash} = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({pathname: '/', search, hash}, {replace: true, preventScrollReset: true});
+  }, [navigate, search, hash]);
+  return <Home />;
 }

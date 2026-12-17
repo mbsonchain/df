@@ -42,7 +42,7 @@ for (const [coordinates, zone, expected] of [
   [['', 0], 'US/Hawaii', 'Kilauea'],
   [[91, 181], 'America/Los_Angeles', 'Conamore'],
 ]) {
-  const response = await page('/home', coordinates, zone);
+  const response = await page('/', coordinates, zone);
   assert.match(response.headers.get('Cache-Control'), /private.*no-store/);
   const html = await response.text();
   const strip = html.match(/<div class="clock-run" aria-hidden="false">(.*?)<\/div>/s)[1];
@@ -58,9 +58,9 @@ for (const [coordinates, zone, expected] of [
   assert.doesNotMatch(directory, /<(button|a|input|select)\b/);
 }
 
-const unknown = await (await page('/home', null, 'Etc/UTC')).text();
+const unknown = await (await page('/', null, 'Etc/UTC')).text();
 assert.doesNotMatch(unknown, /aria-current="location"/, 'Wait for the browser fallback when the request has no geographic hint.');
-const data = await page('/home.data', [41.01, 28.98], null);
+const data = await page('/_root.data', [41.01, 28.98], null);
 assert.match(data.headers.get('Cache-Control'), /private.*no-store/);
 assert.match(await data.text(), /milano/i);
 console.log('Regional checks passed for all four sites, five header clocks, access and fallback locations, clock highlights and the read-only directory.');

@@ -18,7 +18,7 @@ const routes = ['/network/quick-entry', '/network/landing', '/gallery', '/galler
     for (const method of ['GET', 'HEAD', 'POST']) {
       const response = launchResponse(new Request('https://desertformal.com' + path, {method}));
       assert.equal(response.status, method === 'POST' ? 303 : 302, method + ' ' + path);
-      assert.equal(response.headers.get('Location'), '/home');
+      assert.equal(response.headers.get('Location'), '/');
       assert.equal(response.headers.get('Cache-Control'), 'no-store');
     }
   }

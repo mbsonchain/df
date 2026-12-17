@@ -2,13 +2,17 @@ import {archiveWorks, desertOfferings} from '~/content/desert';
 import {products} from '~/content/products';
 
 export const siteOrigin = 'https://desertformal.com';
-export const brandDescription = 'A sustainable design label by STRIKEOUT.';
+export function pageDescription(path: string) {
+  if (path === '/network') return 'Enter the desert FORMAL network.';
+  if (path === '/network/archive/ghost-town') return 'A short film by Matteo Alessandro Salvadei.';
+  return 'A sustainable design label by STRIKEOUT.';
+}
 export const shareLogo = siteOrigin + '/share-flower.png';
 
 // Only canonical, public pages go into the sitemap. Data from the collections
 // keeps it current without copying individual product and project slugs.
 export const publicPages = new Map<string, string>([
-  ['/home', 'FORMAL'],
+  ['/', 'FORMAL'],
   ['/gallery', 'Gallery - FORMAL'],
   ['/about', 'About - FORMAL'],
   ['/network', 'Network - FORMAL'],
@@ -31,6 +35,7 @@ for (const work of desertOfferings) {
 
 export function publicPath(pathname: string) {
   const path = pathname.replace(/\/+$/, '');
+  if (!path || path === '/home') return '/';
   const archived = path.replace(/^\/network\/formal\//, '/network/archive/');
   return publicPages.has(archived) ? archived : path;
 }
