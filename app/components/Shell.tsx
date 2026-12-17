@@ -74,13 +74,13 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const galleryPage = /^\/gallery\/?$/.test(pathname);
   const desert = hasDesertBackdrop(pathname);
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
-  const home = pathname === '/';
+  const home = /^\/home\/?$/.test(pathname);
   const productPage = pathname.startsWith('/products/');
   const networkEntrance = /^\/network\/?$/.test(pathname);
   const aboutPage = /^\/about\/?$/.test(pathname);
   const fixedPage = home || aboutPage || productPage;
-  const networkQuickEntry = /^\/network\/quick-entry\/?$/.test(pathname);
-  const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive && !networkQuickEntry;
+  const networkLanding = /^\/network\/landing\/?$/.test(pathname);
+  const needsPager = !fixedPage && !galleryPage && !networkEntrance && !networkArchive && !networkLanding;
   const network = pathname.startsWith('/network') || pathname === '/website';
   const gallery = galleryPage || pathname.startsWith('/products');
   return <div className={`site-shell${desert ? ' has-desert-backdrop' : ''}${networkArchive ? ' is-desert-archive' : ''} ${home ? 'is-home' : 'is-inside'} ${fixedPage ? 'is-fixed-page' : ''} ${network ? 'is-network' : gallery ? 'is-gallery' : ''}`}>
@@ -89,7 +89,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     <header className="site-header compact-header">
       <nav className="nav-left" aria-label="Gallery and information"><EntryLink to="/gallery">gallery</EntryLink><EntryLink to="/about">about</EntryLink></nav>
       <div className="flower-center">
-        <Link className="flower-switch" to="/" aria-label="Home">
+        <Link className="flower-switch" to="/home" aria-label="Home">
           <img src={desert ? secondaryFlower : primaryFlower} alt="FORMAL flower" width="110" height="110"/>
         </Link>
       </div>
@@ -100,7 +100,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
     </main>
     <footer className="site-footer">
       <LocalClock site={site}/>
-      {networkEntrance && <Link className="edition-flower network-footer-flower" aria-label="FORMAL Network login" to="/network/quick-entry">
+      {networkEntrance && <Link className="edition-flower network-footer-flower" aria-label="FORMAL Network login" to="/network/landing">
         <img src={secondaryFlower} width="24" height="24" alt=""/>
       </Link>}
       {home && <RegionalSites activeId={activeId}/>}

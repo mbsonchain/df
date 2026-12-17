@@ -15,12 +15,16 @@ export function launchResponse(request: Request): Response | undefined {
   }
 
   // Static assets are normally served by Oxygen before reaching this handler.
-  // The other two paths are React Router's data and route-discovery endpoints.
-  if (read && (pathname === '/' || pathname === '/_root.data' || pathname === '/__manifest' || pathname.startsWith('/assets/'))) return;
+  // Keep the root redirect, homepage and their React Router data endpoints open.
+  if (read && (
+    pathname === '/' || pathname === '/_root.data' || pathname === '/home' ||
+    pathname === '/home/' || pathname === '/home.data' || pathname === '/__manifest' ||
+    pathname.startsWith('/assets/')
+  )) return;
 
   // Guard before creating a Shopify context: drafts and cart actions stay closed.
   return new Response(null, {
     status: read ? 302 : 303,
-    headers: {Location: '/', 'Cache-Control': 'no-store'},
+    headers: {Location: '/home', 'Cache-Control': 'no-store'},
   });
 }

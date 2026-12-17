@@ -56,8 +56,10 @@ export default async function handleRequest(
 
   responseHeaders.set('Content-Type', 'text/html');
   responseHeaders.set('Content-Security-Policy', header);
+  const path = new URL(request.url).pathname.replace(/\/+$/, '');
   responseHeaders.set('X-Robots-Tag',
-    isPublicSite(request) && responseStatusCode < 400 && !isCatalogEmbedPath(new URL(request.url).pathname)
+    isPublicSite(request) && responseStatusCode < 400 &&
+    !isCatalogEmbedPath(path) && path !== '/network/landing' && path !== '/cart'
       ? 'index, follow'
       : 'noindex, nofollow',
   );

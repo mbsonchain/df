@@ -1,5 +1,6 @@
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
+import {brandDescription, publicPages, publicPath, siteOrigin, shareLogo} from '~/lib/public-pages';
 import {Shell} from '~/components/Shell';
 import {DesertBackdropPreload, desertGoldPrint, hasDesertBackdrop, NetworkSheet} from '~/components/DesertBackdrop';
 import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
@@ -18,6 +19,33 @@ export function headers() {return {'Cache-Control': 'private, no-store'};}
 
 export function links() {return [{rel: 'stylesheet', href: 'https://use.typekit.net/sji2png.css'}, {rel: 'stylesheet', href: skeletonStyles}, {rel: 'stylesheet', href: pagedContentStyles}];}
 
+function PublicMetadata({pathname}: {pathname: string}) {
+  const path = publicPath(pathname);
+  const title = publicPages.get(path);
+  if (!title) return null;
+  const url = siteOrigin + path;
+  return <>
+    <link rel="canonical" href={url} />
+    {/* Join already supplies its own opt-in description through Meta. */}
+    {path !== '/join' && <meta name="description" content={brandDescription} />}
+    <meta property="og:site_name" content="FORMAL" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:url" content={url} />
+    <meta property="og:description" content={brandDescription} />
+    <meta property="og:image" content={shareLogo} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1600" />
+    <meta property="og:image:height" content="1600" />
+    <meta property="og:image:alt" content="FORMAL flower" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={brandDescription} />
+    <meta name="twitter:image" content={shareLogo} />
+    <meta name="twitter:image:alt" content="FORMAL flower" />
+  </>;
+}
+
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const {pathname} = useLocation();
@@ -35,6 +63,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <link rel="icon" type="image/png" sizes="64x64" href="/formal-paper-flower-64.png" />
         <link rel="icon" type="image/svg+xml" sizes="any" href={primaryFlower} />
         <Meta />
+        <PublicMetadata pathname={pathname} />
         <Links />
       </head>
       <body>

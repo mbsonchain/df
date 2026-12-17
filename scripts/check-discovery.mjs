@@ -1,0 +1,50 @@
+// Exercise public metadata against the built storefront without making network calls.
+import assert from 'node:assert/strict';
+import {InMemoryCache} from '@shopify/hydrogen';
+import worker from '../dist/server/index.js';
+
+const env = {
+  SESSION_SECRET: 'offline-test',
+  PUBLIC_STORE_DOMAIN: 'example.myshopify.com',
+  PUBLIC_STOREFRONT_API_TOKEN: 'offline-test',
+  PUBLIC_CHECKOUT_DOMAIN: 'example.myshopify.com',
+  PUBLIC_STOREFRONT_ID: '1',
+};
+
+globalThis.caches = {open: async () => new InMemoryCache()};
+globalThis.fetch = () => {throw new Error('Public metadata should not require any network requests.');};
+
+const origin = 'https://desertformal.com';
+const get = url => worker.fetch(new Request(url, {headers: {'User-Agent': 'Googlebot'}}), env, {waitUntil() {}});
+const rules = await (await get(origin + '/robots.txt')).text();
+assert.ok(rules.includes('Sitemap: ' + origin + '/sitemap.xml'));
+const map = await get(origin + '/sitemap.xml');
+assert.equal(map.status, 200);
+assert.match(map.headers.get('Content-Type'), /xml/);
+const urls = [...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+assert.equal(urls.length, new Set(urls).size);
+for (const path of ['/home', '/gallery', '/network', '/network/archive/ghost-town', '/products/formal-jacket']) {
+  assert.ok(urls.includes(origin + path), path);
+}
+for (const path of ['/cart', '/network/landing', '/network/quick-entry', '/embed/network', '/network/formal/ghost-town']) {
+  assert.ok(!urls.includes(origin + path), path);
+}
+for (const url of urls) {
+  const response = await get(url);
+  assert.equal(response.status, 200, url);
+  assert.equal(response.headers.get('X-Robots-Tag'), 'index, follow', url);
+  const head = (await response.text()).split('</head>')[0];
+  assert.ok(head.includes('rel="canonical" href="' + url + '"'), url);
+  assert.equal(head.match(/name="description"/g)?.length, 1, url);
+  assert.ok(head.includes('property="og:image" content="' + origin + '/share-flower.png"'), url);
+  assert.ok(head.includes('property="og:description" content="A sustainable design label by STRIKEOUT."'), url);
+  assert.ok(head.includes('name="twitter:image" content="' + origin + '/share-flower.png"'), url);
+  if (url === origin + '/home') assert.ok(head.includes('<title>FORMAL</title>'));
+}
+for (const url of ['/network/landing', '/embed/network', '/cart']) {
+  const response = await get(origin + url);
+  assert.match(response.headers.get('X-Robots-Tag'), /noindex/);
+}
+const preview = await get('https://preview.example.org/home');
+assert.match(preview.headers.get('X-Robots-Tag'), /noindex/);
+console.log('Verified ' + urls.length + ' canonical pages, live route metadata, sharing, and utility paths.');

@@ -25,12 +25,18 @@ function checkNetworkBackdrop(html, path) {
   const hints = Array.from(html.matchAll(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/gi), match => match[0]);
   assert.match(html, /<html\b[^>]*class="network-canvas"/, path + ' paints the artwork on the document before hydration');
   assert.match(html, /<div\b[^>]*class="network-scenery"/, path + ' includes the print layer before hydration');
-  const print = html.match(/--network-print:url\((https:\/\/cdn\.shopify\.com\/[^)]+\/formal-desert-gold-print\.svg\?v=\d+)\)/)?.[1];
-  assert.ok(print, path + ' paints the full desert-gold swatch');
+  const print = html.match(/--network-print:url\((https:\/\/desertformal\.com\/formal-street-vegetato-repeat\.svg)\)/)?.[1];
+  assert.ok(print, path + ' paints the Street Vegetato print');
   assert.ok(hints.some(tag => tag.includes('href="' + print + '"')), path + ' preloads the displayed print');
 }
 
-for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
+for (const [from, to] of [['/', '/home'], ['/network/quick-entry', '/network/landing']]) {
+  const response = await get(from + '?ref=test');
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get('Location'), to + '?ref=test');
+}
+
+for (const path of ['/home', '/join', '/sms-terms', '/sms-privacy', '/network', '/embed/network', '/embed/network?view=formal']) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   const html = await response.text();
@@ -38,7 +44,7 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.ok(html.includes('href="mailto:mb@desertformal.com">mb@desertformal.com</a>'), path + ' links to FORMAL support');
     assert.ok(!html.includes('mb@strikeout.us'), path + ' omits the former contact');
   }
-  if (path === '/') {
+  if (path === '/home') {
     const wordmark = html.match(/<a\b[^>]*aria-label="FORMAL — enter the gallery"[^>]*>/)?.[0] ?? '';
     assert.match(wordmark, /href="\/gallery"/);
     assert.doesNotMatch(html, /<a\b[^>]*href="\/sms-(?:privacy|terms)"/i);
@@ -57,9 +63,9 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
     assert.doesNotMatch(html, /<a\b[^>]*>(?:join|enter)<\/a>/i, path + ' reserves entry links for the end card');
     const shortcut = html.match(/<a\b[^>]*aria-label="FORMAL Network login"[^>]*>\s*<img[^>]+>/i)?.[0];
     if (path === '/network') {
-      assert.match(shortcut ?? '', /href="\/network\/quick-entry"/);
+      assert.match(shortcut ?? '', /href="\/network\/landing"/);
       const home = html.match(/<a\b[^>]*aria-label="Home"[^>]*>\s*<img[^>]+>/i)?.[0] ?? '';
-      assert.match(home, /href="\/"/);
+      assert.match(home, /href="\/home"/);
       assert.match(home, /formal-network-heart-flower/);
       assert.match(shortcut, /formal-network-heart-flower/);
     } else {
@@ -68,20 +74,23 @@ for (const path of ['/', '/join', '/sms-terms', '/sms-privacy', '/network', '/em
   }
 }
 
-const quickEntry = await get('/network/quick-entry');
+const quickEntry = await get('/network/landing');
 assert.equal(quickEntry.status, 200);
 const login = await quickEntry.text();
-checkNetworkBackdrop(login, '/network/quick-entry');
+checkNetworkBackdrop(login, '/network/landing');
 assert.match(login, /<form\b[^>]*method="post"[^>]*>/i);
 assert.match(login, /<input\b[^>]*name="username"/);
 assert.doesNotMatch(login, /<input\b[^>]*type="password"|<video\b|\.myshopify\.dev\/owner/);
 
-function submitShortcut(username) {
-  const request = new Request('https://desertformal.com/network/quick-entry', {
+function submitShortcut(username, path = '/network/landing') {
+  const request = new Request('https://desertformal.com' + path, {
     method: 'POST', headers: {'User-Agent': 'Googlebot'}, body: new URLSearchParams({username}),
   });
   return worker.fetch(request, env, {waitUntil() {}});
 }
+const legacySubmission = await submitShortcut('unknown', '/network/quick-entry');
+assert.equal(legacySubmission.status, 308);
+assert.equal(legacySubmission.headers.get('Location'), '/network/landing');
 const accepted = await submitShortcut('formal1727');
 assert.equal(accepted.status, 303);
 assert.equal(accepted.headers.get('Location'), '/network/archive');
@@ -132,9 +141,10 @@ for (const id of workIds) {
   assert.ok(selectedFeed.includes(`id="${backUrl.hash.slice(1)}"`), 'return anchor exists before hydration');
   assert.ok(selectedFeed.includes(`href="${path}"`), path);
   if (id === 'ghost-town') {
+    assert.ok(html.includes('href="https://www.strikeout.us/ghosts"'));
     assert.match(html, /src="https:\/\/media\.strikeout\.us\/films\/ghost-town[^"]*\.mp4"/, path);
   } else {
-    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/"/, path);
+    assert.match(html, /href="https:\/\/www\.visitconamore\.com\/home"/, path);
   }
 }
 
