@@ -46,7 +46,7 @@ function measure(source) {
   const near = (a, b) => Math.abs(a - b) < 1.1;
   for (const [width, height, instagram] of [
     [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
-    [402,740], [430,932], [568,256], [667,375], [760,415], [1363,936],
+    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [1363,936],
   ]) {
     const key = width + 'x' + height + (instagram ? '-ig' : '');
     function check(ok, label) {
@@ -77,10 +77,12 @@ function measure(source) {
       check(sheet.offsetTop >= 130 && paper.top <= -129 && paper.bottom >= height + 129,
         'wallpaper clipped behind browser bars');
       check(style(print).backgroundImage !== 'none', 'missing wallpaper');
+      check(style(print).imageRendering === 'pixelated', 'smoothed mobile print');
       return [sheet.offsetTop, paper.top, paper.bottom, style(print).backgroundPosition].join('/');
     }
 
     if (width > 760) {
+      check(style(print).imageRendering === 'auto', 'desktop print changed');
       const [first, second] = [...grid.children].map(rect);
       check(style(grid).gridTemplateColumns.split(' ').length === 9 &&
         first.top < second.top && second.left < first.left, 'desktop scatter');
@@ -98,7 +100,11 @@ function measure(source) {
       check(grid.scrollTop === 0 && grid.scrollHeight <= grid.clientHeight + 1 &&
         grid.scrollWidth <= grid.clientWidth + 1, 'grid overflow');
       check(style(grid).touchAction === 'pinch-zoom', 'grid accepts panning');
-      check(near(boxes[0].top - area.top, area.bottom - boxes.at(-1).bottom), 'grid off-center vertically');
+      const lift = width <= height && area.height > 310 ? Math.min(height * .025, 22) : 0;
+      const center = (boxes[0].top + boxes.at(-1).bottom) / 2;
+      check(near(center, area.top + area.height / 2 - lift), 'incorrect grid height adjustment');
+      check(boxes[0].top >= area.top - 1 && boxes.at(-1).bottom <= area.bottom + 1,
+        'tap targets outside available space');
       for (let i = 0; i < entries.length; i++) {
         const first = i - i % columns;
         const last = Math.min(first + columns, entries.length) - 1;
@@ -116,6 +122,7 @@ function measure(source) {
       feed.innerHTML = '<article class="desert-entry"></article>'.repeat(2);
       grid.replaceWith(feed);
       check(backdrop() === original, 'wallpaper changes in View One');
+      check(near(rect(feed).height, area.height), 'View All spacing leaked into View One');
       feed.focus({preventScroll:true});
       check(style(feed).outlineStyle === 'none', 'feed outline');
       feed.scrollTop = feed.clientHeight;
@@ -148,6 +155,7 @@ try {
   writeFileSync(file, html);
   const dom = execFileSync('google-chrome', [
     '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run',
+    '--force-device-scale-factor=3',
     '--user-data-dir=' + join(temp, 'profile'), '--dump-dom', pathToFileURL(file).href,
   ], {encoding:'utf8', timeout:45000, stdio:['ignore','pipe','pipe']});
   const result = dom.match(/<body>([^<]+)/)?.[1];

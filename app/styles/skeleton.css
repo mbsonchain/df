@@ -205,6 +205,11 @@ html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path:
     touch-action: pinch-zoom;
   }
   html[data-network-sheet] .network-sheet { scroll-snap-align: start; }
+  /* Keep the Vegetato pixel edges crisp when a phone scales the wallpaper. */
+  html[data-network-sheet] .network-scenery {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: pixelated;
+  }
 }
 .site-footer .network-footer-flower {
   grid-column: 2;

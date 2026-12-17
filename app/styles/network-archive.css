@@ -191,10 +191,10 @@
 }
 
 /* Both views share NetworkSheet's full-bleed wallpaper. Only the icons
-   are fixed in place, centered in the space between header and footer. */
+   are fixed in place. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
   .network-desktop {
-    --icon: min(64px, 16vw, calc(33.333cqh - 53px));
+    --icon: min(64px, 16vw, calc((100cqh - var(--desk-inset, 0px)) / 3 - 53px));
     flex: none;
     margin: auto;
     width: min(100%, 420px);
@@ -243,6 +243,17 @@
     /* Center the four remaining files under the first five in landscape. */
     .network-archive-page .network-desktop > .desk-file { grid-column: span 2; }
     .network-archive-page .network-desktop > .desk-file:nth-child(6) { grid-column: 2 / span 2; }
+  }
+}
+
+/* The clock and header take up more room than the footer. Reserve a
+   little space below the files so their center sits closer to mid-screen. */
+@media (max-width: 760px) and (orientation: portrait) {
+  @container (height > 310px) {
+    .network-archive-page:has(> .network-desktop) {
+      --desk-inset: min(5svh, 44px);
+      padding-bottom: var(--desk-inset);
+    }
   }
 }
 
