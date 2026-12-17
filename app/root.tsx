@@ -2,6 +2,7 @@ import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {Shell} from '~/components/Shell';
 import {DesertBackdropPreload, desertGoldPrint, hasDesertBackdrop, NetworkSheet} from '~/components/DesertBackdrop';
+import primaryFlower from '~/assets/formal-primary-paper-flower.svg?url';
 import skeletonStyles from '~/styles/skeleton.css?url';
 import pagedContentStyles from '~/styles/paged-content.css?url';
 import {isCatalogEmbedPath} from '~/lib/catalog-embed';
@@ -31,6 +32,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
           <style nonce={nonce}>{`html.network-canvas{--network-print:url(${desertGoldPrint})}html.network-canvas,html.network-canvas body{background-color:#c8985d}`}</style>
           <DesertBackdropPreload/>
         </>}
+        <link rel="icon" type="image/png" sizes="64x64" href="/formal-paper-flower-64.png" />
+        <link rel="icon" type="image/svg+xml" sizes="any" href={primaryFlower} />
         <Meta />
         <Links />
       </head>
