@@ -1,4 +1,4 @@
-// Explicit page views only. Keep Enhanced Measurement off for this GA4 stream.
+// The tag records the first page. Keep Enhanced Measurement off for route changes.
 (() => {
   const script = document.currentScript;
   const {measurementId: id, host} = script.dataset;
@@ -40,12 +40,11 @@
     if (!loaded) {
       window.dataLayer ||= [];
       gtag('consent', 'default', {...ads, analytics_storage: 'granted'});
+      gtag('set', {...page, allow_google_signals: false, allow_ad_personalization_signals: false});
       gtag('js', new Date());
-    }
-    gtag('set', page);
-    if (!loaded) {
+
       gtag('config', id, {
-        send_page_view: false, cookie_domain: host, cookie_expires: lifetime, cookie_update: false,
+        ...page, cookie_domain: host, cookie_expires: lifetime, cookie_update: false,
         allow_google_signals: false, allow_ad_personalization_signals: false,
       });
       const tag = document.createElement('script');
@@ -55,8 +54,10 @@
       tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
       loaded = true;
       document.head.append(tag);
+    } else {
+      gtag('set', page);
+      gtag('event', 'page_view', {...page, send_to: id});
     }
-    gtag('event', 'page_view', {...page, send_to: id});
     previous = url;
   }
 
