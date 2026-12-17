@@ -1,3 +1,4 @@
+import {useEffect} from 'react';
 import {useNonce} from '@shopify/hydrogen';
 import {Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, type LoaderFunctionArgs} from 'react-router';
 import {pageDescription, publicPages, publicPath, siteOrigin, shareLogo} from '~/lib/public-pages';
@@ -51,6 +52,18 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const {pathname} = useLocation();
   const desert = hasDesertBackdrop(pathname);
+  const embedded = isCatalogEmbedPath(pathname);
+  // Mount the consent controls after hydration. The local script loads Google only on opt-in.
+  useEffect(() => {
+    if (embedded || window.location.origin !== siteOrigin || document.getElementById('site-measurement')) return;
+    const script = document.createElement('script');
+    script.id = 'site-measurement';
+    script.src = '/measurement.js';
+    script.dataset.measurementId = 'G-84RR94DTVG';
+    script.dataset.host = 'desertformal.com';
+    if (nonce) script.nonce = nonce;
+    document.head.append(script);
+  }, [embedded, nonce]);
   return (
     <html lang="en" className={desert ? 'network-canvas' : undefined}
       data-network-sheet={desert && !isCatalogEmbedPath(pathname) ? '' : undefined}>
@@ -67,9 +80,11 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <Meta />
         <PublicMetadata pathname={pathname} />
         <Links />
+        {!embedded && <link rel="stylesheet" href="/measurement.css" />}
       </head>
       <body>
         {desert ? <NetworkSheet>{children}</NetworkSheet> : children}
+        <div id="analytics-root" />
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
