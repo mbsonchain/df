@@ -72,6 +72,7 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   const productData = useRouteLoaderData<typeof productLoader>('routes/products.$slug');
   const [params] = useSearchParams();
   const galleryPage = /^\/gallery\/?$/.test(pathname);
+  const archiveIndex = /^\/network\/archive\/?$/.test(pathname);
   const desert = hasDesertBackdrop(pathname);
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
   const home = pathname === '/' || /^\/home\/?$/.test(pathname);
@@ -114,6 +115,13 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
         </Link>
       )}
       {(aboutPage || /^\/cart\/?$/.test(pathname)) && <p className="about-footer-copyright">© {new Date().getUTCFullYear()} <FormalText>FORMAL</FormalText></p>}
+      {archiveIndex && <ViewToggle section="network" labels={galleryViews}
+        links={['single', 'all'].map(view => {
+          const search = new URLSearchParams(params);
+          search.set('view', view);
+          return pathname + '?' + search;
+        }) as [string, string]}
+        active={params.get('view') === 'all' ? 1 : 0}/>}
       {galleryPage && <ViewToggle section="gallery" labels={galleryViews} links={galleryViewLinks} active={viewIndex('gallery', params.get('view'))}/>}
     </footer>
   </div>;

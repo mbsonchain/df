@@ -1,7 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent} from 'react';
 import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
-import {archiveWorks} from '~/content/desert';
-import {DesertMedia} from './DesertMedia';
+import {networkFiles, type NetworkFile} from '~/content/network-files';
 
 const returnKey = 'formal:network:last-work';
 
@@ -16,6 +15,26 @@ function turnPage(feed: HTMLDivElement, direction: number) {
   const index = Math.round(feed.scrollTop / feed.clientHeight) + direction;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   scrollToWork(feed, index, reduced ? 'instant' : 'smooth');
+}
+
+function FilePreview({file}: {file: NetworkFile}) {
+  const source = 'href' in file ? file.href : file.src;
+  return <a className="network-preview" href={source} onClick={() => {
+    try {sessionStorage.setItem(returnKey, file.id);} catch { /* Optional scroll restoration. */ }
+  }}>
+    {file.kind === 'paper' ? <div className="network-page-copy">
+      <h2 id={'title-' + file.id}>{file.title}</h2>
+      <p>{file.text}</p>
+    </div> : <>
+      <div className={'network-image network-image-' + file.kind}>
+        <img data-file={file.id} src={file.src} alt={'alt' in file ? file.alt : ''} loading="lazy" draggable={false}/>
+        {file.kind === 'app' && <b aria-hidden="true">CONAMORE</b>}
+        {file.kind === 'film' && <span aria-hidden="true">▷</span>}
+      </div>
+      <h2 id={'title-' + file.id}>{file.title}</h2>
+    </>}
+    {'action' in file && <span className="network-action">{file.action} ↗</span>}
+  </a>;
 }
 
 export function DesertFeed() {
@@ -39,8 +58,8 @@ export function DesertFeed() {
   }, [hash, navigationType]);
 
   const selected = params.get('work') || returnId;
-  const index = Math.max(0, archiveWorks.findIndex(work => work.id === selected));
-  const active = archiveWorks[index];
+  const index = Math.max(0, networkFiles.findIndex(work => work.id === selected));
+  const active = networkFiles[index];
 
   useLayoutEffect(() => {
     if (hydrated && feed.current) scrollToWork(feed.current, index, 'instant');
@@ -89,7 +108,7 @@ export function DesertFeed() {
       const region = feed.current;
       if (!region || !hydrated) return;
       const position = Math.round(region.scrollTop / region.clientHeight);
-      const work = archiveWorks[position];
+      const work = networkFiles[position];
       const entry = region.children[position];
       if (entry instanceof HTMLElement && Math.abs(region.scrollTop - entry.offsetTop) <= 1 && work && work.id !== active.id) {
         setParams(workSearch(work.id), {replace: true, preventScrollReset: true});
@@ -129,20 +148,13 @@ export function DesertFeed() {
         turnPage(event.currentTarget, forward ? 1 : -1);
       }
     }}>
-    {(hydrated ? archiveWorks : [active]).map((work, position) => {
+    {(hydrated ? networkFiles : [active]).map((work, position) => {
       const cardIndex = hydrated ? position : index;
-      const previous = archiveWorks[cardIndex - 1];
-      const next = archiveWorks[cardIndex + 1];
+      const previous = networkFiles[cardIndex - 1];
+      const next = networkFiles[cardIndex + 1];
       return <article key={work.id} className="desert-entry" id={`offering-${work.id}`} aria-labelledby={`title-${work.id}`}>
-        <Link to={`/network/archive/${work.id}`} className="desert-content desert-card-link" aria-labelledby={`title-${work.id}`} onClick={() => {
-          try {sessionStorage.setItem(returnKey, work.id);} catch { /* The detail also has a return anchor. */ }
-        }}>
-          <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
-          <DesertMedia item={work}/>
-          <h2 id={`title-${work.id}`}>{work.title}</h2>
-          <p>{work.description}</p>
-        </Link>
-        {archiveWorks.length > 1 && <div className="desert-steps">
+        <FilePreview file={work}/>
+        {networkFiles.length > 1 && <div className="desert-steps">
           {([['Previous work', '↑', previous], ['Next work', '↓', next]] as const).map(([label, arrow, destination]) =>
             <Link key={label} to={{search: '?' + workSearch(destination?.id ?? work.id)}} replace preventScrollReset
               aria-label={label} aria-disabled={!destination} tabIndex={destination ? undefined : -1}
@@ -150,6 +162,6 @@ export function DesertFeed() {
         </div>}
       </article>;
     })}
-    <span className="sr-only" role="status">{active.title}, {index + 1} of {archiveWorks.length}</span>
+    <span className="sr-only" role="status">{active.title}, {index + 1} of {networkFiles.length}</span>
   </div>;
 }
