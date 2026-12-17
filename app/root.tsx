@@ -58,7 +58,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
     if (embedded || window.location.origin !== siteOrigin || document.getElementById('site-measurement')) return;
     const script = document.createElement('script');
     script.id = 'site-measurement';
-    script.src = '/measurement.js';
+    script.src = '/measurement.js?v=b4355fd7';
     script.dataset.measurementId = 'G-84RR94DTVG';
     script.dataset.host = 'desertformal.com';
     if (nonce) script.nonce = nonce;
