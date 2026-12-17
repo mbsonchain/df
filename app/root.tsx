@@ -53,12 +53,12 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const {pathname} = useLocation();
   const desert = hasDesertBackdrop(pathname);
   const embedded = isCatalogEmbedPath(pathname);
-  // Mount the consent controls after hydration. The local script loads Google only on opt-in.
+  // Page counting starts after hydration and never blocks the storefront.
   useEffect(() => {
     if (embedded || window.location.origin !== siteOrigin || document.getElementById('site-measurement')) return;
     const script = document.createElement('script');
     script.id = 'site-measurement';
-    script.src = '/measurement.js?v=b4355fd7';
+    script.src = '/measurement.js?v=51dd18778e';
     script.dataset.measurementId = 'G-84RR94DTVG';
     script.dataset.host = 'desertformal.com';
     if (nonce) script.nonce = nonce;
@@ -80,11 +80,9 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <Meta />
         <PublicMetadata pathname={pathname} />
         <Links />
-        {!embedded && <link rel="stylesheet" href="/measurement.css" />}
       </head>
       <body>
         {desert ? <NetworkSheet>{children}</NetworkSheet> : children}
-        <div id="analytics-root" />
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
