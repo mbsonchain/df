@@ -56,6 +56,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
       data-network-sheet={desert && !isCatalogEmbedPath(pathname) ? '' : undefined}>
       <head>
         <meta charSet="utf-8" />
+        <meta name="google-site-verification" content="TdONHvGmMINRGcPfgjFHcx-5knmHEm8ysDIRjQBfUmQ" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
         {desert && <>
           <style nonce={nonce}>{`html.network-canvas{--network-print:url(${desertGoldPrint})}html.network-canvas,html.network-canvas body{background-color:#c8985d}`}</style>
