@@ -1,12 +1,16 @@
-import {isRouteErrorResponse, Link, useLoaderData, useRouteError} from 'react-router';
+import {isRouteErrorResponse, Link, useLoaderData, useRouteError, useSearchParams} from 'react-router';
 import type {Route} from './+types/network.archive.($slug)';
+import {NetworkDesktop} from '~/components/NetworkDesktop';
 import {DesertFeed} from '~/components/DesertFeed';
 import {DesertMedia} from '~/components/DesertMedia';
 import {FormalVideo} from '~/components/FormalVideo';
 import {archiveReturnHref, archiveWorks} from '~/content/desert';
 import networkStyles from '~/styles/network-entrance.css?url';
+import archiveStyles from '~/styles/network-archive.css?url';
 
-export function links() {return [{rel: 'stylesheet', href: networkStyles}];}
+export function links() {
+  return [{rel: 'stylesheet', href: networkStyles}, {rel: 'stylesheet', href: archiveStyles}];
+}
 export {pageMeta as meta} from '~/lib/public-pages';
 
 export function loader({params}: Route.LoaderArgs) {
@@ -18,7 +22,10 @@ export function loader({params}: Route.LoaderArgs) {
 
 export default function Archive() {
   const {work} = useLoaderData<typeof loader>();
-  if (!work) return <section className="network-page network-archive-page" aria-label="Archive"><DesertFeed/></section>;
+  const [params] = useSearchParams();
+  if (!work) return <section className="network-page network-archive-page" aria-label="Archive">
+    {params.get('view') === 'all' ? <NetworkDesktop/> : <DesertFeed/>}
+  </section>;
 
   return <article className="desert-detail network-work" aria-labelledby="work-title">
     <Link className="desert-back" to={archiveReturnHref(work.id)}>← back to archive</Link>

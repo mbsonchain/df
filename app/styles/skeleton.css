@@ -116,6 +116,12 @@ body { position: relative; height: 100dvh; }
 @media(max-width:370px){.site-footer{gap:6px}}
 @media(max-height:600px){.site-shell>.site-footer{padding-top:0;padding-bottom:0}}
 
+/* Keep the closing thought together on phones without trimming the copy. */
+@media(max-width:760px){
+  .is-fixed-page #formal.about-section p{letter-spacing:-.022em;text-wrap:balance}
+  .mission-ending{white-space:nowrap}
+}
+
 /* Phone About uses the desktop copyright placement in the shared footer. */
 @media(max-width:760px){
   .is-fixed-page .about-colophon>p{display:none}
