@@ -1,6 +1,6 @@
 import {Link} from 'react-router';
 
-export function meta() {return [{title: 'FORMAL SMS privacy policy'}];}
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export default function SmsPrivacy() {
   return <article className="sms-policy-page" aria-labelledby="sms-policy-title">

@@ -1,6 +1,6 @@
 import {
   isRouteErrorResponse, redirect, useLoaderData, useRouteError,
-  type LoaderFunctionArgs, type MetaFunction,
+  type LoaderFunctionArgs,
 } from 'react-router';
 import {Artwork} from '~/components/Artwork';
 import {currentProductSlug, products} from '~/content/products';
@@ -26,9 +26,7 @@ export function loader({params, request}: LoaderFunctionArgs) {
   throw new Response('Piece not found', {status: 404});
 }
 
-export const meta: MetaFunction<typeof loader> = ({data}) => [
-  {title: data ? `${data.product.name} — FORMAL` : 'Gallery — FORMAL'},
-];
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export default function ProductPage() {
   const {product} = useLoaderData<typeof loader>();

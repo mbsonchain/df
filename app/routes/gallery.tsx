@@ -3,7 +3,7 @@ import {Link, useSearchParams} from 'react-router';
 import {currentProductSlug, products} from '~/content/products';
 import {Artwork} from '~/components/Artwork';
 import {viewIndex} from '~/content/views';
-export function meta() {return [{title:'Gallery — FORMAL'}];}
+export {pageMeta as meta} from '~/lib/public-pages';
 export default function Gallery() {
   const [params] = useSearchParams();
   const view = viewIndex('gallery', params.get('view'));

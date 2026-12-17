@@ -1,4 +1,4 @@
-export function meta() {return [{title: 'Conamore — FORMAL'}];}
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export default function Conamore() {
   return <article className="about-page conamore-page" aria-labelledby="conamore-heading">

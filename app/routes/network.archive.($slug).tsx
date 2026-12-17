@@ -7,9 +7,7 @@ import {archiveReturnHref, archiveWorks} from '~/content/desert';
 import networkStyles from '~/styles/network-entrance.css?url';
 
 export function links() {return [{rel: 'stylesheet', href: networkStyles}];}
-export function meta({data}: Route.MetaArgs) {
-  return [{title: `${data?.work?.title ?? 'Archive'} — FORMAL`}];
-}
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export function loader({params}: Route.LoaderArgs) {
   if (!params.slug) return {work: null};

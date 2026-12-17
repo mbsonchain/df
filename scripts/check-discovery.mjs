@@ -29,6 +29,18 @@ for (const path of ['/home', '/gallery', '/network', '/network/archive/ghost-tow
 for (const path of ['/cart', '/network/landing', '/network/quick-entry', '/embed/network', '/network/formal/ghost-town']) {
   assert.ok(!urls.includes(origin + path), path);
 }
+for (const path of [
+  '/network/posts/open-country', '/network/posts/in-the-studio', '/network/posts/moving-image',
+  '/network/projects/strikeout', '/network/projects/dopo', '/network/projects/new-hollywood',
+]) {
+  assert.ok(!urls.includes(origin + path), path);
+  for (const suffix of ['', '/?ref=bookmark']) {
+    const retired = await get(origin + path + suffix);
+    assert.equal(retired.status, 410, path);
+    assert.match(retired.headers.get('X-Robots-Tag'), /noindex/);
+    assert.equal(await retired.text(), 'Gone');
+  }
+}
 for (const url of urls) {
   const response = await get(url);
   assert.equal(response.status, 200, url);
@@ -39,7 +51,10 @@ for (const url of urls) {
   assert.ok(head.includes('property="og:image" content="' + origin + '/share-flower.png"'), url);
   assert.ok(head.includes('property="og:description" content="A sustainable design label by STRIKEOUT."'), url);
   assert.ok(head.includes('name="twitter:image" content="' + origin + '/share-flower.png"'), url);
-  if (url === origin + '/home') assert.ok(head.includes('<title>FORMAL</title>'));
+  const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+  if (url === origin + '/home') assert.equal(title, 'FORMAL');
+  else assert.match(title, / - FORMAL$/, url);
+  assert.ok(head.includes('property="og:title" content="' + title + '"'), url);
 }
 for (const url of ['/network/landing', '/embed/network', '/cart']) {
   const response = await get(origin + url);

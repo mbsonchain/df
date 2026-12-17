@@ -1,6 +1,6 @@
 import {data, Form, Link, redirect, useActionData, type ActionFunctionArgs} from 'react-router';
 
-export function meta() {return [{title: 'Network login — FORMAL'}, {name: 'robots', content: 'noindex'}];}
+export function meta() {return [{title: 'Network Login - FORMAL'}, {name: 'robots', content: 'noindex'}];}
 export function headers() {return {'Cache-Control': 'private, no-store'};}
 
 export async function action({request}: ActionFunctionArgs) {

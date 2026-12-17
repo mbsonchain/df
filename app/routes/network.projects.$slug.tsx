@@ -1,8 +1,12 @@
-import {Link,useParams} from 'react-router';
-import {projects} from '~/content/site';
-export function meta(){return [{title:'Projects — FORMAL'}];}
-export default function Project(){
- const {slug}=useParams();const project=projects.find(item=>item.slug===slug);
- if(!project)return <article className="reading-page"><h1>Project not found.</h1><Link to="/network?view=formal">Return to FORMAL ↗</Link></article>;
- return <article className="project-detail"><Link className="back-link" to="/network?view=formal">← network / FORMAL</Link><div className="project-hero"><img src={project.image} alt={project.title}/></div><div className="project-description"><p className="micro">{project.category}</p><h1>{project.title}</h1><p>{project.note}</p><p className="content-note">Project page study. The full story, imagery, and related work will live here.</p><Link to="/network?view=formal">FORMAL ↗</Link></div></article>;
+import type {LoaderFunctionArgs} from 'react-router';
+
+const retired = new Set(['strikeout', 'dopo', 'new-hollywood']);
+
+// Explicitly retire published samples without rendering the old page or its data.
+export function loader({params}: LoaderFunctionArgs) {
+  const gone = retired.has(params.slug ?? '');
+  return new Response(gone ? 'Gone' : 'Not found', {
+    status: gone ? 410 : 404,
+    headers: {'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex'},
+  });
 }

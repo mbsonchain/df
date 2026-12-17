@@ -1,9 +1,12 @@
-import {Link,useParams} from 'react-router';
-import {posts} from '~/content/editorial';
-import {identity} from '~/content/site';
-export function meta(){return [{title:'Notebook — FORMAL'}];}
-export default function Post(){
- const {slug}=useParams();const post=posts.find(item=>item.id===slug);
- if(!post)return <article className="reading-page"><h1>Story not found.</h1><Link to="/network">Return to network ↗</Link></article>;
- return <article className="reading-page"><Link className="back-link" to="/network?view=desert">← network / desert</Link><p className="micro">{post.kind} / {post.number}</p><h1>{post.title}</h1><p className="reading-lead">{post.subtitle}</p><div className="reading-image"><img src={identity.flower} alt="FORMAL flower study"/></div><p>{post.body}</p><p>{post.detail}</p><p className="content-note">A sample entry, ready for your photographs and writing.</p><Link className="read-link" to="/network?view=desert">desert ↗</Link></article>;
+import type {LoaderFunctionArgs} from 'react-router';
+
+const retired = new Set(['open-country', 'in-the-studio', 'moving-image']);
+
+// Explicitly retire published samples without rendering the old page or its data.
+export function loader({params}: LoaderFunctionArgs) {
+  const gone = retired.has(params.slug ?? '');
+  return new Response(gone ? 'Gone' : 'Not found', {
+    status: gone ? 410 : 404,
+    headers: {'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex'},
+  });
 }

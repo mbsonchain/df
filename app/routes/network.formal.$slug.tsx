@@ -1,5 +1,5 @@
 import {Link, redirect, useLoaderData, isRouteErrorResponse, useRouteError} from 'react-router';
-import type {LoaderFunctionArgs, MetaFunction} from 'react-router';
+import type {LoaderFunctionArgs} from 'react-router';
 import {archiveReturnHref, archiveWorks, desertOfferings, retiredOfferingIds} from '~/content/desert';
 import {DesertMedia} from '~/components/DesertMedia';
 
@@ -10,9 +10,7 @@ export function loader({params}: LoaderFunctionArgs) {
   return {offering};
 }
 
-export const meta: MetaFunction<typeof loader> = ({data}) => [
-  {title: data ? `${data.offering.title} — FORMAL` : 'FORMAL'},
-];
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export default function FormalOffering() {
   const {offering} = useLoaderData<typeof loader>();

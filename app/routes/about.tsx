@@ -1,7 +1,7 @@
 import {aboutSections, aboutSocialLinks} from '~/content/about';
 import {FormalText} from '~/components/FormalText';
 
-export function meta() {return [{title: 'About — FORMAL'}];}
+export {pageMeta as meta} from '~/lib/public-pages';
 
 export default function About() {
   return <article className="about-page">

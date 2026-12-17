@@ -4,7 +4,7 @@ const contactEmail = 'mb@desertformal.com';
 
 export function meta() {
   return [
-    {title: 'FORMAL text updates — Join'},
+    {title: 'Join - FORMAL'},
     {name: 'description', content: 'Sign up for optional text updates about FORMAL art, offerings, and the collective.'},
   ];
 }

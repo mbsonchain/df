@@ -2,7 +2,7 @@ import {redirect, type LoaderFunctionArgs} from 'react-router';
 import {DesertArchive} from '~/components/DesertArchive';
 import networkStyles from '~/styles/network-entrance.css?url';
 
-export function meta() {return [{title: 'Network — FORMAL'}];}
+export {pageMeta as meta} from '~/lib/public-pages';
 export function links() {return [{rel: 'stylesheet', href: networkStyles}];}
 
 export function loader({request}: LoaderFunctionArgs) {
