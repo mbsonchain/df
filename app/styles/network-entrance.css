@@ -38,12 +38,14 @@
 .formal-film-caption-top { display: none; }
 
 @media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
+  body:has(.network-intro-stage .formal-video-surface) { cursor: pointer; }
   /* Leave room under the header on short landscape screens. */
   .formal-film-caption {
     --caption-gap: clamp(2px, 10svh - 30px, 12px);
     padding: 0;
     background: transparent;
   }
+  .formal-video-surface[aria-pressed="false"] ~ .formal-film-caption { color: #000; }
   .formal-film-caption-top {
     display: block;
     inset: auto 0 calc(100% + var(--caption-gap));

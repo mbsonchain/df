@@ -153,11 +153,11 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
     };
   }, [suspendedNow, useFrames]);
 
-  function toggleSound() {
+  const toggleSound = useCallback(() => {
     const element = player.current;
     if (!element) return;
     setRequestedPlayback(true);
-    if (phase.current === 'frames') {
+    if (phase.current === 'frames' && !takingOver.current) {
       // Keep the tap's user activation for play(), even when metadata is pending.
       takingOver.current = true;
       setSwitching(true);
@@ -169,7 +169,19 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
     }
     setMuted(element.muted);
     void element.play().catch(useFrames);
-  }
+  }, [useFrames]);
+
+  useEffect(() => {
+    if (suspendedNow || !player.current?.closest('.network-intro-stage')) return;
+    function onPageTap(event: MouseEvent) {
+      if (event.defaultPrevented || !(event.target instanceof Element)) return;
+      // The film button already handles its own tap. Leave navigation and forms alone.
+      if (event.target.closest('a, button, input, select, textarea, label, dialog, [role="button"], [role="link"], [contenteditable]')) return;
+      toggleSound();
+    }
+    document.body.addEventListener('click', onPageTap);
+    return () => document.body.removeEventListener('click', onPageTap);
+  }, [suspendedNow, toggleSound]);
 
   useEffect(() => {
     if (!switching) return;
@@ -187,6 +199,7 @@ export function EntranceFilm({video, title, suspended, onEnded}: {
       {/* Keep the native element in view so WebKit can grant inline autoplay. */}
       <video ref={player} className="formal-video" aria-label={title} src={video.src}
         autoPlay={mode !== 'frames' || awaitingAutoplay.current} muted={muted} playsInline disablePictureInPicture preload="auto" poster={opening}
+        onVolumeChange={({currentTarget}) => setMuted(currentTarget.muted)}
         onLoadedMetadata={({currentTarget}) => {
           if (takingOver.current) currentTarget.currentTime = clock.current;
           else if (phase.current === 'starting' && currentTarget.paused && currentTarget.currentTime > 0) currentTarget.currentTime = 0;
