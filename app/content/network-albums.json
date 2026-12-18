@@ -1,0 +1,696 @@
+{
+  "birds": [
+    {
+      "file": "P1000143.webp",
+      "alt": "A white goose stretching its neck through a black metal fence."
+    },
+    {
+      "file": "P1000144.webp",
+      "alt": "Ducks and geese gathered on the bank by a low fence in the water."
+    },
+    {
+      "file": "P1000145.webp",
+      "alt": "A shaded inlet with waterbirds on the grassy edge."
+    },
+    {
+      "file": "P1000146.webp",
+      "alt": "A peacock walking toward the camera across checkerboard paving."
+    },
+    {
+      "file": "P1000147.webp",
+      "alt": "A blue-necked peacock in profile beside a clipped hedge."
+    },
+    {
+      "file": "P1000148.webp",
+      "alt": "A peacock on a tiled path with a sunlit garden behind it."
+    },
+    {
+      "file": "P1000149.webp",
+      "alt": "A peacock turning its head in front of a dark green hedge."
+    },
+    {
+      "file": "P1000150.webp",
+      "alt": "Two peafowl resting between rows of box hedges in the shade."
+    },
+    {
+      "file": "P1000151.webp",
+      "alt": "Sunlight across the hedges around two resting peafowl."
+    },
+    {
+      "file": "P1000152.webp",
+      "alt": "A peacock crossing a diagonal patch of sun on the pavement."
+    },
+    {
+      "file": "P1000153.webp",
+      "alt": "A front view of a peacock at the edge of a shadow."
+    },
+    {
+      "file": "P1000154.webp",
+      "alt": "Two peafowl among hedges beside a long reflecting pool."
+    },
+    {
+      "file": "P1000155.webp",
+      "alt": "A peacock stepping left across a patch of dappled light."
+    },
+    {
+      "file": "P1000156.webp",
+      "alt": "A peacock in profile on pale blue and gray tiles."
+    },
+    {
+      "file": "P1000157.webp",
+      "alt": "A close view of a peacock extending its blue neck to the right."
+    },
+    {
+      "file": "P1000158.webp",
+      "alt": "A peacock in the foreground and a second bird at the foot of the steps."
+    },
+    {
+      "file": "P1000159.webp",
+      "alt": "A peacock standing tall on a shaded walkway in front of stone stairs."
+    },
+    {
+      "file": "P1000160.webp",
+      "alt": "A peacock at the edge of a flower bed next to the garden pool."
+    },
+    {
+      "file": "P1000161.webp",
+      "alt": "A peacock among white flowers beside a reflecting pool."
+    },
+    {
+      "file": "P1000162.webp",
+      "alt": "A single peacock walking away along a checkered garden path."
+    },
+    {
+      "file": "P1000163.webp",
+      "alt": "A pink garden building and pergola behind a low hedge."
+    },
+    {
+      "file": "P1000164.webp",
+      "alt": "Two brown ducks swimming past white flowers at the edge of a pond."
+    },
+    {
+      "file": "P1000165.webp",
+      "alt": "A duck turning in a circle of ripples near a white bloom."
+    },
+    {
+      "file": "P1000166.webp",
+      "alt": "A duck swimming behind a stem of white flowers."
+    },
+    {
+      "file": "P1000167.webp",
+      "alt": "A duck splashing in the water behind tall flowering stems."
+    },
+    {
+      "file": "P1000168.webp",
+      "alt": "A small dark duck paddling away from white flowers by the bank."
+    },
+    {
+      "file": "P1000169.webp",
+      "alt": "A duck partly hidden by white blossoms and green leaves."
+    },
+    {
+      "file": "P1000170.webp",
+      "alt": "Two ducks in the shade behind sunlit white and yellow flowers."
+    },
+    {
+      "file": "P1000171.webp",
+      "alt": "A peacock bending forward on the tiles below a flight of steps."
+    },
+    {
+      "file": "P1000172.webp",
+      "alt": "A peacock walking to the right with its crest raised."
+    },
+    {
+      "file": "P1000173.webp",
+      "alt": "Two peacocks facing each other on a checkered path."
+    },
+    {
+      "file": "P1000174.webp",
+      "alt": "Two peacocks standing side by side in the shade."
+    }
+  ],
+  "camporella-centrale": [
+    {
+      "file": "P1000175.webp",
+      "alt": "A streak of pink sky above dark trees and a row of rooftops at dusk."
+    },
+    {
+      "file": "P1000176.webp",
+      "alt": "Pink clouds over the street, with the last light caught between trees and roofs."
+    },
+    {
+      "file": "P1000178.webp",
+      "alt": "A bus rounding a corner below apartment balconies as the streetlights come on."
+    },
+    {
+      "file": "P1000179.webp",
+      "alt": "A strip of golden light along a railing against the evening skyline."
+    },
+    {
+      "file": "P1000180.webp",
+      "alt": "A vertical view over a lit railing toward trees and rooftops at twilight.",
+      "portrait": true
+    },
+    {
+      "file": "P1000181.webp",
+      "alt": "Silhouetted treetops beneath a narrow band of orange evening sky."
+    }
+  ],
+  "freetown-01-03-25": [
+    {
+      "file": "CIMG1343.webp",
+      "alt": "A rocky headland against blue sky above the ocean.",
+      "portrait": true
+    },
+    {
+      "file": "CIMG1346.webp",
+      "alt": "White surf breaking beyond the tip of a rugged cliff.",
+      "portrait": true
+    },
+    {
+      "file": "P1030568.webp",
+      "alt": "A roadside sign and a lone palm silhouetted against the ocean."
+    },
+    {
+      "file": "P1030571.webp",
+      "alt": "A striped crosswalk beside a beach under a cloudy evening sky."
+    },
+    {
+      "file": "P1030573.webp",
+      "alt": "A line of small waves breaking below a gap in the clouds."
+    },
+    {
+      "file": "P1030575.webp",
+      "alt": "A patch of sunlight over the surf and darkening sand."
+    },
+    {
+      "file": "P1030576.webp",
+      "alt": "A low bank of pink haze along the distant shoreline."
+    },
+    {
+      "file": "P1030577.webp",
+      "alt": "Pale light breaking through purple clouds above the waves."
+    },
+    {
+      "file": "P1030578.webp",
+      "alt": "The setting sun just visible between the ocean and the clouds."
+    },
+    {
+      "file": "P1030622.webp",
+      "alt": "Dense green foliage and tree trunks filling a steep hillside."
+    },
+    {
+      "file": "P1030623.webp",
+      "alt": "A tall palm rising above the sunlit canopy."
+    },
+    {
+      "file": "P1030625.webp",
+      "alt": "A palm and leafy ferns framed by tall tree trunks."
+    }
+  ],
+  "greenpoint-13-06-26": [
+    {
+      "file": "CIMG1340.webp",
+      "alt": "Small waves washing up on the sand under a bank of clouds.",
+      "portrait": true
+    },
+    {
+      "file": "CIMG1368.webp",
+      "alt": "Sunlit foliage below a steep green ridge with exposed cliffs."
+    },
+    {
+      "file": "CIMG1370.webp",
+      "alt": "Low clouds settling over a mountain valley and a stretch of water."
+    },
+    {
+      "file": "CIMG1378.webp",
+      "alt": "A sandy cove and turquoise waves beneath a bright blue sky."
+    }
+  ],
+  "hollywood": [
+    {
+      "file": "1.webp",
+      "alt": "Two slender palms above a fence overlooking the ocean."
+    },
+    {
+      "file": "2.webp",
+      "alt": "A cluster of palm crowns seen from below against white clouds."
+    },
+    {
+      "file": "P1030549.webp",
+      "alt": "The beach and a coastal road framed by bare branches."
+    },
+    {
+      "file": "P1030551.webp",
+      "alt": "Three tall palms reaching into a cloud-streaked sky."
+    },
+    {
+      "file": "P1030556.webp",
+      "alt": "A glimpse of the ocean between thick palm trunks and hanging fronds."
+    },
+    {
+      "file": "P1030560.webp",
+      "alt": "A small windswept tree on a bluff above the beach."
+    },
+    {
+      "file": "P1030562.webp",
+      "alt": "A single tall palm centered beneath a patchwork of clouds."
+    },
+    {
+      "file": "P1030563.webp",
+      "alt": "A wide stretch of sand and a pale horizon seen from above."
+    },
+    {
+      "file": "P1030564.webp",
+      "alt": "A wooden fence and the ocean seen beneath a broad dark tree canopy."
+    },
+    {
+      "file": "P1030565.webp",
+      "alt": "A coastal road curving along the beach below a row of trees."
+    },
+    {
+      "file": "P1030566.webp",
+      "alt": "Beachfront rooftops below a band of gray sea and sky."
+    },
+    {
+      "file": "P1030569.webp",
+      "alt": "A palm frond framing rooftops and hazy hills."
+    },
+    {
+      "file": "P1030570.webp",
+      "alt": "A row of palms above low buildings at dusk."
+    },
+    {
+      "file": "P1030572.webp",
+      "alt": "Figures walking on a wide beach with mountains fading into the distance."
+    }
+  ],
+  "open-city-19-10-25": [
+    {
+      "file": "P1030588.webp",
+      "alt": "Dry grass on a dark hillside with a few distant lights below."
+    },
+    {
+      "file": "P1030589.webp",
+      "alt": "An orange horizon over the ocean beside a silhouetted slope."
+    },
+    {
+      "file": "P1030590.webp",
+      "alt": "A pale disk of light above the water at twilight."
+    },
+    {
+      "file": "P1030591.webp",
+      "alt": "Dry grasses in the foreground of a steep hillside at sunset."
+    },
+    {
+      "file": "P1030592.webp",
+      "alt": "A tilted view along a dark ridge against the orange and purple sky."
+    },
+    {
+      "file": "P1030605.webp",
+      "alt": "The sun above a dark ridgeline with power lines crossing the sky."
+    },
+    {
+      "file": "P1030606.webp",
+      "alt": "Golden light on two large rocks beside a patch of grass."
+    },
+    {
+      "file": "P1030607.webp",
+      "alt": "A figure in red shorts standing on a rock beneath power lines in the hills."
+    },
+    {
+      "file": "P1030608.webp",
+      "alt": "A person in a white shirt and red shorts beside a car on the hillside road."
+    },
+    {
+      "file": "P1030609.webp",
+      "alt": "Layers of hills in shadow beneath a clear evening sky."
+    },
+    {
+      "file": "P1030610.webp",
+      "alt": "A long shadow cast across a bend in the road below a sunlit rocky slope."
+    }
+  ],
+  "rebirth-photos": [
+    {
+      "file": "P1000003.webp",
+      "alt": "A person in a green sweatshirt standing between racks of clothing.",
+      "portrait": true,
+      "clockwise": true
+    },
+    {
+      "file": "P1000004.webp",
+      "alt": "Colorful bottled drinks on display behind a shop window."
+    },
+    {
+      "file": "P1000005.webp",
+      "alt": "Bicycles parked in front of a turquoise wall painted with a cartoon face."
+    },
+    {
+      "file": "P1000007.webp",
+      "alt": "Baskets of pink and orange flowers under a handwritten price sign."
+    },
+    {
+      "file": "P1000009.webp",
+      "alt": "An ornate stone entrance between two pale buildings across a square."
+    },
+    {
+      "file": "P1000010.webp",
+      "alt": "A red and white life ring by a lakeside path lined with willows."
+    },
+    {
+      "file": "P1000011.webp",
+      "alt": "An angular high-rise reflected in the water between trees."
+    },
+    {
+      "file": "P1000012.webp",
+      "alt": "The stepped facade of a building across the lake beneath broken clouds."
+    },
+    {
+      "file": "P1000013.webp",
+      "alt": "A lone waterbird on a rippled lake in front of apartment buildings."
+    },
+    {
+      "file": "P1000014.webp",
+      "alt": "A bird on the water framed by hanging willow branches."
+    },
+    {
+      "file": "P1000015.webp",
+      "alt": "A painted bicycle restriction sign on the path beside the lake."
+    },
+    {
+      "file": "P1000018.webp",
+      "alt": "A shop window with PIVO and See You Soon painted on the glass."
+    },
+    {
+      "file": "P1000023.webp",
+      "alt": "A narrow church spire rising above dark foliage into blue sky."
+    },
+    {
+      "file": "P1000024.webp",
+      "alt": "A shaded path around an ornamental pond beneath broad tree branches."
+    },
+    {
+      "file": "P1000026.webp",
+      "alt": "A cyclist riding along a street of brick apartment buildings."
+    },
+    {
+      "file": "P1000027.webp",
+      "alt": "A bakery window with a glowing outline of a smiling figure."
+    },
+    {
+      "file": "P1000029.webp",
+      "alt": "Cyclists and pedestrians passing a rounded building in late afternoon light."
+    },
+    {
+      "file": "P1000030.webp",
+      "alt": "Cyclists waiting at a red light outside a curved metal facade."
+    },
+    {
+      "file": "P1000031.webp",
+      "alt": "A busy pedestrian street leading toward a domed building and a narrow spire."
+    },
+    {
+      "file": "P1000032.webp",
+      "alt": "People sheltered by trees on a rain-soaked square."
+    },
+    {
+      "file": "P1000033.webp",
+      "alt": "Rows of canal houses and moored boats beneath a dark cloud."
+    },
+    {
+      "file": "P1000034.webp",
+      "alt": "Pink, blue and yellow canal houses above a row of outdoor umbrellas."
+    },
+    {
+      "file": "P1000035.webp",
+      "alt": "Wooden posts in a harbor between two low waterfront buildings."
+    },
+    {
+      "file": "P1000036.webp",
+      "alt": "White fountain jets between two towers under heavy clouds."
+    },
+    {
+      "file": "P1000037.webp",
+      "alt": "Light breaking through the clouds above a pond and a grassy bank."
+    },
+    {
+      "file": "P1000038.webp",
+      "alt": "Trees silhouetted on a low embankment across the water."
+    },
+    {
+      "file": "P1000039.webp",
+      "alt": "Greenery covering the surface of a still, tree-lined pond."
+    },
+    {
+      "file": "P1000040.webp",
+      "alt": "Trees on a grassy rampart above patches of reflected blue sky in the water."
+    },
+    {
+      "file": "P1000041.webp",
+      "alt": "A small rooftop ornament silhouetted below rows of evening clouds."
+    },
+    {
+      "file": "P1000042.webp",
+      "alt": "Rippling layers of cloud catching the last orange light above the trees."
+    },
+    {
+      "file": "P1000043.webp",
+      "alt": "Parked cars lining both sides of a narrow street beneath a hanging lamp."
+    },
+    {
+      "file": "P1000044.webp",
+      "alt": "Tall grasses at the edge of a lake with apartment blocks on the far shore."
+    },
+    {
+      "file": "P1000045.webp",
+      "alt": "A long row of waterfront buildings beneath a low gray sky."
+    },
+    {
+      "file": "P1000046.webp",
+      "alt": "Three ducks on an open lake in front of an ornate city skyline."
+    },
+    {
+      "file": "P1000047.webp",
+      "alt": "Ducks scattered across choppy water near a distant line of buildings."
+    },
+    {
+      "file": "P1000048.webp",
+      "alt": "Three ducks drifting together on the gray surface of the lake."
+    },
+    {
+      "file": "P1000049.webp",
+      "alt": "Ducks swimming in a diagonal line through small waves."
+    },
+    {
+      "file": "P1000050.webp",
+      "alt": "A lakeside path and a small wooded island framed by overhanging branches."
+    },
+    {
+      "file": "P1000051.webp",
+      "alt": "A mural of a giant mallard flying across a blue wall."
+    },
+    {
+      "file": "P1000052.webp",
+      "alt": "Cyclists on a lane alongside a painted construction fence."
+    },
+    {
+      "file": "P1000053.webp",
+      "alt": "A mural of a large fish and underwater plants beneath brick windows."
+    },
+    {
+      "file": "P1000054.webp",
+      "alt": "A crowd lining the sidewalk as a cyclist passes in the street."
+    },
+    {
+      "file": "P1000055.webp",
+      "alt": "A white swan gliding across the lake below dark clouds."
+    },
+    {
+      "file": "P1000056.webp",
+      "alt": "Ducks scattered around a swan with its head bent down toward the water."
+    },
+    {
+      "file": "P1000057.webp",
+      "alt": "Two swans and a group of small dark birds against the far shore."
+    },
+    {
+      "file": "P1000058.webp",
+      "alt": "A pair of swans drifting apart among the ducks."
+    },
+    {
+      "file": "P1000059.webp",
+      "alt": "Green patches in the shallows with two swans farther out on the lake."
+    },
+    {
+      "file": "P1000060.webp",
+      "alt": "Two swans swimming on either side of a group of ducks."
+    },
+    {
+      "file": "P1000061.webp",
+      "alt": "A swan leaving a thin wake behind it in the gray water."
+    },
+    {
+      "file": "P1000062.webp",
+      "alt": "Colorful storefront signs beside a red cycle lane and parked bicycles."
+    },
+    {
+      "file": "P1000063.webp",
+      "alt": "Racks of clothing and a wall of patterned ties in a shop.",
+      "portrait": true,
+      "clockwise": true
+    },
+    {
+      "file": "P1000066.webp",
+      "alt": "Looking up between two rows of tall, slender trees."
+    },
+    {
+      "file": "P1000067.webp",
+      "alt": "The tops of trees framing a pale gray sky."
+    },
+    {
+      "file": "P1000068.webp",
+      "alt": "A path and a low dark railing in a leafy park."
+    },
+    {
+      "file": "P1000069.webp",
+      "alt": "A soft gray sky with a few dark leaves at the edge of the frame."
+    },
+    {
+      "file": "P1000070.webp",
+      "alt": "A warmly lit shopfront and outdoor tables beneath a canopy of mesh."
+    },
+    {
+      "file": "P1000071.webp",
+      "alt": "A wet road curving past trees toward a dark brick apartment building."
+    },
+    {
+      "file": "P1000072.webp",
+      "alt": "A tree in silhouette beside a rain-darkened road and a sloping structure."
+    },
+    {
+      "file": "P1000073.webp",
+      "alt": "People standing on a platform behind metal barriers at a street event."
+    },
+    {
+      "file": "P1000074.webp",
+      "alt": "A crowd gathered behind barriers between brightly lit apartment facades."
+    },
+    {
+      "file": "P1000076.webp",
+      "alt": "A line of people moving down a city street outside a supermarket."
+    },
+    {
+      "file": "P1000077.webp",
+      "alt": "A group of runners passing a long row of sunlit yellow buildings."
+    },
+    {
+      "file": "P1000078.webp",
+      "alt": "A crowd behind white barriers near a pink arch and a speed limit sign."
+    },
+    {
+      "file": "P1000079.webp",
+      "alt": "People waiting at a wide intersection facing two rounded towers."
+    },
+    {
+      "file": "P1000080.webp",
+      "alt": "A blue bicycle crossing over a multilane intersection."
+    },
+    {
+      "file": "P1000081.webp",
+      "alt": "Sunlight reflecting off the harbor beneath a line of white clouds."
+    },
+    {
+      "file": "P1000083.webp",
+      "alt": "A red cycle bridge leading toward a large dark building with gridded windows."
+    },
+    {
+      "file": "P1000084.webp",
+      "alt": "A red and white harbor marker visible through the bridge railing."
+    },
+    {
+      "file": "P1000085.webp",
+      "alt": "The metal bridge railing against dark clouds over the waterfront."
+    },
+    {
+      "file": "P1000086.webp",
+      "alt": "A pedestrian bridge leading toward a pair of curved glass buildings."
+    },
+    {
+      "file": "P1000087.webp",
+      "alt": "A dark cloud gathering over white waterfront apartments."
+    },
+    {
+      "file": "P1000089.webp",
+      "alt": "Breaks of blue sky over modern buildings across the harbor."
+    },
+    {
+      "file": "P1000090.webp",
+      "alt": "A waterside path in the shadow of a heavy storm cloud."
+    },
+    {
+      "file": "P1000092.webp",
+      "alt": "A red brick building overlooking people seated on a wide lawn."
+    },
+    {
+      "file": "P1000093.webp",
+      "alt": "A green lawn beside the harbor with rain clouds on the horizon."
+    },
+    {
+      "file": "P1000094.webp",
+      "alt": "Light falling on the water across from a row of waterfront buildings."
+    },
+    {
+      "file": "P1000096.webp",
+      "alt": "An empty bench between two small trees facing the harbor."
+    },
+    {
+      "file": "P1000097.webp",
+      "alt": "A dark metal sculpture with a spiked crown on the waterfront."
+    },
+    {
+      "file": "P1000098.webp",
+      "alt": "A view across the harbor from the edge of the sculpture."
+    },
+    {
+      "file": "P1000099.webp",
+      "alt": "A solitary figure crossing the top of an arched brick bridge."
+    },
+    {
+      "file": "P1000100.webp",
+      "alt": "The curve of a brick arch framing light on the water."
+    },
+    {
+      "file": "P1000101.webp",
+      "alt": "A narrow view of the opposite shore between two white structures."
+    },
+    {
+      "file": "P1000103.webp",
+      "alt": "A low bridge and a tall rectangular tower framed by leaves above the quay."
+    },
+    {
+      "file": "P1000104.webp",
+      "alt": "A tall tower rising behind an arched pedestrian bridge."
+    },
+    {
+      "file": "P1000105.webp",
+      "alt": "Tall masts and cables rising from a footbridge beside the wet harbor path."
+    },
+    {
+      "file": "P1000106.webp",
+      "alt": "A ramp with railings and rows of cables beside a speed limit sign."
+    },
+    {
+      "file": "P1000107.webp",
+      "alt": "A rainbow sheen in a puddle along a curved curb."
+    },
+    {
+      "file": "P1000108.webp",
+      "alt": "A wet street and stacked chairs in front of orange and red facades."
+    },
+    {
+      "file": "P1000110.webp",
+      "alt": "Ducks swimming beside a stone-lined grassy bank in the sunshine."
+    }
+  ]
+}

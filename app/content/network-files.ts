@@ -1,11 +1,16 @@
+import clippings from './new-hollywood.json';
+import albums from './network-albums.json';
 import roma from './roma-9-23.json';
 import {archiveWorks} from './desert';
 
 type Entry = {id: string; name: string; title: string};
 export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string};
-export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string};
+export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string; portrait?: boolean; clockwise?: boolean};
 export type Reading = Entry & {kind: 'pdf'; src: string; pageFolder: string; pages: number; width: number; height: number};
-export type Folder = {kind: 'folder'; id: string; name: string; files: Artwork[]};
+type Clip = Entry & {kind: 'clip'; src: string; alt: string; poster: string; portrait: boolean};
+export type Clipping = (typeof clippings)[number] & {kind: 'article'};
+export type MediaFile = Artwork | Clip | Clipping;
+export type Folder = {kind: 'folder'; id: string; name: string; files: MediaFile[]};
 export type NetworkItem = Project | Reading | Artwork | Folder;
 export type OpenFile = (file: NetworkItem) => void;
 
@@ -13,7 +18,47 @@ const film = archiveWorks.find(work => work.id === 'ghost-town')!;
 const atlas = archiveWorks.find(work => work.id === 'conamore')!;
 const art = atlas.href + 'assets/';
 const files = '/network-files/';
-const rome = files + 'roma-9-23/';
+type Frame = Pick<Artwork, 'alt' | 'portrait' | 'clockwise'> & {file: string};
+
+function album(path: keyof typeof albums | 'roma-9-23', name: string): Folder {
+  const frames: Frame[] = path === 'roma-9-23' ? roma : albums[path];
+  const id = path.replaceAll('/', '-');
+  const prefix = path === 'roma-9-23' ? 'roma' : id;
+  return {
+    id, name, kind: 'folder',
+    files: frames.map(({file, ...frame}): Artwork => {
+      const key = file.split('.')[0];
+      return {
+        ...frame, kind: 'picture', id: prefix + '-' + key, name: key,
+        title: name + ' / ' + key, src: files + path + '/' + file,
+      };
+    }),
+  };
+}
+
+const greenpoint = album('greenpoint-13-06-26', 'greenpoint 13.06.26');
+function clip(name: string, alt: string, portrait = false): Clip {
+  const path = files + greenpoint.id + '/' + name;
+  return {
+    kind: 'clip', id: greenpoint.id + '-' + name, name, alt, portrait,
+    title: greenpoint.name + ' / ' + name, src: path + '.mp4', poster: path + '.webp',
+  };
+}
+greenpoint.files.push(
+  clip('freetown', 'The camera pans from the sea across a sandy beach to palms and green mountains.'),
+  clip('if', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
+);
+
+const newHollywood: Folder = {
+  id: 'new-hollywood', name: 'new hollywood', kind: 'folder',
+  files: [
+    {
+      kind: 'picture', id: 'new-hollywood-portrait', name: 'portrait', title: 'new hollywood',
+      src: files + 'new-hollywood/portrait.webp', alt: 'Two men under the trees on a rooftop at dusk.',
+    },
+    ...clippings.map((article): Clipping => ({...article, kind: 'article'})),
+  ],
+};
 
 export const desktopItems: NetworkItem[] = [
   {
@@ -38,16 +83,7 @@ export const desktopItems: NetworkItem[] = [
     // Include the PDF revision in the scan path so cached pages never cross editions.
     src: files + 'passmore.webp', pageFolder: 'passmore-980d59f9', pages: 59, width: 1720, height: 2710,
   },
-  {
-    id: 'roma-9-23', kind: 'folder', name: 'roma 9.23',
-    files: roma.map(({file, alt}) => {
-      const frame = file.split('.')[0];
-      return {
-        id: 'roma-' + frame, kind: 'picture', name: frame, title: 'roma 9.23 / ' + frame,
-        src: rome + file, thumb: rome + 'thumbs/' + file, alt,
-      };
-    }),
-  },
+  album('roma-9-23', 'roma 23.09.26'),
   {
     id: 'sketches', kind: 'folder', name: 'sketches',
     files: [1, 2, 3, 4, 5].map(n => ({
@@ -72,12 +108,30 @@ export const desktopItems: NetworkItem[] = [
     id: 'waimea', kind: 'picture', name: 'waimea', title: 'waimea',
     src: files + 'waimea.webp', alt: 'A red dirt path through trees overlooking Waimea under a lavender sky.',
   },
+  newHollywood,
+  {
+    id: 'birth', kind: 'picture', name: 'birth', title: 'birth',
+    src: files + 'birth.webp', alt: 'A break in the white clouds reveals a patch of blue sky.',
+  },
+  album('rebirth-photos', 'rebirth'),
+  album('hollywood', 'hollywood'),
+  album('freetown-01-03-25', 'freetown 01.03.25'),
+  album('birds', 'birds'),
+  {
+    id: 'freetown-sunset', kind: 'picture', name: 'freetown sunset', title: 'freetown sunset',
+    src: files + 'freetown-sunset.webp', alt: 'A golden sun above the ocean, with a lifeguard tower silhouetted on the beach.',
+  },
+  album('camporella-centrale', 'camporella centrale'),
+  album('open-city-19-10-25', 'open city 19.10.25'),
+  greenpoint,
 ];
 
 // Folders occupy one stop each. Their contents stay in their own window.
 const sequence = [
-  'ghost-town', 'anarchia', 'roma-9-23', 'rebirth', 'speranza', 'sketches',
-  'conamore', 'camporella-boardwalk', 'passmore', 'facce', 'notes', 'waimea', 'throwaways',
+  'ghost-town', 'anarchia', 'roma-9-23', 'birth', 'new-hollywood', 'rebirth',
+  'birds', 'speranza', 'sketches', 'rebirth-photos', 'conamore', 'camporella-boardwalk',
+  'camporella-centrale', 'passmore', 'open-city-19-10-25', 'facce', 'notes',
+  'hollywood', 'freetown-sunset', 'freetown-01-03-25', 'waimea', 'greenpoint-13-06-26', 'throwaways',
 ];
 const position = new Map(sequence.map((id, i) => [id, i]));
 export const networkFiles = [...desktopItems]

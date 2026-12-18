@@ -14,8 +14,10 @@ const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archiv
 const icons = [
   'ghost town.mp4', 'field notes', 'anarchia',
   'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
-  'roma 9.23', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
-  'facce', 'waimea',
+  'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
+  'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
+  'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
+  'open city 19.10.25', 'greenpoint 13.06.26',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
@@ -44,7 +46,7 @@ function measure(source) {
   const near = (a, b) => Math.abs(a - b) < 1.1;
   for (const [width, height, instagram] of [
     [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
-    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936],
+    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936], [768,1024], [1024,768], [1440,900],
   ]) {
     const key = width + 'x' + height + (instagram ? '-ig' : '');
     function check(ok, label) {
@@ -81,10 +83,11 @@ function measure(source) {
 
     function checkIcons() {
       const tiles = Array.from(grid.children, rect);
-      check(tiles.length === 13, 'missing file');
+      check(tiles.length === 23, 'missing file');
       for (let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const label = rect(grid.children[i].lastElementChild);
+        check(label.top >= tile.top - 1 && label.bottom <= tile.bottom + 1, 'filename too tall ' + i);
         check(label.left >= tile.left - 1 && label.right <= tile.right + 1, 'filename outside tile');
         for (const other of tiles.slice(i + 1)) {
           check(tile.right <= other.left + 1 || other.right <= tile.left + 1 ||
@@ -149,8 +152,8 @@ function measure(source) {
         '<figcaption class="preview-title">camporella boardwalk</figcaption></figure></div>';
       grid.after(dialog);
       dialog.showModal();
-      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea']) {
-        const landscape = name === 'facce' || name === 'waimea';
+      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'birth', 'freetown-sunset']) {
+        const landscape = ['facce', 'waimea', 'birth', 'freetown-sunset'].includes(name);
         dialog.querySelector('img').dataset.file = name;
         const photo = rect(dialog.querySelector('.network-image'));
         const close = rect(dialog.querySelector('button'));
@@ -161,6 +164,44 @@ function measure(source) {
         check(near(photo.left + photo.width / 2, box.left + box.width / 2) &&
           near(photo.top + photo.height / 2, box.top + box.height / 2), name + ' off-center');
       }
+      // Check the actual bounds after rotation, including the two vertical
+      // frames stored sideways and both orientations of Greenpoint video.
+      dialog.dataset.view = 'inside';
+      for (const [kind, shape, clockwise] of [
+        ['picture', 'landscape'], ['picture', 'portrait'], ['picture', 'portrait', true],
+        ['clip', 'landscape'], ['clip', 'portrait'],
+      ]) {
+        const media = kind === 'clip' ? '<video controls></video>' : '<img class="' + (clockwise ? 'frame-clockwise' : '') + '" alt="">';
+        dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
+          '<div class="network-image network-image-' + kind + '" data-frame="' + shape + '">' + media +
+          '<button class="file-close">×</button></div><figcaption class="preview-title">camporella centrale / P1000180</figcaption></figure>' +
+          '<div class="photo-controls"><button>←</button><span>6 / 89</span><button>→</button></div></div>';
+        const bounds = rect(dialog.querySelector('.network-image'));
+        const visual = rect(dialog.querySelector('img, video'));
+        const close = rect(dialog.querySelector('.file-close'));
+        const controls = rect(dialog.querySelector('.photo-controls'));
+        const caption = rect(dialog.querySelector('figcaption'));
+        check(bounds.width > 0 && bounds.height > 0 &&
+          near(bounds.width, bounds.height * (shape === 'portrait' ? 3/4 : 4/3)), kind + ' ' + shape + ' aspect ratio');
+        check(near(bounds.width, visual.width) && near(bounds.height, visual.height), kind + ' media clipped');
+        check(close.top >= box.top - 1 && close.left >= box.left - 1 &&
+          Math.max(visual.bottom, caption.bottom) <= controls.top + 1, kind + ' overlaps controls');
+      }
+
+      dialog.dataset.view = 'article';
+      dialog.innerHTML = '<div class="file-photo"><div class="network-clipping">' +
+        '<div class="clipping-bar"><button class="file-close">×</button><span>new hollywood</span>' +
+        '<div class="page-controls zoom-controls"><button>−</button><button>100%</button><button>+</button></div></div>' +
+        '<article class="clipping-paper"><div style="font-size:180%"><h2><mark>HOLLYWOOD IS CRUMBLING RIGHT BEFORE OUR EYES</mark></h2>' +
+        '<p>' + 'This is a longer sample paragraph. '.repeat(100) + '</p></div></article></div>' +
+        '<div class="photo-controls"><button>←</button><div class="clipping-links">' +
+        ['portrait', 'TIME ’60', 'TIME ’81', 'Telegraph', 'Fast Company'].map(name => '<button>' + name + '</button>').join('') +
+        '</div><select class="clipping-menu"><option>portrait + 4 articles</option></select><button>→</button></div></div>';
+      const paper = dialog.querySelector('.clipping-paper');
+      paper.scrollTop = 100;
+      check(paper.scrollTop > 0 && paper.scrollWidth <= paper.clientWidth + 1, 'article overflow at large type');
+      const nav = rect(dialog.querySelector('.photo-controls'));
+      check(rect(paper).bottom <= nav.top + 1 && nav.bottom <= height && nav.left >= 0 && nav.right <= width, 'article navigation clipped');
       dialog.close();
       dialog.remove();
     }
@@ -179,7 +220,10 @@ function measure(source) {
       const boxes = entries.map(rect);
       const art = entries.map(item => rect(item.firstElementChild));
       const labels = entries.map(item => rect(item.lastElementChild));
-      const rowLengths = area.height <= 310 && width >= 520 ? [7, 6] : [3, 3, 4, 3];
+      // On a 568×256 screen the remaining 130px fit three 43⅓px rows.
+      const rowLengths = width >= 520 && area.height <= 310 ? [8, 8, 7]
+        : width < 390 && area.height < 260 ? [5, 5, 5, 5, 3]
+        : width >= 520 || area.height < 260 ? [6, 6, 6, 5] : [4, 4, 4, 4, 4, 3];
       main.focus({preventScroll:true});
       check(style(main).outlineStyle === 'none', 'full-width outline');
       grid.scrollTop = 100;
@@ -200,7 +244,7 @@ function measure(source) {
             'unequal tap targets');
           check(near(art[i].top, art[first].top) && near(labels[i].top, labels[first].top), 'uneven row');
           check(art[i].top >= boxes[i].top - 1 && labels[i].bottom <= boxes[i].bottom + 1 &&
-            art[i].width > 17 && boxes[i].height >= 44, 'cropped icon or label');
+            art[i].width > 17 && boxes[i].height >= Math.min(44, area.height / rowLengths.length) - .1, 'cropped icon or label');
         }
         first += length;
       }

@@ -82,7 +82,7 @@
   overflow: hidden;
 }
 .desk-picture { width: 88%; aspect-ratio: 1; border-radius: .025em; }
-.desk-picture:has([data-file="waimea"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
 .desk-picture img[data-file="facce"], .network-image-picture img[data-file="facce"] { object-position: 79% center; }
 /* Lift only the on-screen exposure of this very dark frame. */
 .network-archive-page img[data-file="speranza"] { filter: brightness(2.4); }
@@ -134,8 +134,14 @@
   letter-spacing: -.075em;
 }
 
-/* Preserve the scattered desktop and give new items their own cells. */
-@container (min-width: 900px) and (min-height: 465px) {
+/* Each desktop file has its own cell. Keep the first thirteen in place. */
+@container (width > 760px) and (height >= 465px) {
+  .network-desktop {
+    --icon: min(84px, 6.4vw, 18cqh - 42px);
+    overflow: clip;
+    touch-action: pinch-zoom;
+  }
+  .network-desktop > .desk-file { font-size: clamp(11px, 1.32vw, 13px); gap: min(1cqh, 7px); }
   .network-desktop > :nth-child(1) { grid-area: 1/2; }
   .network-desktop > :nth-child(2) { grid-area: 3/1; }
   .network-desktop > :nth-child(3) { grid-area: 4/3; }
@@ -149,92 +155,74 @@
   .network-desktop > :nth-child(11) { grid-area: 4/7; }
   .network-desktop > :nth-child(12) { grid-area: 5/1; }
   .network-desktop > :nth-child(13) { grid-area: 2/7; }
+  .network-desktop > :nth-child(14) { grid-area: 2/3; }
+  .network-desktop > :nth-child(15) { grid-area: 1/6; }
+  .network-desktop > :nth-child(16) { grid-area: 4/5; }
+  .network-desktop > :nth-child(17) { grid-area: 2/1; }
+  .network-desktop > :nth-child(18) { grid-area: 4/2; }
+  .network-desktop > :nth-child(19) { grid-area: 2/9; }
+  .network-desktop > :nth-child(20) { grid-area: 3/5; }
+  .network-desktop > :nth-child(21) { grid-area: 4/8; }
+  .network-desktop > :nth-child(22) { grid-area: 5/4; }
+  .network-desktop > :nth-child(23) { grid-area: 3/3; }
 }
 
-/* Two tracks per icon let a shorter row land between the icons above. */
-@container (min-width: 761px) and ((width < 900px) or (height < 465px)) {
+/* Reserve two lines beneath every icon so even long dates stay aligned.
+   Wrapping centers the short last row in portrait and landscape alike. */
+@container (width <= 760px) or (height < 465px) {
   .network-desktop {
-    --icon: clamp(36px, min(11vw, 16cqh), 68px);
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    padding: 2cqh 3vw;
-    column-gap: 4px;
-  }
-  .network-desktop > .desk-file { grid-column: span 2; font-size: 12px; }
-  .network-desktop > .desk-file:is(:nth-child(6), :nth-child(10)) { grid-column: 2 / span 2; }
-}
-@container (min-width: 761px) and (height < 305px) {
-  .network-desktop {
-    --icon: clamp(18px, calc(48cqh - 34px), 56px);
-    grid-template-columns: repeat(14, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-  .network-desktop > .desk-file { gap: 3px; font-size: 11px; }
-  .network-desktop > .desk-file:is(:nth-child(6), :nth-child(10)) { grid-column: span 2; }
-  .network-desktop > .desk-file:nth-child(8) { grid-column: 2 / span 2; }
-}
-
-/* Keep the phone icons fixed between the clocks and the view toggle.
-   Reserve two lines beneath every icon so long filenames don't shift a row. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 550px) {
-  .network-desktop {
-    --icon: min(64px, 16vw, calc((100cqh - var(--desk-inset, 0px)) / 4 - 44px));
+    --cols: 4;
+    --rows: 6;
+    --label-size: clamp(10px, 2.85vw, 12px);
+    --desk-height: min(100cqh - var(--desk-inset, 0px), var(--rows) * 112px);
+    --icon: clamp(18px, var(--desk-height) / var(--rows) - 2.4 * var(--label-size) - 10px, 62px);
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: center;
     flex: none;
     margin: auto;
-    width: min(100%, 420px);
-    height: min(100%, 140vw, 560px);
-    min-height: 0;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(0, 1fr));
-    gap: 6px 8px;
-    padding: 8px min(2.5vw, 12px);
+    width: min(100%, var(--cols) * 120px);
+    height: var(--desk-height);
+    padding: 0 min(1.5vw, 10px);
     overflow: clip;
     touch-action: pinch-zoom;
   }
-  .network-archive-page .network-desktop > .desk-file {
-    grid-area: auto / auto / auto / span 2;
+  .network-desktop > .desk-file {
+    flex: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--icon) 2.52em;
+    grid-template-rows: var(--icon) 2.4em;
     place-items: center;
     align-content: center;
-    gap: 4px;
-    width: 100%;
-    height: 100%;
+    gap: 3px;
+    width: calc(100% / var(--cols));
+    height: calc(100% / var(--rows));
     min-width: 0;
     min-height: 0;
-    font-size: clamp(10px, 2.85vw, 12px);
+    font-size: var(--label-size);
+    line-height: 1.2;
   }
-  /* Three centered rows of three surround a four-icon third row. */
-  .network-archive-page .network-desktop > .desk-file:is(:first-child, :nth-child(4), :nth-child(11)) {
-    grid-column: 2 / span 2;
-  }
-  .network-desktop .desk-name { align-self: start; padding: 0 2px; max-width: 100%; }
-  @container (max-height: 310px) {
-    .network-desktop {
-      --icon: clamp(18px, calc(25cqh - 33px), 54px);
-      padding-block: 3px;
-      row-gap: 2px;
-    }
-    .network-archive-page .network-desktop > .desk-file { gap: 3px; font-size: 10px; }
-  }
-  @container (max-height: 310px) and (min-width: 520px) {
-    .network-desktop {
-      --icon: clamp(18px, calc(50cqh - 34px), 54px);
-      width: min(100%, 680px);
-      grid-template-columns: repeat(14, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      padding-inline: 8px;
-      column-gap: 4px;
-    }
-    .network-archive-page .network-desktop > .desk-file:is(:first-child, :nth-child(4), :nth-child(11)) {
-      grid-column: span 2;
-    }
-    .network-archive-page .network-desktop > .desk-file:nth-child(8) { grid-column: 2 / span 2; }
-  }
+  .network-desktop .desk-name { align-self: start; max-width: 100%; padding: 0 1px; text-wrap: balance; }
+}
+@container (width >= 520px) and (height > 310px) and ((width <= 760px) or (height < 465px)) {
+  .network-desktop { --cols: 6; --rows: 4; }
+}
+@container (width < 390px) and (height < 260px) {
+  .network-desktop { --cols: 5; --rows: 5; padding-inline: 1px; }
+}
+@container (390px <= width < 520px) and (height < 260px) {
+  .network-desktop { --cols: 6; --rows: 4; }
+}
+@container (width >= 520px) and (height <= 310px) {
+  .network-desktop { --cols: 8; --rows: 3; --label-size: clamp(10px, 1.6vw, 12px); padding-inline: 4px; }
+}
+@container (height <= 160px) or ((width < 520px) and (height <= 310px)) {
+  .network-desktop { --label-size: 10px; }
+  .network-desktop > .desk-file { grid-template-rows: var(--icon) 2.2em; gap: 2px; line-height: 1.1; }
 }
 
-/* Account for the taller top chrome without changing the wallpaper or reader. */
+/* Keep the same optical lift on portrait phones as the previous desktop. */
 @media (max-width: 760px) and (orientation: portrait) {
   @container (height > 310px) {
     .network-archive-page:has(> .network-desktop) {
@@ -398,7 +386,7 @@
   height: min(61cqh, 460px);
 }
 .network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
-.network-image-picture:has([data-file^="roma-"],[data-file="waimea"],[data-file="facce"]) {
+.network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) {
   aspect-ratio: 4/3;
   width: min(100%, 86cqh, 720px);
 }
@@ -425,7 +413,7 @@
   -webkit-touch-callout: none;
 }
 .network-image-picture img { object-fit: cover; }
-.network-image-picture:has([data-file^="roma-"],[data-file="waimea"]) img { object-fit: contain; }
+.network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
   background: #fff;
@@ -497,13 +485,13 @@
     max-height: calc(100cqh - 57px);
     max-width: 100%;
   }
-  .network-preview .network-image-picture:not(:has([data-file^="roma-"],[data-file="waimea"],[data-file="facce"])) {
+  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"])) {
     width: min(100%, 56cqh, calc(100cqh - 57px));
   }
   .network-preview .preview-title { align-self: end; }
   .network-action { align-self: start; }
   .file-photo { padding-block: 4px 44px; }
-  .file-photo .file-close { top: 0; left: -36px; }
+  .file-photo .file-close { top: 0; left: max(-36px, -5vw); }
 }
 /* Keep the photo centered even when the caption or close button is taller. */
 .network-window[data-view="picture"] .file-photo { padding-block: 0; }
@@ -522,8 +510,142 @@
   width: min(100%, 56cqh, 440px, 100cqh - 62px);
   max-height: none;
 }
-.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="facce"]) {
+.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) {
   width: min(100%, 86cqh, 720px, (100cqh - 62px) * 4 / 3);
+}
+
+/* One frame per exposure, sized like Roma. Preserve nonstandard camera ratios. */
+.network-window .network-image[data-frame] {
+  width: min(100%, 86cqh, 720px);
+  aspect-ratio: 4 / 3;
+}
+.network-window .network-image[data-frame="portrait"] {
+  width: min(100%, 48.375cqh, 405px);
+  aspect-ratio: 3 / 4;
+}
+.network-image[data-frame] img, .network-image[data-frame] video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+/* This camera stored some vertical exposures flat with no rotation tag. */
+.network-image[data-frame] img.frame-clockwise {
+  width: 133.33333%;
+  height: 75%;
+  max-width: none;
+  transform: rotate(90deg);
+}
+.network-image-clip { touch-action: manipulation; }
+@container (height < 415px) {
+  .network-window .network-image[data-frame="portrait"] {
+    width: min(100%, 48.375cqh, (100cqh - 110px) * .75);
+  }
+  .network-window .network-image[data-frame="landscape"] {
+    width: min(100%, 86cqh, (100cqh - 110px) * 4 / 3);
+  }
+}
+@container (height < 290px) {
+  .network-window .network-image[data-frame="portrait"] { width: min(100%, (100cqh - 57px) * .75); }
+  .network-window .network-image[data-frame="landscape"] { width: min(100%, (100cqh - 57px) * 4 / 3); }
+}
+
+/* The portrait and the four clippings share one strip of file controls. */
+.clipping-links { display: flex; gap: 16px; }
+.clipping-links button { width: auto; font-size: 13px; white-space: nowrap; }
+.clipping-links button:is(:hover, [aria-current]) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: #b94a7b;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.clipping-links button[aria-current] { font-weight: bold; }
+.clipping-menu {
+  display: none;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  width: min(23ch, 96vw - 104px);
+  text-align: center;
+  font: bold 12px/1.3 var(--mono);
+  height: 40px;
+}
+@media (max-width: 570px) {
+  .clipping-links { display: none; }
+  .clipping-menu { display: block; }
+}
+.network-window[data-view="article"] .file-photo {
+  width: min(96vw, 683px);
+  height: min(92dvh, 1050px);
+  display: grid;
+  grid-template: minmax(0, 1fr) 46px / 100%;
+  padding: 0;
+  touch-action: pan-y pinch-zoom;
+  user-select: text;
+  color: var(--ink);
+  background: #fffefb;
+  box-shadow: 0 3px 14px #50271136;
+}
+.network-window[data-view="article"] .photo-controls {
+  position: static;
+  border-top: 1px solid #16161622;
+}
+.network-clipping {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font: 15px/1.55 var(--mono);
+}
+.clipping-bar {
+  display: flex;
+  align-items: center;
+  font: bold 12px/1.25 var(--mono);
+  flex: none;
+}
+.clipping-bar .zoom-controls { margin-left: auto; }
+.file-photo .clipping-bar .file-close { position: static; }
+.clipping-paper {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+  scrollbar-color: #efa2c4 transparent;
+  padding: 10px clamp(22px, 5vw, 56px) 48px;
+}
+.clipping-paper:focus-visible { outline: 1px solid var(--pink); outline-offset: -2px; }
+.clipping-source, .clipping-paper footer {
+  border-top: 1px solid;
+  padding-top: 8px;
+  font: 12px/1.4 var(--mono);
+}
+.clipping-source { display: flex; justify-content: space-between; }
+.clipping-source a:hover { color: #aa3267; }
+.clipping-paper h2 {
+  margin: 1.15em 0 .85em;
+  font: bold 1.62em/1.16 var(--mono);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.clipping-paper .clipping-author { font-weight: bold; font-size: .9em; margin: -.4em 0 2em; }
+.clipping-paper p { margin: 0 0 1.2em; overflow-wrap: anywhere; }
+.clipping-paper mark {
+  color: inherit;
+  background: #f5b5d3;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.clipping-paper h2 mark { background: var(--pink); }
+.clipping-paper footer { margin-top: 3em; font-size: 11px; }
+@media (max-width: 520px) {
+  .network-clipping { font-size: 14px; }
+  .clipping-paper h2 { font-size: 1.42em; }
+  .clipping-paper { padding-top: 5px; }
 }
 
 /* The same grid fixes the center of the film or map in both states. */
