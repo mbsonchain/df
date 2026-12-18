@@ -1,5 +1,6 @@
 import {archiveWorks} from '~/content/desert';
 import type {Project} from '~/content/network-files';
+import {networkImage} from '~/lib/network-images';
 
 // The collapsed and open layouts share the same center cell and media dimensions.
 export function NetworkProject({file, expanded, active = expanded, onToggle}: {
@@ -7,7 +8,7 @@ export function NetworkProject({file, expanded, active = expanded, onToggle}: {
 }) {
   const work = archiveWorks.find(entry => entry.id === file.id)!;
   const image = <>
-    <img {...{fetchpriority: active ? 'high' : 'auto'}} src={file.src} data-file={file.id}
+    <img {...{fetchpriority: active ? 'high' : 'auto'}} {...networkImage(file.src)} data-file={file.id}
       loading={active ? 'eager' : 'lazy'} alt="" draggable={false}/>
     {file.kind === 'app' && <b aria-hidden="true">CONAMORE</b>}
   </>;

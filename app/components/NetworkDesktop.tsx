@@ -1,10 +1,10 @@
 import {desktopItems, type NetworkItem, type OpenFile} from '~/content/network-files';
-import {prepareFile} from '~/lib/network-images';
+import {networkImage, prepareFile} from '~/lib/network-images';
 
 function Icon({item}: {item: NetworkItem}) {
   if (item.kind === 'folder') return <span className="desk-folder"/>;
   return <span className={'desk-' + item.kind}>
-    <img data-file={item.id} src={'thumb' in item && item.thumb ? item.thumb : item.src} alt="" draggable={false}/>
+    <img data-file={item.id} {...networkImage('thumb' in item && item.thumb ? item.thumb : item.src, true)} alt="" draggable={false}/>
     {item.kind === 'app' && <b>CONAMORE</b>}
   </span>;
 }

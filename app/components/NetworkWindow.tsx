@@ -2,7 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
 import {FileButton} from './NetworkDesktop';
 import {NetworkProject} from './NetworkProject';
-import {canPrefetch, pageImage, prepareImage} from '~/lib/network-images';
+import {canPrefetch, networkImage, pageImage, prepareImage} from '~/lib/network-images';
 
 type Close = () => void;
 
@@ -91,8 +91,8 @@ function Photo({file, close, folder, index = 0, select}: {
       <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
         {shown.kind === 'clip'
           ? <video key={shown.id} autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback
-              preload="auto" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
-          : <img {...{fetchpriority: 'high'}} data-file={shown.id} src={shown.src} alt={shown.alt} draggable={false}
+              preload="auto" src={shown.src} poster={networkImage(shown.poster).src} aria-label={shown.alt}/>
+          : <img {...{fetchpriority: 'high'}} data-file={shown.id} {...networkImage(shown.src)} alt={shown.alt} draggable={false}
               className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
         <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
       </div>
