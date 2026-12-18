@@ -4,7 +4,7 @@ import {archiveWorks} from './desert';
 type Entry = {id: string; name: string; title: string};
 export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string};
 export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string};
-export type Reading = Entry & {kind: 'pdf'; src: string; pages: number; width: number; height: number};
+export type Reading = Entry & {kind: 'pdf'; src: string; pageFolder: string; pages: number; width: number; height: number};
 export type Folder = {kind: 'folder'; id: string; name: string; files: Artwork[]};
 export type NetworkItem = Project | Reading | Artwork | Folder;
 export type OpenFile = (file: NetworkItem) => void;
@@ -27,7 +27,7 @@ export const desktopItems: NetworkItem[] = [
   },
   {
     id: 'rebirth', kind: 'pdf', name: 'Rebirth.pdf', title: 'Rebirth',
-    src: files + 'rebirth.webp', pages: 21, width: 1344, height: 1764,
+    src: files + 'rebirth.webp', pageFolder: 'rebirth', pages: 21, width: 1344, height: 1764,
   },
   {
     id: atlas.id, kind: 'app', name: 'visit CONAMORE', title: 'visit CONAMORE',
@@ -35,7 +35,8 @@ export const desktopItems: NetworkItem[] = [
   },
   {
     id: 'passmore', kind: 'pdf', name: 'passmore - fascism', title: 'passmore - fascism',
-    src: files + 'passmore.webp', pages: 59, width: 1720, height: 2710,
+    // Include the PDF revision in the scan path so cached pages never cross editions.
+    src: files + 'passmore.webp', pageFolder: 'passmore-980d59f9', pages: 59, width: 1720, height: 2710,
   },
   {
     id: 'roma-9-23', kind: 'folder', name: 'roma 9.23',

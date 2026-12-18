@@ -139,7 +139,7 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       }
     }}>
       {Array.from({length: file.pages}, (_, i) =>
-        <img key={i} src={'/network-files/pages/' + file.id + '/' + (i + 1) + '.svg'}
+        <img key={i} src={'/network-files/pages/' + file.pageFolder + '/' + (i + 1) + '.svg'}
           alt={file.title + ', page ' + (i + 1)} width={file.width} height={file.height} style={{width: zoom + '%'}}
           draggable={false} loading={i === 0 ? 'eager' : 'lazy'}/>)}
     </div>
