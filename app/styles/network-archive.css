@@ -259,6 +259,9 @@
   width: var(--stage-width, 100%);
   bottom: auto;
   height: var(--stage-height, 100dvh);
+  /* Keep the media centered on the same track as its View One preview.
+     The description must never enlarge the dialog's implicit row. */
+  grid-template: 100% / 100%;
   container-type: size;
 }
 .network-archive-page:has(.network-window[open]) > .desert-feed { opacity: 0; }
@@ -510,6 +513,13 @@
   font: 14px/1.45 var(--mono);
 }
 .project-copy p { margin: 5px auto 0; max-width: 60ch; }
+@container (height >= 345px) {
+  .is-open .project-copy {
+    max-height: calc(100% + min(9cqh, 60px));
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+}
 .project-copy .network-action {
   display: inline-flex;
   min-height: 40px;
@@ -527,16 +537,16 @@
 @container (height < 345px) and (min-width: 485px) {
   .network-project {
     grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
-    grid-template-rows: 1fr auto 1fr;
+    grid-template-rows: minmax(0, 1fr);
     column-gap: 16px;
     padding: 0 0 32px;
     width: min(calc(100% - 24px), 760px);
   }
-  .network-project .network-image { grid-area: 1/1/4; }
+  .network-project .network-image { grid-area: 1/1; }
   .network-project .network-image-film { width: min(100%, calc((100cqh - 44px) * 16 / 9)); }
   .network-project .network-image-app { width: min(100%, calc(100cqh - 48px), 210px); }
   .project-copy {
-    grid-area: 1/2/4;
+    grid-area: 1/2;
     align-self: center;
     padding: 0;
     font: 11px/1.25 var(--mono);

@@ -91,12 +91,52 @@ function measure(source) {
         }
       }
     }
+    // Measure both sides of the transition. A longer caption used to enlarge
+    // the dialog's grid row and push the player away from the original poster.
+    function checkProjects() {
+      const feed = doc.createElement('div');
+      feed.className = 'desert-feed';
+      grid.replaceWith(feed);
+      for (const kind of ['film', 'app']) {
+        const media = 'network-image network-image-' + kind;
+        const preview = '<button class="' + media + '"></button>';
+        const expanded = kind === 'film'
+          ? '<div class="' + media + '"><div class="formal-video-wrap"><video class="formal-video" controls></video></div></div>'
+          : '<a class="' + media + '" href="#"></a>';
+        feed.innerHTML = '<article class="desert-entry" data-kind="' + kind + '">' +
+          '<div class="network-project">' + preview + '<div class="project-copy"><h2>project</h2>' +
+          '<button class="network-action">about</button></div></div></article>';
+        const before = rect(feed.querySelector('.network-image'));
+        const dialog = doc.createElement('dialog');
+        dialog.className = 'network-window';
+        dialog.dataset.view = kind;
+        const box = rect(main);
+        for (const key of ['top', 'left', 'width', 'height']) {
+          dialog.style.setProperty('--stage-' + key, box[key] + 'px');
+        }
+        dialog.innerHTML = '<div class="network-project is-open"><div class="project-heading">' +
+          '<button class="file-close">×</button><span>project</span></div>' + expanded +
+          '<div class="project-copy"><h2>project</h2><p>' + 'Explore CONAMORE by road, rail and ferry. '.repeat(3) +
+          '</p><a class="network-action" href="#">open</a></div></div>';
+        feed.after(dialog);
+        dialog.showModal();
+        const after = rect(dialog.querySelector(kind === 'film' ? 'video' : '.network-image'));
+        for (const key of ['top', 'left', 'width', 'height']) {
+          check(before[key] > 0 && near(before[key], after[key]),
+            kind + ' ' + key + ' shifted from ' + before[key] + ' to ' + after[key]);
+        }
+        dialog.close();
+        dialog.remove();
+      }
+      feed.replaceWith(grid);
+    }
     checkIcons();
     if (width > 760) {
       check(style(print).imageRendering === 'auto', 'desktop print changed');
       const [first, second] = [...grid.children].map(rect);
       check(style(grid).gridTemplateColumns.split(' ').length === 9 &&
         first.top < second.top && second.left < first.left, 'desktop scatter');
+      checkProjects();
     } else {
       const original = backdrop();
       const area = rect(main);
@@ -141,6 +181,7 @@ function measure(source) {
       feed.replaceWith(grid);
       check(backdrop() === original && near(rect(grid.firstElementChild).top, boxes[0].top),
         'wallpaper or icons shift on return');
+      checkProjects();
 
       main.parentElement.classList.remove('is-desert-archive');
       main.innerHTML = '<section class="network-page desert-camo"><div class="network-end-card">FORMAL</div><a href="#">join</a></section>';
