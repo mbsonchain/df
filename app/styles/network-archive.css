@@ -82,6 +82,10 @@
   overflow: hidden;
 }
 .desk-picture { width: 88%; aspect-ratio: 1; border-radius: .025em; }
+.desk-picture:has([data-file="waimea"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture img[data-file="facce"], .network-image-picture img[data-file="facce"] { object-position: 79% center; }
+/* Lift only the on-screen exposure of this very dark frame. */
+.network-archive-page img[data-file="speranza"] { filter: brightness(2.4); }
 .desk-picture img[data-file="camporella-boardwalk"],
 .network-image-picture img[data-file="camporella-boardwalk"] { object-position: 76% center; }
 .desk-pdf {
@@ -143,29 +147,31 @@
   .network-desktop > :nth-child(9) { grid-area: 5/8; }
   .network-desktop > :nth-child(10) { grid-area: 1/5; }
   .network-desktop > :nth-child(11) { grid-area: 4/7; }
+  .network-desktop > :nth-child(12) { grid-area: 5/1; }
+  .network-desktop > :nth-child(13) { grid-area: 2/7; }
 }
 
 /* Two tracks per icon let a shorter row land between the icons above. */
 @container (min-width: 761px) and ((width < 900px) or (height < 465px)) {
   .network-desktop {
     --icon: clamp(36px, min(11vw, 16cqh), 68px);
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));
     padding: 2cqh 3vw;
     column-gap: 4px;
   }
   .network-desktop > .desk-file { grid-column: span 2; font-size: 12px; }
-  .network-desktop > .desk-file:nth-child(9) { grid-column: 2 / span 2; }
+  .network-desktop > .desk-file:is(:nth-child(6), :nth-child(10)) { grid-column: 2 / span 2; }
 }
 @container (min-width: 761px) and (height < 305px) {
   .network-desktop {
     --icon: clamp(18px, calc(48cqh - 34px), 56px);
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(14, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
   .network-desktop > .desk-file { gap: 3px; font-size: 11px; }
-  .network-desktop > .desk-file:nth-child(9) { grid-column: span 2; }
-  .network-desktop > .desk-file:nth-child(7) { grid-column: 2 / span 2; }
+  .network-desktop > .desk-file:is(:nth-child(6), :nth-child(10)) { grid-column: span 2; }
+  .network-desktop > .desk-file:nth-child(8) { grid-column: 2 / span 2; }
 }
 
 /* Keep the phone icons fixed between the clocks and the view toggle.
@@ -178,10 +184,10 @@
     width: min(100%, 420px);
     height: min(100%, 140vw, 560px);
     min-height: 0;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
-    gap: 6px 12px;
-    padding: 8px clamp(14px, 5vw, 24px);
+    gap: 6px 8px;
+    padding: 8px min(2.5vw, 12px);
     overflow: clip;
     touch-action: pinch-zoom;
   }
@@ -199,7 +205,10 @@
     min-height: 0;
     font-size: clamp(10px, 2.85vw, 12px);
   }
-  .network-archive-page .network-desktop > .desk-file:nth-child(10) { grid-column: 2 / span 2; }
+  /* Three centered rows of three surround a four-icon third row. */
+  .network-archive-page .network-desktop > .desk-file:is(:first-child, :nth-child(4), :nth-child(11)) {
+    grid-column: 2 / span 2;
+  }
   .network-desktop .desk-name { align-self: start; padding: 0 2px; max-width: 100%; }
   @container (max-height: 310px) {
     .network-desktop {
@@ -213,12 +222,15 @@
     .network-desktop {
       --icon: clamp(18px, calc(50cqh - 34px), 54px);
       width: min(100%, 680px);
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-columns: repeat(14, minmax(0, 1fr));
       grid-template-rows: repeat(2, minmax(0, 1fr));
-      column-gap: 6px;
+      padding-inline: 8px;
+      column-gap: 4px;
     }
-    .network-archive-page .network-desktop > .desk-file:nth-child(10) { grid-column: span 2; }
-    .network-archive-page .network-desktop > .desk-file:nth-child(7) { grid-column: 2 / span 2; }
+    .network-archive-page .network-desktop > .desk-file:is(:first-child, :nth-child(4), :nth-child(11)) {
+      grid-column: span 2;
+    }
+    .network-archive-page .network-desktop > .desk-file:nth-child(8) { grid-column: 2 / span 2; }
   }
 }
 
@@ -252,6 +264,19 @@
 }
 .network-window[open] { display: grid; place-items: center; }
 .network-window::backdrop { background: transparent; }
+/* Safari may focus the dialog itself after tapping its photo or a page edge.
+   Keep the focus marker on the controls instead of framing the whole stage. */
+.is-desert-archive #main,
+.network-archive-page :is(.desert-feed, .network-desktop, .network-window, .reader-pages) {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.network-archive-page .desert-feed:focus-visible .desert-steps a:not([aria-disabled="true"]),
+.network-window:focus-visible .file-close,
+.file-reader:has(.reader-pages:focus-visible) .page-controls select {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
 .network-window:is([data-view="picture"], [data-view="inside"], [data-view="film"], [data-view="app"]) {
   top: var(--stage-top, 0px);
   left: var(--stage-left, 0px);
@@ -373,7 +398,10 @@
   height: min(61cqh, 460px);
 }
 .network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
-.network-image-picture:has([data-file^="roma-"]) { aspect-ratio: 4/3; width: min(100%, 86cqh, 720px); }
+.network-image-picture:has([data-file^="roma-"],[data-file="waimea"],[data-file="facce"]) {
+  aspect-ratio: 4/3;
+  width: min(100%, 86cqh, 720px);
+}
 .network-image-film { background: black; }
 .network-image-film > span {
   position: absolute;
@@ -397,7 +425,7 @@
   -webkit-touch-callout: none;
 }
 .network-image-picture img { object-fit: cover; }
-.network-image-picture:has([data-file^="roma-"]) img { object-fit: contain; }
+.network-image-picture:has([data-file^="roma-"],[data-file="waimea"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
   background: #fff;
@@ -434,16 +462,6 @@
   left: -12px;
   z-index: 1;
 }
-/* Open a solo photo over its own icon, with room for the close button and title. */
-@container (height >= 290px) {
-  .network-window[data-view="picture"] .file-photo .network-preview {
-    --side: min(56cqh, 440px, 100cqw - 48px);
-    width: var(--side);
-    position: absolute;
-    left: clamp(24px, var(--file-x, 50cqw) - var(--side) / 2, 100cqw - var(--side) - 24px);
-    top: clamp(36px, var(--file-y, 50cqh) - var(--side) / 2, 100cqh - var(--side) - 48px);
-  }
-}
 .photo-controls, .page-controls {
   display: flex;
   align-items: center;
@@ -479,13 +497,33 @@
     max-height: calc(100cqh - 57px);
     max-width: 100%;
   }
-  .network-preview .network-image-picture:not(:has([data-file^="roma-"])) {
+  .network-preview .network-image-picture:not(:has([data-file^="roma-"],[data-file="waimea"],[data-file="facce"])) {
     width: min(100%, 56cqh, calc(100cqh - 57px));
   }
   .network-preview .preview-title { align-self: end; }
   .network-action { align-self: start; }
   .file-photo { padding-block: 4px 44px; }
   .file-photo .file-close { top: 0; left: -36px; }
+}
+/* Keep the photo centered even when the caption or close button is taller. */
+.network-window[data-view="picture"] .file-photo { padding-block: 0; }
+.network-window[data-view="picture"] .network-preview {
+  display: flex;
+  position: relative;
+  gap: 0;
+  width: min(100%, 720px);
+}
+.network-window[data-view="picture"] .preview-title {
+  position: absolute;
+  top: calc(100% + min(1.65cqh, 14px));
+  align-self: center;
+}
+.network-window[data-view="picture"] .network-image-picture {
+  width: min(100%, 56cqh, 440px, 100cqh - 62px);
+  max-height: none;
+}
+.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="facce"]) {
+  width: min(100%, 86cqh, 720px, (100cqh - 62px) * 4 / 3);
 }
 
 /* The same grid fixes the center of the film or map in both states. */
@@ -588,15 +626,24 @@
   height: min(91dvh, 1050px);
   max-height: 94dvh;
   overflow: hidden;
+  touch-action: auto;
 }
+.file-reader[data-document="rebirth"] {
+  width: min(96vw, 460px);
+  height: min(88dvh, 650px, calc(126vw + 90px));
+}
+.network-window[data-view="pdf"] { touch-action: auto; }
 .file-reader header {
   flex: none;
   display: flex;
   justify-content: space-between;
   padding-right: 2px;
 }
-.file-reader h2 { margin-right: auto; }
+.file-reader h2 { margin-right: auto; font-size: 12px; }
 .page-controls { gap: 0; }
+.page-controls button { width: 36px; }
+.zoom-controls { margin-inline: 5px; }
+.zoom-controls button:nth-child(2) { width: 44px; font-size: 12px; }
 .page-controls select {
   font: 12px/1.4 var(--mono);
   background: transparent;
@@ -608,17 +655,26 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-x pan-y pinch-zoom;
+  overflow-anchor: none;
   background: #ece9e6;
   scrollbar-width: thin;
 }
-.reader-pages img { display: block; width: 100%; height: auto; background: white; }
+.reader-pages img { display: block; max-width: none; margin-inline: auto; height: auto; background: white; }
 .reader-pages img + img { margin-top: 6px; }
-@media(max-width: 420px) {
-  .file-reader { width: 98vw; }
-  .file-reader h2 { font-size: 11px; }
-  .page-controls button { width: 36px; }
+@media(max-width: 500px) {
+  .file-reader header {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) max-content;
+    grid-template-rows: 36px 40px;
+    padding: 0 4px;
+  }
+  .file-reader h2 { grid-column: 2 / 4; margin: 0 44px 0 0; }
+  .file-reader .file-close { height: 36px; }
+  .page-controls { justify-self: end; }
+  .zoom-controls { grid-column: 1 / 3; justify-self: start; margin: 0; }
+  .page-controls button { height: 40px; }
   .page-controls select { font-size: 11px; }
 }

@@ -13,8 +13,9 @@ const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archiv
   .join('\n');
 const icons = [
   'ghost town.mp4', 'field notes', 'anarchia',
-  'Rebirth.pdf', 'visit CONAMORE', 'Passmore.pdf',
+  'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
   'roma 9.23', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
+  'facce', 'waimea',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
@@ -80,7 +81,7 @@ function measure(source) {
 
     function checkIcons() {
       const tiles = Array.from(grid.children, rect);
-      check(tiles.length === 11, 'missing file');
+      check(tiles.length === 13, 'missing file');
       for (let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const label = rect(grid.children[i].lastElementChild);
@@ -96,6 +97,7 @@ function measure(source) {
     function checkProjects() {
       const feed = doc.createElement('div');
       feed.className = 'desert-feed';
+      feed.tabIndex = 0;
       grid.replaceWith(feed);
       for (const kind of ['film', 'app']) {
         const media = 'network-image network-image-' + kind;
@@ -104,8 +106,9 @@ function measure(source) {
           ? '<div class="' + media + '"><div class="formal-video-wrap"><video class="formal-video" controls></video></div></div>'
           : '<a class="' + media + '" href="#"></a>';
         feed.innerHTML = '<article class="desert-entry" data-kind="' + kind + '">' +
-          '<div class="network-project">' + preview + '<div class="project-copy"><h2>project</h2>' +
-          '<button class="network-action">about</button></div></div></article>';
+          '<div class="network-project">' + preview + '<div class="project-copy"><h2>project</h2></div></div></article>';
+        feed.focus({preventScroll: true});
+        check(style(feed).outlineStyle === 'none', 'full-width feed focus outline');
         const before = rect(feed.querySelector('.network-image'));
         const dialog = doc.createElement('dialog');
         dialog.className = 'network-window';
@@ -120,6 +123,8 @@ function measure(source) {
           '</p><a class="network-action" href="#">open</a></div></div>';
         feed.after(dialog);
         dialog.showModal();
+        dialog.focus({preventScroll: true});
+        check(style(dialog).outlineStyle === 'none', 'full-width dialog focus outline');
         const after = rect(dialog.querySelector(kind === 'film' ? 'video' : '.network-image'));
         for (const key of ['top', 'left', 'width', 'height']) {
           check(before[key] > 0 && near(before[key], after[key]),
@@ -127,12 +132,12 @@ function measure(source) {
         }
         dialog.close();
         dialog.remove();
+        check(style(feed).outlineStyle === 'none', 'restored focus outline');
       }
       feed.replaceWith(grid);
     }
     function checkPhoto() {
       const box = rect(main);
-      if (box.height < 290) return; // Landscape phones use the side-by-side layout.
       const dialog = doc.createElement('dialog');
       dialog.className = 'network-window';
       dialog.dataset.view = 'picture';
@@ -140,25 +145,21 @@ function measure(source) {
         dialog.style.setProperty('--stage-' + key, box[key] + 'px');
       }
       dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
-        '<div class="network-image network-image-picture"><button class="file-close">×</button></div>' +
+        '<div class="network-image network-image-picture"><img alt=""><button class="file-close">×</button></div>' +
         '<figcaption class="preview-title">camporella boardwalk</figcaption></figure></div>';
       grid.after(dialog);
       dialog.showModal();
-      for (const i of [2, 8, 10]) {
-        const thumb = rect(grid.children[i].firstElementChild);
-        const x = thumb.left + thumb.width / 2;
-        const y = thumb.top + thumb.height / 2;
-        dialog.style.setProperty('--file-x', x - box.left + 'px');
-        dialog.style.setProperty('--file-y', y - box.top + 'px');
+      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea']) {
+        const landscape = name === 'facce' || name === 'waimea';
+        dialog.querySelector('img').dataset.file = name;
         const photo = rect(dialog.querySelector('.network-image'));
         const close = rect(dialog.querySelector('button'));
         const caption = rect(dialog.querySelector('figcaption'));
-        check(near(photo.width, photo.height) && photo.width > 0, 'photo must be square');
+        check(near(photo.width, photo.height * (landscape ? 4/3 : 1)) && photo.width > 0, name + ' proportions');
         check(close.top >= box.top && close.left >= box.left && caption.bottom <= box.bottom &&
           photo.right <= box.right, 'photo or controls clipped');
-        check(near(photo.left, Math.max(box.left + 24, Math.min(x - photo.width / 2, box.right - 24 - photo.width))) &&
-          near(photo.top, Math.max(box.top + 36, Math.min(y - photo.height / 2, box.bottom - 48 - photo.height))),
-          'photo moved away from its desktop icon');
+        check(near(photo.left + photo.width / 2, box.left + box.width / 2) &&
+          near(photo.top + photo.height / 2, box.top + box.height / 2), name + ' off-center');
       }
       dialog.close();
       dialog.remove();
@@ -178,7 +179,7 @@ function measure(source) {
       const boxes = entries.map(rect);
       const art = entries.map(item => rect(item.firstElementChild));
       const labels = entries.map(item => rect(item.lastElementChild));
-      const columns = area.height <= 310 && width >= 520 ? 6 : 3;
+      const rowLengths = area.height <= 310 && width >= 520 ? [7, 6] : [3, 3, 4, 3];
       main.focus({preventScroll:true});
       check(style(main).outlineStyle === 'none', 'full-width outline');
       grid.scrollTop = 100;
@@ -190,16 +191,20 @@ function measure(source) {
       check(near(center, area.top + area.height / 2 - lift), 'incorrect grid height adjustment');
       check(boxes[0].top >= area.top - 1 && boxes.at(-1).bottom <= area.bottom + 1,
         'tap targets outside available space');
-      for (let i = 0; i < entries.length; i++) {
-        const first = i - i % columns;
-        const last = Math.min(first + columns, entries.length) - 1;
+      let first = 0;
+      for (const length of rowLengths) {
+        const last = first + length - 1;
         check(near(boxes[first].left - area.left, area.right - boxes[last].right), 'row off-center');
-        check(near(boxes[i].width, boxes[0].width) && near(boxes[i].height, boxes[0].height),
-          'unequal tap targets');
-        check(near(art[i].top, art[first].top) && near(labels[i].top, labels[first].top), 'uneven row');
-        check(art[i].top >= boxes[i].top - 1 && labels[i].bottom <= boxes[i].bottom + 1 &&
-          art[i].width > 17 && boxes[i].height >= 44, 'cropped icon or label');
+        for (let i = first; i <= last; i++) {
+          check(near(boxes[i].width, boxes[0].width) && near(boxes[i].height, boxes[0].height),
+            'unequal tap targets');
+          check(near(art[i].top, art[first].top) && near(labels[i].top, labels[first].top), 'uneven row');
+          check(art[i].top >= boxes[i].top - 1 && labels[i].bottom <= boxes[i].bottom + 1 &&
+            art[i].width > 17 && boxes[i].height >= 44, 'cropped icon or label');
+        }
+        first += length;
       }
+      check(first === entries.length, 'unexpected item count');
 
       const feed = doc.createElement('div');
       feed.className = 'desert-feed';

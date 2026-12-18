@@ -19,7 +19,7 @@ function turnPage(feed: HTMLDivElement, direction: number) {
 }
 
 function FilePreview({file, onOpen}: {file: NetworkItem; onOpen: OpenFile}) {
-  if ('action' in file) {
+  if ('href' in file) {
     return <NetworkProject file={file} expanded={false} onToggle={() => onOpen(file)}/>;
   }
   if (file.kind === 'folder') {
@@ -34,7 +34,6 @@ function FilePreview({file, onOpen}: {file: NetworkItem; onOpen: OpenFile}) {
         <img src={file.src} alt="" loading="lazy" draggable={false}/>
       </span>
       <span id={'title-' + file.id} className="preview-title">{file.title}</span>
-      <span className="network-action">read PDF</span>
     </button>;
   }
   return <figure className="network-preview">

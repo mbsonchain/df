@@ -24,13 +24,19 @@ export function NetworkSheet({children}: {children: ReactNode}) {
     }
 
     alignSheet();
-    const frame = requestAnimationFrame(alignSheet);
-    window.addEventListener('pageshow', alignSheet);
-    window.addEventListener('resize', alignSheet);
+    let frame = requestAnimationFrame(alignSheet);
+    function scheduleAlign() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(alignSheet);
+    }
+    window.addEventListener('pageshow', scheduleAlign);
+    window.addEventListener('resize', scheduleAlign);
+    window.visualViewport?.addEventListener('resize', scheduleAlign);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('pageshow', alignSheet);
-      window.removeEventListener('resize', alignSheet);
+      window.removeEventListener('pageshow', scheduleAlign);
+      window.removeEventListener('resize', scheduleAlign);
+      window.visualViewport?.removeEventListener('resize', scheduleAlign);
     };
   }, [key]);
 

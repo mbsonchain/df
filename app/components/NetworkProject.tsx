@@ -24,10 +24,10 @@ export function NetworkProject({file, expanded, onToggle}: {
         : <a className={style} href={work.href} aria-label={work.linkLabel}>{image}</a>}
     <div className="project-copy">
       <h2 id={(expanded ? 'open-' : 'title-') + file.id}>{file.title}</h2>
-      {expanded ? <>
+      {expanded && <>
         <p>{work.description}</p>
-        <a className="network-action" href={work.href}>{work.linkLabel}</a>
-      </> : <button type="button" className="network-action" aria-haspopup="dialog" onClick={onToggle}>{file.action} →</button>}
+        {work.video && <a className="network-action" href={work.href}>{work.linkLabel}</a>}
+      </>}
     </div>
   </div>;
 }

@@ -2,7 +2,7 @@ import roma from './roma-9-23.json';
 import {archiveWorks} from './desert';
 
 type Entry = {id: string; name: string; title: string};
-export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string; action: string};
+export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string};
 export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string};
 export type Reading = Entry & {kind: 'pdf'; src: string; pages: number; width: number; height: number};
 export type Folder = {kind: 'folder'; id: string; name: string; files: Artwork[]};
@@ -18,7 +18,7 @@ const rome = files + 'roma-9-23/';
 export const desktopItems: NetworkItem[] = [
   {
     id: film.id, kind: 'film', name: 'ghost town.mp4', title: film.title,
-    src: film.cover!, href: '/network/archive/' + film.id, action: 'about the film',
+    src: film.cover!, href: '/network/archive/' + film.id,
   },
   {id: 'notes', kind: 'folder', name: 'field notes', files: []},
   {
@@ -31,11 +31,11 @@ export const desktopItems: NetworkItem[] = [
   },
   {
     id: atlas.id, kind: 'app', name: 'visit CONAMORE', title: 'visit CONAMORE',
-    src: art + 'conamore-transit-terrain.webp', href: '/network/archive/' + atlas.id, action: 'about the map',
+    src: art + 'conamore-transit-terrain.webp', href: '/network/archive/' + atlas.id,
   },
   {
-    id: 'passmore', kind: 'pdf', name: 'Passmore.pdf', title: 'Fascism — Kevin Passmore',
-    src: files + 'passmore.webp', pages: 87, width: 1720, height: 2710,
+    id: 'passmore', kind: 'pdf', name: 'passmore - fascism', title: 'passmore - fascism',
+    src: files + 'passmore.webp', pages: 59, width: 1720, height: 2710,
   },
   {
     id: 'roma-9-23', kind: 'folder', name: 'roma 9.23',
@@ -63,12 +63,20 @@ export const desktopItems: NetworkItem[] = [
     id: 'camporella-boardwalk', kind: 'picture', name: 'camporella boardwalk', title: 'camporella boardwalk',
     src: files + 'camporella-boardwalk.webp', alt: 'A line of lamps and winding trails of light along the boardwalk at night.',
   },
+  {
+    id: 'facce', kind: 'picture', name: 'facce', title: 'facce',
+    src: files + 'facce.webp', alt: 'Smiling faces painted on a concrete barrier beneath tall grass at sunset.',
+  },
+  {
+    id: 'waimea', kind: 'picture', name: 'waimea', title: 'waimea',
+    src: files + 'waimea.webp', alt: 'A red dirt path through trees overlooking Waimea under a lavender sky.',
+  },
 ];
 
 // Folders occupy one stop each. Their contents stay in their own window.
 const sequence = [
   'ghost-town', 'anarchia', 'roma-9-23', 'rebirth', 'speranza', 'sketches',
-  'conamore', 'camporella-boardwalk', 'passmore', 'notes', 'throwaways',
+  'conamore', 'camporella-boardwalk', 'passmore', 'facce', 'notes', 'waimea', 'throwaways',
 ];
 const position = new Map(sequence.map((id, i) => [id, i]));
 export const networkFiles = [...desktopItems]

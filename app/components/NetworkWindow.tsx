@@ -13,6 +13,8 @@ function Photo({file, close, folder, index = 0, select}: {
   file: Artwork; close: Close; folder?: Folder; index?: number; select?: (index: number) => void;
 }) {
   const swipe = useRef<{x: number; y: number} | null>(null);
+  const wheel = useRef({distance: 0, last: 0, turned: false});
+  const photos = file.kind === 'picture' && !!folder;
   const total = folder?.files.length ?? 1;
   const previous = folder?.files[index - 1];
   const next = folder?.files[index + 1];
@@ -24,7 +26,23 @@ function Photo({file, close, folder, index = 0, select}: {
     }
   }, [previous, next]);
 
-  return <div className="file-photo" onTouchStart={event => {
+  return <div className="file-photo" onWheel={event => {
+    if (!photos || !select || event.ctrlKey) return;
+    const now = performance.now();
+    const gesture = wheel.current;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
+    if (now - gesture.last > 140 || gesture.distance * delta < 0) {
+      gesture.distance = 0;
+      gesture.turned = false;
+    }
+    gesture.last = now;
+    gesture.distance += delta * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 100 : 1);
+    if (!gesture.turned && Math.abs(gesture.distance) >= 38) {
+      gesture.turned = true;
+      select(index + Math.sign(gesture.distance));
+    }
+  }} onTouchStart={event => {
     const touch = event.touches[0];
     swipe.current = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
   }} onTouchCancel={() => {swipe.current = null;}} onTouchEnd={event => {
@@ -33,12 +51,13 @@ function Photo({file, close, folder, index = 0, select}: {
     if (!start || !select || event.touches.length) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.3)) select(index + (dx < 0 ? 1 : -1));
+    if (photos && Math.abs(dy) > Math.max(42, Math.abs(dx))) select(index + (dy < 0 ? 1 : -1));
+    else if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.3)) select(index + (dx < 0 ? 1 : -1));
   }}>
     <figure className="network-preview">
       <div className={'network-image network-image-' + file.kind}>
         <img key={file.id} data-file={file.id} src={file.src} alt={file.alt} draggable={false}/>
-        <CloseButton label={folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
+        <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
       </div>
       <figcaption className="preview-title" aria-live="polite">{file.title}</figcaption>
     </figure>
@@ -53,6 +72,27 @@ function Photo({file, close, folder, index = 0, select}: {
 function Reader({file, close}: {file: Reading; close: Close}) {
   const scroller = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(100);
+  const position = useRef<{top: number; center: number} | null>(null);
+  function resize(value: number) {
+    const viewport = scroller.current;
+    const first = viewport?.firstElementChild;
+    if (!viewport || !first || zoom === value || value < 40 || value > 240) return;
+    // Keep the text at the top of the window in place across zoom levels.
+    position.current = {
+      top: viewport.scrollTop / (first.getBoundingClientRect().height + 6),
+      center: (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth,
+    };
+    setZoom(value);
+  }
+  useLayoutEffect(() => {
+    const viewport = scroller.current;
+    const first = viewport?.firstElementChild;
+    if (!viewport || !first || !position.current) return;
+    viewport.scrollTop = position.current.top * (first.getBoundingClientRect().height + 6);
+    viewport.scrollLeft = position.current.center * viewport.scrollWidth - viewport.clientWidth / 2;
+    position.current = null;
+  }, [zoom]);
   function go(number: number) {
     const viewport = scroller.current;
     const target = viewport?.children[number - 1];
@@ -61,8 +101,12 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       setPage(number);
     }
   }
-  return <div className="desk-window file-reader" onKeyDown={event => {
-    if (event.target instanceof HTMLSelectElement) return;
+  return <div className="desk-window file-reader" data-document={file.id} onKeyDown={event => {
+    if (event.target instanceof HTMLSelectElement || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (['+', '=', '-', '0'].includes(event.key)) {
+      event.preventDefault();
+      resize(event.key === '0' ? 100 : zoom + (event.key === '-' ? -20 : 20));
+    }
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       go(page + (event.key === 'ArrowRight' ? 1 : -1));
@@ -71,6 +115,11 @@ function Reader({file, close}: {file: Reading; close: Close}) {
     <header>
       <CloseButton label="Close document" close={close}/>
       <h2>{file.name}</h2>
+      <div className="page-controls zoom-controls">
+        <button type="button" aria-label="Zoom out" disabled={zoom === 40} onClick={() => resize(zoom - 20)}>−</button>
+        <button type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => resize(100)}>{zoom}%</button>
+        <button type="button" aria-label="Zoom in" disabled={zoom === 240} onClick={() => resize(zoom + 20)}>+</button>
+      </div>
       <div className="page-controls">
         <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => go(page - 1)}>←</button>
         <select aria-label="Page" value={page} onChange={event => go(Number(event.target.value))}>
@@ -83,14 +132,15 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       const viewport = event.currentTarget;
       const second = viewport.children[1];
       if (second instanceof HTMLElement && second.offsetTop > 0) {
-        const position = viewport.scrollTop + Math.min(viewport.clientHeight / 2, second.offsetTop / 2);
+        const step = second.getBoundingClientRect().height + 6;
+        const midpoint = viewport.scrollTop + Math.min(viewport.clientHeight / 2, step / 2);
         const atEnd = viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
-        setPage(atEnd ? file.pages : Math.min(file.pages, Math.floor(position / second.offsetTop) + 1));
+        setPage(atEnd ? file.pages : Math.min(file.pages, Math.floor(midpoint / step) + 1));
       }
     }}>
       {Array.from({length: file.pages}, (_, i) =>
         <img key={i} src={'/network-files/pages/' + file.id + '/' + (i + 1) + '.svg'}
-          alt={file.title + ', page ' + (i + 1)} width={file.width} height={file.height}
+          alt={file.title + ', page ' + (i + 1)} width={file.width} height={file.height} style={{width: zoom + '%'}}
           draggable={false} loading={i === 0 ? 'eager' : 'lazy'}/>)}
     </div>
   </div>;
@@ -102,8 +152,9 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   const dialog = useRef<HTMLDialogElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const lastThumb = useRef<number | undefined>(initialIndex);
-  const [index, setIndex] = useState(initialIndex ?? -1);
   const folder = item.kind === 'folder' ? item : undefined;
+  const direct = !!folder?.files.length && folder.files.every(file => file.kind === 'picture');
+  const [index, setIndex] = useState(initialIndex ?? (direct ? 0 : -1));
   const selected = folder?.files[index];
   function select(n: number) {
     if (folder?.files[n]) {
@@ -112,16 +163,13 @@ export function NetworkWindow({item, onClose, initialIndex}: {
     }
   }
   function close() {
-    if (selected) setIndex(-1);
+    if (selected && !direct) setIndex(-1);
     else onClose();
   }
 
   useLayoutEffect(() => {
     const el = dialog.current!;
     const main = el.closest('main')!;
-    const icon = item.kind === 'picture'
-      ? main.querySelector('.network-desktop img[data-file="' + CSS.escape(item.id) + '"]')
-      : null;
     // Match the exact viewport occupied by View One, including Safari's browser insets.
     function align() {
       const box = main.getBoundingClientRect();
@@ -129,23 +177,20 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       el.style.setProperty('--stage-left', box.left + 'px');
       el.style.setProperty('--stage-width', box.width + 'px');
       el.style.setProperty('--stage-height', box.height + 'px');
-      if (icon) {
-        const thumb = icon.getBoundingClientRect();
-        el.style.setProperty('--file-x', thumb.left + thumb.width / 2 - box.left + 'px');
-        el.style.setProperty('--file-y', thumb.top + thumb.height / 2 - box.top + 'px');
-      }
     }
     align();
     el.showModal();
     const observer = new ResizeObserver(align);
     observer.observe(main);
     window.addEventListener('scroll', align, {passive: true});
+    window.visualViewport?.addEventListener('resize', align);
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', align);
+      window.visualViewport?.removeEventListener('resize', align);
       el.close();
     };
-  }, [item.id, item.kind]);
+  }, []);
 
   const inPhoto = !!selected;
   useLayoutEffect(() => {
@@ -164,12 +209,13 @@ export function NetworkWindow({item, onClose, initialIndex}: {
     onClick={event => {if (event.target === event.currentTarget) close();}}
     onKeyDown={event => {
       if (!selected || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' ||
+          (direct && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) {
         event.preventDefault();
-        select(index + (event.key === 'ArrowRight' ? 1 : -1));
+        select(index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1));
       }
     }}>
-    {folder && <div className="desk-window file-folder" hidden={!!selected}>
+    {folder && !direct && <div className="desk-window file-folder" hidden={!!selected}>
       <header><CloseButton label="Close folder" close={onClose}/><h2>{folder.name}</h2></header>
       <div className="desk-contents" ref={grid}>{folder.files.map((file, i) =>
         <FileButton key={file.id} item={file} open={() => select(i)}/>)}</div>
