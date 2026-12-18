@@ -14,9 +14,10 @@ function CloseButton({label, close}: {label: string; close: Close}) {
 type Step = (delta: number) => void;
 
 function FileControls({folder, index, step}: {folder: Folder; index: number; step: Step}) {
-  return <div className="photo-controls">
+  return <div className="photo-controls" translate="no">
     <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => step(-1)}>←</button>
-    <span>{index + 1} / {folder.files.length}</span>
+    {/* Replace the complete readout each step. The two buttons keep their focus. */}
+    <span key={index}>{`${index + 1} / ${folder.files.length}`}</span>
     <button type="button" aria-label="Next file" aria-disabled={index === folder.files.length - 1} onClick={() => step(1)}>→</button>
   </div>;
 }
@@ -243,10 +244,20 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       const start = swipe.current;
       swipe.current = null;
       if (!start || !selected || event.touches.length || !event.changedTouches.length) return;
-      const dx = event.changedTouches[0].clientX - start.x;
-      const dy = event.changedTouches[0].clientY - start.y;
+      const {clientX, clientY} = event.changedTouches[0];
+      const dx = clientX - start.x;
+      const dy = clientY - start.y;
       const vertical = Math.abs(dy) > Math.abs(dx);
       const delta = vertical ? dy : dx;
+      // Some mobile browsers omit the click on a quick tap after a swipe.
+      // Only handle a tap that starts and ends on the same photo control.
+      const target = event.target;
+      if (Math.abs(delta) < 10 && event.cancelable && target instanceof HTMLButtonElement &&
+          target.matches('.photo-controls button, .photo-retry') && target === document.elementFromPoint(clientX, clientY)) {
+        event.preventDefault();
+        target.click();
+        return;
+      }
       if (Math.abs(delta) < 26 || (vertical && !direct)) return;
       swiped.current = true;
       step(delta < 0 ? 1 : -1);
