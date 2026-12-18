@@ -2,7 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent} from 'r
 import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
 import {networkFiles, topLevelId, type NetworkItem, type OpenFile} from '~/content/network-files';
 import {NetworkProject} from './NetworkProject';
-import {prepareFile} from '~/lib/network-images';
+import {networkImage, prepareFile} from '~/lib/network-images';
 
 const returnKey = 'formal:network:last-work';
 
@@ -36,14 +36,14 @@ function FilePreview({file, onOpen, distance}: {file: NetworkItem; onOpen: OpenF
     return <button type="button" className="network-preview" aria-haspopup="dialog" onClick={() => onOpen(file)}
       onPointerEnter={() => prepareFile(file)} onFocus={() => prepareFile(file)}>
       <span className="network-image network-image-pdf">
-        <img {...priority} src={file.src} alt="" loading={loading} draggable={false}/>
+        <img {...priority} {...networkImage(file.src)} alt="" loading={loading} draggable={false}/>
       </span>
       <span id={'title-' + file.id} className="preview-title">{file.title}</span>
     </button>;
   }
   return <figure className="network-preview">
     <div className={'network-image network-image-' + file.kind}>
-      <img {...priority} data-file={file.id} src={file.src} alt={file.alt} loading={loading} draggable={false}/>
+      <img {...priority} data-file={file.id} {...networkImage(file.src)} alt={file.alt} loading={loading} draggable={false}/>
     </div>
     <figcaption className="preview-title" id={'title-' + file.id}>{file.title}</figcaption>
   </figure>;
