@@ -1,10 +1,9 @@
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent} from 'react';
-import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router';
+import {Link, useLocation, useSearchParams} from 'react-router';
 import {networkFiles, topLevelId, type NetworkItem, type OpenFile} from '~/content/network-files';
+import {NetworkPhoto} from './NetworkPhoto';
 import {NetworkProject} from './NetworkProject';
 import {networkImage, prepareFile} from '~/lib/network-images';
-
-const returnKey = 'formal:network:last-work';
 
 function scrollToWork(feed: HTMLDivElement, index: number, behavior: ScrollBehavior) {
   const entry = feed.children[index];
@@ -27,14 +26,16 @@ function FilePreview({file, onOpen, distance}: {file: NetworkItem; onOpen: OpenF
   }
   if (file.kind === 'folder') {
     return <button type="button" className="network-preview" aria-haspopup="dialog" onClick={() => onOpen(file)}
-      onPointerEnter={() => prepareFile(file)} onFocus={() => prepareFile(file)}>
+      onPointerEnter={event => {if (event.pointerType === 'mouse') prepareFile(file);}}
+      onFocus={event => {if (event.currentTarget.matches(':focus-visible')) prepareFile(file);}}>
       <span className="network-folder-art" aria-hidden="true"><span className="desk-folder"/></span>
       <span id={'title-' + file.id} className="preview-title">{file.name}</span>
     </button>;
   }
   if (file.kind === 'pdf') {
     return <button type="button" className="network-preview" aria-haspopup="dialog" onClick={() => onOpen(file)}
-      onPointerEnter={() => prepareFile(file)} onFocus={() => prepareFile(file)}>
+      onPointerEnter={event => {if (event.pointerType === 'mouse') prepareFile(file);}}
+      onFocus={event => {if (event.currentTarget.matches(':focus-visible')) prepareFile(file);}}>
       <span className="network-image network-image-pdf">
         <img {...priority} {...networkImage(file.src)} alt="" loading={loading} draggable={false}/>
       </span>
@@ -43,40 +44,37 @@ function FilePreview({file, onOpen, distance}: {file: NetworkItem; onOpen: OpenF
   }
   return <figure className="network-preview">
     <div className={'network-image network-image-' + file.kind}>
-      <img {...priority} data-file={file.id} {...networkImage(file.src)} alt={file.alt} loading={loading} draggable={false}/>
+      {distance <= 1 ? <NetworkPhoto file={file} active={distance === 0}/>
+        : <span data-file={file.id} aria-hidden="true"/>}
     </div>
     <figcaption className="preview-title" id={'title-' + file.id}>{file.title}</figcaption>
   </figure>;
 }
 
-export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: string}) {
-  const {hash, state} = useLocation();
-  const navigationType = useNavigationType();
-  const [params, setParams] = useSearchParams();
-  const [returnId, setReturnId] = useState('');
-  const [hydrated, setHydrated] = useState(false);
+export function DesertFeed({onOpen, focusId, order}: {
+  onOpen: OpenFile; focusId?: string; order?: NetworkItem[];
+}) {
+  const {hash} = useLocation();
+  const [params] = useSearchParams();
+  const files = order ?? networkFiles;
   const feed = useRef<HTMLDivElement>(null);
   const pointer = useRef<{id: number; x: number; y: number} | null>(null);
   const swiped = useRef(false);
-  const settleTimer = useRef<number>();
+  const target = topLevelId(focusId || params.get('work') || (hash.startsWith('#offering-') ? hash.slice(10) : ''));
+  const [current, setCurrent] = useState(target);
+  const index = Math.max(0, files.findIndex(work => work.id === current));
+  const active = files[index];
 
+  // Only jump for direct links or a newly mounted list. Native swipes update
+  // local state without any router revalidation or asynchronous scroll reset.
   useLayoutEffect(() => {
-    // The view switch carries the current file in history so both URLs stay clean.
-    let id = hash.startsWith('#offering-') ? hash.slice('#offering-'.length) : state?.archiveWork ?? '';
-    if (!id && navigationType === 'POP') {
-      try {id = sessionStorage.getItem(returnKey) || '';} catch { /* Use the first work. */ }
+    if (!order || !feed.current || !target) return;
+    const position = order.findIndex(work => work.id === target);
+    if (position >= 0) {
+      setCurrent(target);
+      scrollToWork(feed.current, position, 'instant');
     }
-    setReturnId(id);
-    setHydrated(true);
-  }, [hash, navigationType, state]);
-
-  const selected = topLevelId(focusId || params.get('work') || returnId);
-  const index = Math.max(0, networkFiles.findIndex(work => work.id === selected));
-  const active = networkFiles[index];
-
-  useLayoutEffect(() => {
-    if (hydrated && feed.current) scrollToWork(feed.current, index, 'instant');
-  }, [hydrated, index]);
+  }, [order, target]);
 
   useEffect(() => {
     const region = feed.current;
@@ -105,7 +103,6 @@ export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: strin
     region.addEventListener('wheel', wheel, {passive: false});
     return () => {
       region.removeEventListener('wheel', wheel);
-      window.clearTimeout(settleTimer.current);
     };
   }, []);
 
@@ -115,18 +112,11 @@ export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: strin
     return search;
   }
 
-  function settle() {
-    window.clearTimeout(settleTimer.current);
-    settleTimer.current = window.setTimeout(() => {
-      const region = feed.current;
-      if (!region || !hydrated || focusId || document.querySelector('.network-window[open]')) return;
-      const position = Math.round(region.scrollTop / region.clientHeight);
-      const work = networkFiles[position];
-      const entry = region.children[position];
-      if (entry instanceof HTMLElement && Math.abs(region.scrollTop - entry.offsetTop) <= 1 && work && work.id !== active.id) {
-        setParams(workSearch(work.id), {replace: true, preventScrollReset: true});
-      }
-    }, 140);
+  function trackPosition() {
+    const region = feed.current;
+    if (!region?.clientHeight || !order || focusId) return;
+    const work = order[Math.round(region.scrollTop / region.clientHeight)];
+    if (work) setCurrent(work.id);
   }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
@@ -141,13 +131,13 @@ export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: strin
     pointer.current = null;
     if (!start || start.id !== event.pointerId || (window.visualViewport?.scale ?? 1) > 1) return;
     const dx = event.clientX - start.x;
-    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(event.clientY - start.y)) return;
+    if (Math.abs(dx) < 26 || Math.abs(dx) <= Math.abs(event.clientY - start.y)) return;
     swiped.current = true;
     turnPage(event.currentTarget, dx < 0 ? 1 : -1);
   }
 
   return <div ref={feed} className="desert-feed" role="region" aria-roledescription="carousel" aria-label="FORMAL archive" tabIndex={0}
-    onScroll={settle} onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => {pointer.current = null;}}
+    onScroll={trackPosition} onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => {pointer.current = null;}}
     onDragStart={event => event.preventDefault()}
     onClickCapture={event => {
       if (swiped.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
@@ -161,24 +151,24 @@ export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: strin
         turnPage(event.currentTarget, forward ? 1 : -1);
       }
     }}>
-    {(hydrated ? networkFiles : [active]).map((work, position) => {
-      const cardIndex = hydrated ? position : index;
-      const previous = networkFiles[cardIndex - 1];
-      const next = networkFiles[cardIndex + 1];
+    {(order ?? [active]).map((work, position) => {
+      const cardIndex = order ? position : index;
+      const previous = files[cardIndex - 1];
+      const next = files[cardIndex + 1];
       return <article key={work.id} className="desert-entry" data-kind={work.kind} id={`offering-${work.id}`} aria-labelledby={`title-${work.id}`}>
-        <FilePreview file={work} distance={Math.abs(index - cardIndex)} onOpen={file => {
-          window.clearTimeout(settleTimer.current);
-          try {sessionStorage.setItem(returnKey, file.id);} catch { /* Optional scroll restoration. */ }
-          onOpen(file);
-        }}/>
-        {networkFiles.length > 1 && <div className="desert-steps">
+        <FilePreview file={work} distance={Math.abs(index - cardIndex)} onOpen={onOpen}/>
+        {files.length > 1 && <div className="desert-steps">
           {([['Previous work', '↑', previous], ['Next work', '↓', next]] as const).map(([label, arrow, destination]) =>
             <Link key={label} to={{search: '?' + workSearch(destination?.id ?? work.id)}} replace preventScrollReset
               aria-label={label} aria-disabled={!destination} tabIndex={destination ? undefined : -1}
-              onClick={event => {if (!destination) event.preventDefault();}}>{arrow}</Link>)}
+              onClick={event => {
+                if (destination && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+                event.preventDefault();
+                if (destination && feed.current) scrollToWork(feed.current, files.indexOf(destination), 'instant');
+              }}>{arrow}</Link>)}
         </div>}
       </article>;
     })}
-    <span className="sr-only" role="status">{active.kind === 'folder' ? active.name : active.title}, {index + 1} of {networkFiles.length}</span>
+    <span className="sr-only" role="status">{active.kind === 'folder' ? active.name : active.title}, {index + 1} of {files.length}</span>
   </div>;
 }

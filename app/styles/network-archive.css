@@ -404,7 +404,8 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.network-image-picture img { object-fit: cover; }
+.network-image-picture img { grid-area: 1 / 1; object-fit: cover; }
+.photo-retry { grid-area: 1 / 1; z-index: 1; padding: 12px; font: 700 13px var(--mono); text-decoration: underline; }
 .network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
@@ -656,6 +657,7 @@
   width: min(96vw, 460px);
   height: min(88dvh, 650px, calc(126vw + 90px));
 }
+.network-window[data-view="inside"] { touch-action: none; }
 .network-window[data-view="pdf"] { touch-action: auto; }
 .file-reader header {
   flex: none;

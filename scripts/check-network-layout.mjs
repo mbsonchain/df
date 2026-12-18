@@ -15,8 +15,8 @@ const root = readFileSync(new URL('../app/root.tsx', import.meta.url), 'utf8');
 const printStyle = root.match(/<style nonce=\{nonce\}>\{`(html\.network-canvas[^`]+)`\}<\/style>/)?.[1];
 assert.ok(printStyle?.includes('${desertGoldPrint}'), 'missing document wallpaper');
 const icons = [
-  'ghost town.mp4', 'field notes', 'anarchia',
-  'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
+  'GHOST TOWN', 'field notes', 'anarchia',
+  'Rebirth.pdf', 'visit CONAMORE', 'fascism.pdf',
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
   'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',

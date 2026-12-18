@@ -49,7 +49,7 @@ greenpoint.files.push(
 
 export const desktopItems: NetworkItem[] = [
   {
-    id: film.id, kind: 'film', name: 'ghost town.mp4', title: film.title,
+    id: film.id, kind: 'film', name: 'GHOST TOWN', title: film.title,
     src: film.cover!, href: '/network/archive/' + film.id,
   },
   {id: 'notes', kind: 'folder', name: 'field notes', files: []},
@@ -66,7 +66,7 @@ export const desktopItems: NetworkItem[] = [
     src: art + 'conamore-transit-terrain.webp', href: '/network/archive/' + atlas.id,
   },
   {
-    id: 'passmore', kind: 'pdf', name: 'passmore - fascism', title: 'passmore - fascism',
+    id: 'passmore', kind: 'pdf', name: 'fascism.pdf', title: 'fascism.pdf',
     // Include the PDF revision in the scan path so cached pages never cross editions.
     src: files + 'passmore.webp', pageFolder: 'passmore-980d59f9', pages: 59, width: 1720, height: 2710,
   },
@@ -114,20 +114,23 @@ export const desktopItems: NetworkItem[] = [
   album('the-leap-of-faith', 'the leap of faith'),
   {
     id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood is dead.pdf', title: 'hollywood is dead',
-    src: files + 'pages/hollywood-is-dead/1.svg', pageFolder: 'hollywood-is-dead', pages: 21, width: 1344, height: 1764,
+    src: files + 'pages/hollywood-is-dead-f96e5097/1.svg', pageFolder: 'hollywood-is-dead-f96e5097', pages: 11, width: 1344, height: 1764,
   },
 ];
 
-// Folders occupy one stop each. Their contents stay in their own window.
-const sequence = [
-  'ghost-town', 'anarchia', 'roma-9-23', 'birth', 'new-hollywood', 'hollywood-is-dead', 'rebirth',
-  'birds', 'speranza', 'sketches', 'rebirth-photos', 'conamore', 'camporella-boardwalk',
-  'camporella-centrale', 'passmore', 'open-city-19-10-25', 'facce', 'notes',
-  'hollywood', 'freetown-sunset', 'freetown-01-03-25', 'the-leap-of-faith', 'waimea', 'greenpoint-13-06-26', 'throwaways',
-];
-const position = new Map(sequence.map((id, i) => [id, i]));
-export const networkFiles = [...desktopItems]
-  .sort((a, b) => (position.get(a.id) ?? sequence.length) - (position.get(b.id) ?? sequence.length));
+// Keep View All and every album in their authored order. Use the same first
+// card on the server and client, then shuffle the remaining cards on mount.
+const first = desktopItems.find(file => file.id === atlas.id)!;
+export const networkFiles = [first, ...desktopItems.filter(file => file !== first)];
+
+export function shuffleViewOne() {
+  const order = [...networkFiles];
+  for (let i = order.length - 1; i > 1; i--) {
+    const j = 1 + Math.floor(Math.random() * i);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
 
 export function topLevelId(id: string) {
   if (id === 'anarchy') return 'anarchia';

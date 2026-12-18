@@ -1,10 +1,10 @@
-import {useState} from 'react';
+import {useLayoutEffect, useState} from 'react';
 import {isRouteErrorResponse, Link, redirect, useLoaderData, useLocation, useNavigate, useRouteError} from 'react-router';
 import type {Route} from './+types/network.archive.($slug)';
 import {NetworkDesktop} from '~/components/NetworkDesktop';
 import {DesertFeed} from '~/components/DesertFeed';
 import {NetworkWindow} from '~/components/NetworkWindow';
-import {desktopItems, type NetworkItem} from '~/content/network-files';
+import {desktopItems, shuffleViewOne, type NetworkItem} from '~/content/network-files';
 import {archiveReturnHref, archiveWorks} from '~/content/desert';
 import {archiveViewLinks, legacyViewPath} from '~/content/views';
 import networkStyles from '~/styles/network-entrance.css?url';
@@ -30,6 +30,8 @@ export default function Archive() {
   const {work, all} = useLoaderData<typeof loader>();
   const {state, search} = useLocation();
   const navigate = useNavigate();
+  const [order, setOrder] = useState<NetworkItem[]>();
+  useLayoutEffect(() => {setOrder(shuffleViewOne());}, []);
   const legacy = new URLSearchParams(search).get('work');
   const [opened, setOpened] = useState<NetworkItem | undefined>(() => desktopItems.find(item =>
     item.kind === 'folder' && item.files.some(file => file.id === legacy)));
@@ -58,7 +60,7 @@ export default function Archive() {
   }
 
   return <section className="network-page network-archive-page" aria-label="Archive">
-    {desktop ? <NetworkDesktop onOpen={open}/> : <DesertFeed onOpen={open} focusId={work?.id}/>}
+    {desktop ? <NetworkDesktop onOpen={open}/> : <DesertFeed order={order} onOpen={open} focusId={work?.id}/>}
     {active && <NetworkWindow key={active.id} item={active} onClose={close}
       initialIndex={deepLink && active.kind === 'folder' ? active.files.findIndex(file => file.id === legacy) : undefined}/>}
   </section>;
