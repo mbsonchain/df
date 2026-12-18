@@ -27,7 +27,7 @@ export const archiveWorks: readonly ArchiveWork[] = [
   },
   {
     id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'visit CONAMORE',
-    description: 'Explore the Free Territory of CONAMORE by road, rail and ferry. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.',
+    description: 'Explore the Free Territory of CONAMORE. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.',
     href: 'https://www.visitconamore.com/', linkLabel: 'open the map ↗',
   },
 ];

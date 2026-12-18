@@ -216,6 +216,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   }, [inPhoto, index]);
 
   return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={selected ? 'inside' : item.kind}
+    onPointerDown={() => {swiped.current = false;}}
     onTouchStart={event => {
       swiped.current = false;
       const touch = event.touches[0];

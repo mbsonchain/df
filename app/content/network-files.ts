@@ -62,7 +62,7 @@ export const desktopItems: NetworkItem[] = [
     src: files + 'rebirth.webp', pageFolder: 'rebirth', pages: 21, width: 1344, height: 1764,
   },
   {
-    id: atlas.id, kind: 'app', name: 'visit CONAMORE', title: 'visit CONAMORE',
+    id: atlas.id, kind: 'app', name: 'CONAMORE', title: 'CONAMORE',
     src: art + 'conamore-transit-terrain.webp', href: '/network/archive/' + atlas.id,
   },
   {
