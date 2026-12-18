@@ -1,7 +1,3 @@
-/* The preview and public storefront carry the same print on their own host. */
-.network-sheet:has(.network-archive-page) .network-scenery {
-  background-image: url('/formal-street-vegetato-repeat.svg');
-}
 .network-archive-page {
   height: 100%;
   min-height: 0;
@@ -235,8 +231,10 @@
 
 /* One native dialog floats above the current view. The scenery stays in place. */
 .network-window {
-  position: fixed;
-  inset: 0;
+  /* The top layer uses document coordinates when positioned absolutely.
+     Leave Safari's edges attached to the scrolling print beneath the dialog. */
+  position: absolute;
+  inset: var(--window-y, var(--network-bleed, 0px)) 0 auto;
   margin: 0;
   padding: 0;
   border: 0;
@@ -251,7 +249,9 @@
   touch-action: pan-y pinch-zoom;
 }
 .network-window[open] { display: grid; place-items: center; }
-.network-window::backdrop { background: transparent; }
+/* Even a transparent backdrop can make Safari paint solid browser bars.
+   The dialog itself handles outside taps. Keep native modal focus and Escape. */
+.network-window::backdrop { display: none; background: transparent; }
 /* Safari may focus the dialog itself after tapping its photo or a page edge.
    Keep the focus marker on the controls instead of framing the whole stage. */
 .is-desert-archive #main,
@@ -260,18 +260,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 .network-archive-page .desert-feed:focus-visible .desert-steps a:not([aria-disabled="true"]),
-.network-window:focus-visible .file-close,
 .file-reader:has(.reader-pages:focus-visible) .page-controls select {
   text-decoration: underline;
   text-underline-offset: .25em;
 }
 .network-window:is([data-view="picture"], [data-view="inside"], [data-view="film"], [data-view="app"]) {
-  top: var(--stage-top, 0px);
-  left: var(--stage-left, 0px);
-  right: auto;
-  width: var(--stage-width, 100%);
-  bottom: auto;
-  height: var(--stage-height, 100dvh);
+  padding: var(--stage-top, 0px)
+    max(0px, 100% - var(--stage-left, 0px) - var(--stage-width, 100%))
+    max(0px, 100dvh - var(--stage-top, 0px) - var(--stage-height, 100dvh))
+    var(--stage-left, 0px);
   /* Keep the media centered on the same track as its View One preview.
      The description must never enlarge the dialog's implicit row. */
   grid-template: 100% / 100%;
@@ -294,7 +291,17 @@
   flex: none;
 }
 .file-close:hover { color: #000; }
-.file-close:focus-visible { outline-offset: -6px; }
+.network-window .file-close {
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+.network-window .file-close:focus-visible {
+  background: radial-gradient(circle, #f2a4c4 9px, transparent 10px 11px, #853254 12px 13px, transparent 14px);
+}
 
 /* A folder opens on top of the desktop and returns focus on close. */
 .desk-window {

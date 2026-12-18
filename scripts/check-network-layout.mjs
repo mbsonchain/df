@@ -11,6 +11,9 @@ import {pathToFileURL} from 'node:url';
 const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archive']
   .map(name => readFileSync(new URL('../app/styles/' + name + '.css', import.meta.url), 'utf8'))
   .join('\n');
+const root = readFileSync(new URL('../app/root.tsx', import.meta.url), 'utf8');
+const printStyle = root.match(/<style nonce=\{nonce\}>\{`(html\.network-canvas[^`]+)`\}<\/style>/)?.[1];
+assert.ok(printStyle?.includes('${desertGoldPrint}'), 'missing document wallpaper');
 const icons = [
   'ghost town.mp4', 'field notes', 'anarchia',
   'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
@@ -21,7 +24,7 @@ const icons = [
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
-<head><style>${styles}</style></head>
+<head><style>${printStyle.replace('${desertGoldPrint}', '/formal-street-vegetato-repeat.svg')}</style><style>${styles}</style></head>
 <body>
   <div class="network-sheet">
     <div class="network-scenery"></div>
@@ -46,7 +49,7 @@ function measure(source) {
   const near = (a, b) => Math.abs(a - b) < 1.1;
   for (const [width, height, instagram] of [
     [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
-    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936], [768,1024], [1024,768], [1440,900],
+    [393,852], [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936], [768,1024], [1024,768], [1440,900],
   ]) {
     const key = width + 'x' + height + (instagram ? '-ig' : '');
     function check(ok, label) {
@@ -68,17 +71,31 @@ function measure(source) {
     const print = doc.querySelector('.network-scenery');
     const grid = doc.querySelector('.network-desktop');
 
-    function backdrop() {
+    function backdrop(align = true) {
       // Mirror NetworkSheet.alignSheet on load and on each view switch.
-      win.scrollTo(0, sheet.offsetTop);
+      if (align) win.scrollTo(0, sheet.offsetTop);
       const page = rect(sheet);
       const paper = rect(print);
       check(near(page.top, 0) && near(page.bottom, height), 'sheet alignment');
       check(sheet.offsetTop >= 130 && paper.top <= -129 && paper.bottom >= height + 129,
         'wallpaper clipped behind browser bars');
       check(style(print).backgroundImage !== 'none', 'missing wallpaper');
+      check(style(doc.documentElement).backgroundImage === style(print).backgroundImage &&
+        style(doc.body).backgroundColor === 'rgba(0, 0, 0, 0)', 'solid color behind sheet');
       check(style(print).imageRendering === 'pixelated', 'smoothed mobile print');
+      check(style(main).imageRendering === 'auto', 'pixelated photo rendering');
       return [sheet.offsetTop, paper.top, paper.bottom, style(print).backgroundPosition].join('/');
+    }
+
+    function checkOpen(dialog) {
+      const close = dialog.querySelector('.file-close');
+      close.focus({preventScroll: true});
+      check(doc.activeElement === close && style(close).outlineStyle === 'none' &&
+        style(close).boxShadow === 'none' && style(close).borderTopWidth === '0px', 'boxed close button');
+      check(win.getComputedStyle(dialog, '::backdrop').display === 'none', 'modal obscures Safari wallpaper');
+      check(style(dialog).position === 'absolute' && near(rect(dialog).top, 0) &&
+        near(rect(dialog).bottom, height), 'outside tap area shifted');
+      if (width <= 760) backdrop(false);
     }
 
     function checkIcons() {
@@ -125,7 +142,9 @@ function measure(source) {
           '<div class="project-copy"><h2>project</h2><p>' + 'Explore CONAMORE by road, rail and ferry. '.repeat(3) +
           '</p><a class="network-action" href="#">open</a></div></div>';
         feed.after(dialog);
+        dialog.style.setProperty('--window-y', win.scrollY + 'px');
         dialog.showModal();
+        checkOpen(dialog);
         dialog.focus({preventScroll: true});
         check(style(dialog).outlineStyle === 'none', 'full-width dialog focus outline');
         const after = rect(dialog.querySelector(kind === 'film' ? 'video' : '.network-image'));
@@ -135,6 +154,7 @@ function measure(source) {
         }
         dialog.close();
         dialog.remove();
+        if (width <= 760) backdrop(false);
         check(style(feed).outlineStyle === 'none', 'restored focus outline');
       }
       feed.replaceWith(grid);
@@ -151,7 +171,9 @@ function measure(source) {
         '<div class="network-image network-image-picture"><img alt=""><button class="file-close">×</button></div>' +
         '<figcaption class="preview-title">camporella boardwalk</figcaption></figure></div>';
       grid.after(dialog);
+      dialog.style.setProperty('--window-y', win.scrollY + 'px');
       dialog.showModal();
+      checkOpen(dialog);
       for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'birth', 'freetown-sunset']) {
         const landscape = ['facce', 'waimea', 'birth', 'freetown-sunset'].includes(name);
         dialog.querySelector('img').dataset.file = name;
@@ -175,7 +197,8 @@ function measure(source) {
         dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
           '<div class="network-image network-image-' + kind + '" data-frame="' + shape + '">' + media +
           '<button class="file-close">×</button></div><figcaption class="preview-title">camporella centrale / P1000180</figcaption></figure>' +
-          '<div class="photo-controls"><button>←</button><span>6 / 89</span><button>→</button></div></div>';
+          '<div class="photo-controls"><button>←</button><span>6 / 88</span><button>→</button></div></div>';
+        checkOpen(dialog);
         const bounds = rect(dialog.querySelector('.network-image'));
         const visual = rect(dialog.querySelector('img, video'));
         const close = rect(dialog.querySelector('.file-close'));
@@ -197,13 +220,20 @@ function measure(source) {
         '<div class="photo-controls"><button>←</button><div class="clipping-links">' +
         ['portrait', 'TIME ’60', 'TIME ’81', 'Telegraph', 'Fast Company'].map(name => '<button>' + name + '</button>').join('') +
         '</div><select class="clipping-menu"><option>portrait + 4 articles</option></select><button>→</button></div></div>';
+      checkOpen(dialog);
       const paper = dialog.querySelector('.clipping-paper');
       paper.scrollTop = 100;
       check(paper.scrollTop > 0 && paper.scrollWidth <= paper.clientWidth + 1, 'article overflow at large type');
       const nav = rect(dialog.querySelector('.photo-controls'));
       check(rect(paper).bottom <= nav.top + 1 && nav.bottom <= height && nav.left >= 0 && nav.right <= width, 'article navigation clipped');
+      for (const kind of ['pdf', 'folder']) {
+        dialog.dataset.view = kind;
+        dialog.innerHTML = '<div class="desk-window"><header><button class="file-close">×</button></header></div>';
+        checkOpen(dialog);
+      }
       dialog.close();
       dialog.remove();
+      if (width <= 760) backdrop(false);
     }
     checkIcons();
     if (width > 760) {

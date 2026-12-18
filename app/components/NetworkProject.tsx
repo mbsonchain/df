@@ -3,12 +3,13 @@ import type {Project} from '~/content/network-files';
 import {FormalVideo} from './FormalVideo';
 
 // The collapsed and open layouts share the same center cell and media dimensions.
-export function NetworkProject({file, expanded, onToggle}: {
-  file: Project; expanded: boolean; onToggle: () => void;
+export function NetworkProject({file, expanded, active = expanded, onToggle}: {
+  file: Project; expanded: boolean; active?: boolean; onToggle: () => void;
 }) {
   const work = archiveWorks.find(entry => entry.id === file.id)!;
   const image = <>
-    <img src={file.src} data-file={file.id} alt="" draggable={false}/>
+    <img {...{fetchpriority: active ? 'high' : 'auto'}} src={file.src} data-file={file.id}
+      loading={active ? 'eager' : 'lazy'} alt="" draggable={false}/>
     {file.kind === 'app' ? <b aria-hidden="true">CONAMORE</b> : <span aria-hidden="true">▷</span>}
   </>;
   const style = 'network-image network-image-' + file.kind;

@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {Clipping, Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
 import {FileButton} from './NetworkDesktop';
 import {NetworkProject} from './NetworkProject';
+import {canPrefetch, pageImage, prepareImage} from '~/lib/network-images';
 
 type Close = () => void;
 
@@ -40,9 +41,11 @@ function Newsprint({article, close}: {article: Clipping; close: Close}) {
   </div>;
 }
 
-function FileControls({folder, index, select}: {folder: Folder; index: number; select: (n: number) => void}) {
+function FileControls({folder, index, displayed, select}: {
+  folder: Folder; index: number; displayed: number; select: (n: number) => void;
+}) {
   const hasArticles = folder.files.some(entry => entry.kind === 'article');
-  const current = index + 1 + ' / ' + folder.files.length;
+  const current = displayed + 1 + ' / ' + folder.files.length;
   return <div className="photo-controls">
     <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => select(index - 1)}>←</button>
     {hasArticles ? <>
@@ -66,19 +69,38 @@ function Photo({file, close, folder, index = 0, select}: {
 }) {
   const swipe = useRef<{x: number; y: number} | null>(null);
   const wheel = useRef({distance: 0, last: 0, turned: false});
-  const frame = folder && (file.kind === 'picture' || file.kind === 'clip') ? (file.portrait ? 'portrait' : 'landscape') : undefined;
+  // Keep the previous exposure, orientation and caption together until the
+  // requested photo is decoded. Ignore late responses after another swipe.
+  const [ready, setReady] = useState({file, index});
+  const waiting = file.kind === 'picture' && ready.file.kind === 'picture' && ready.file !== file;
+  const shown = waiting ? ready.file : file;
+  useEffect(() => {
+    if (ready.file === file) return;
+    if (!waiting || file.kind !== 'picture') {
+      setReady({file, index});
+      return;
+    }
+    let current = true;
+    void prepareImage(file.src, 'high').then(() => {
+      if (current) setReady({file, index});
+    });
+    return () => {current = false;};
+  }, [file, index, ready.file, waiting]);
+
+  const frame = folder && (shown.kind === 'picture' || shown.kind === 'clip') ? (shown.portrait ? 'portrait' : 'landscape') : undefined;
   const photos = !!frame;
   const previous = folder?.files[index - 1];
   const next = folder?.files[index + 1];
 
   useEffect(() => {
     // Decode the neighbors while this exposure is on screen.
+    if (waiting || !canPrefetch()) return;
     for (const neighbor of [previous, next]) {
       if (neighbor && neighbor.kind !== 'article') {
-        new Image().src = neighbor.kind === 'clip' ? neighbor.poster : neighbor.src;
+        void prepareImage(neighbor.kind === 'clip' ? neighbor.poster : neighbor.src);
       }
     }
-  }, [previous, next]);
+  }, [previous, next, waiting]);
 
   return <div className="file-photo" onWheel={event => {
     if (!select || event.ctrlKey || event.target instanceof HTMLVideoElement) return;
@@ -109,19 +131,19 @@ function Photo({file, close, folder, index = 0, select}: {
     if (photos && Math.abs(dy) > Math.max(42, Math.abs(dx))) select(index + (dy < 0 ? 1 : -1));
     else if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.3)) select(index + (dx < 0 ? 1 : -1));
   }}>
-    {file.kind === 'article'
-      ? <Newsprint article={file} close={close}/>
-      : <figure className="network-preview">
-        <div className={'network-image network-image-' + file.kind} data-frame={frame}>
-          {file.kind === 'clip'
-            ? <video key={file.id} controls playsInline preload="none" src={file.src} poster={file.poster} aria-label={file.alt}/>
-            : <img key={file.id} data-file={file.id} src={file.src} alt={file.alt} draggable={false}
-                className={file.clockwise ? 'frame-clockwise' : undefined}/>}
+    {shown.kind === 'article'
+      ? <Newsprint article={shown} close={close}/>
+      : <figure className="network-preview" aria-busy={waiting}>
+        <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
+          {shown.kind === 'clip'
+            ? <video key={shown.id} controls playsInline preload="metadata" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
+            : <img {...{fetchpriority: 'high'}} data-file={shown.id} src={shown.src} alt={shown.alt} draggable={false}
+                className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
           <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
         </div>
-        <figcaption className="preview-title" aria-live="polite">{file.title}</figcaption>
+        <figcaption className="preview-title" aria-live="polite">{shown.title}</figcaption>
       </figure>}
-    {folder && select && <FileControls folder={folder} index={index} select={select}/>}
+    {folder && select && <FileControls folder={folder} index={index} displayed={waiting ? ready.index : index} select={select}/>}
   </div>;
 }
 
@@ -195,9 +217,9 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       }
     }}>
       {Array.from({length: file.pages}, (_, i) =>
-        <img key={i} src={'/network-files/pages/' + file.pageFolder + '/' + (i + 1) + '.svg'}
+        <img key={i} {...{fetchpriority: i + 1 === page ? 'high' : 'auto'}} src={pageImage(file, i + 1)}
           alt={file.title + ', page ' + (i + 1)} width={file.width} height={file.height} style={{width: zoom + '%'}}
-          draggable={false} loading={i === 0 ? 'eager' : 'lazy'}/>)}
+          draggable={false} loading={Math.abs(i + 1 - page) <= 1 ? 'eager' : 'lazy'}/>)}
     </div>
   </div>;
 }
@@ -229,6 +251,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
     // Match the exact viewport occupied by View One, including Safari's browser insets.
     function align() {
       const box = main.getBoundingClientRect();
+      el.style.setProperty('--window-y', window.scrollY + 'px');
       el.style.setProperty('--stage-top', box.top + 'px');
       el.style.setProperty('--stage-left', box.left + 'px');
       el.style.setProperty('--stage-width', box.width + 'px');
