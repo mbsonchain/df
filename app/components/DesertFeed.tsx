@@ -87,8 +87,8 @@ export function DesertFeed({onOpen, focusId, order}: {
     function wheel(event: WheelEvent) {
       if (!region || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
-      const now = performance.now();
-      if (now - last > 180 || Math.sign(distance) !== Math.sign(event.deltaX)) {
+      const now = event.timeStamp;
+      if (now - last > 190) {
         distance = 0;
         turned = false;
       }

@@ -13,10 +13,14 @@ function imageUrl(src: string, size: 'icon' | 'preview' | 'full') {
   // reader page. Pin these vectors to the same deployment as the viewer.
   if (src.startsWith('/network-files/pages/') && src.endsWith('.svg')) return cdn + src.slice(1);
   if (!src.endsWith('.webp')) return src;
-  // Speranza is just 30 KB. Skip the lossy thumbnail pass to preserve its shadows.
-  if (src === '/network-files/speranza.webp') return cdn + src.slice(1) + '?quality=100';
-  const query = size === 'icon' ? '?width=360&quality=90' :
-    size === 'preview' ? '?width=720&quality=85' : '?quality=100';
+  const dark = src === '/network-files/speranza.webp';
+  if (size === 'icon') {
+    // The grid tops out at 84 CSS pixels. Allow for 3x screens and wide crops.
+    const width = src.endsWith('/facce.webp') || src.endsWith('/camporella-boardwalk.webp') ? 360 : 256;
+    return cdn + src.slice(1) + '?width=' + width + '&quality=' + (dark ? 100 : 90);
+  }
+  // Keep the original shadow detail in Speranza, even during preview.
+  const query = size === 'preview' && !dark ? '?width=720&quality=85' : '?quality=100';
   return cdn + src.slice(1) + query;
 }
 
@@ -46,6 +50,8 @@ export function previewUrl(src: string) {
 export function warmPreview(src: string) {
   const hint = new Image();
   hint.fetchPriority = 'low';
+  hint.decoding = 'async';
+  hint.onload = () => { void hint.decode?.().catch(() => {}); };
   hint.src = previewUrl(src);
   return () => {if (!hint.complete) hint.removeAttribute('src');};
 }

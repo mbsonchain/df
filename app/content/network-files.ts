@@ -3,7 +3,7 @@ import roma from './roma-9-23.json';
 import {archiveWorks} from './desert';
 
 type Entry = {id: string; name: string; title: string};
-export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string};
+export type Project = Entry & {kind: 'film' | 'app'; src: string; thumb?: string; href: string};
 export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string; portrait?: boolean; clockwise?: boolean};
 export type Reading = Entry & {kind: 'pdf'; src: string; pageFolder: string; pages: number; width: number; height: number};
 type Clip = Entry & {kind: 'clip'; src: string; alt: string; poster: string; portrait: boolean};
@@ -63,6 +63,7 @@ export const desktopItems: NetworkItem[] = [
   },
   {
     id: atlas.id, kind: 'app', name: 'CONAMORE', title: 'CONAMORE',
+    thumb: files + 'conamore-transit-terrain.webp',
     src: art + 'conamore-transit-terrain.webp', href: '/network/archive/' + atlas.id,
   },
   {

@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import type {Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
+import type {Artwork, Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
 import {FileButton} from './NetworkDesktop';
 import {NetworkProject} from './NetworkProject';
 import {NetworkPhoto} from './NetworkPhoto';
@@ -24,40 +24,53 @@ function FileControls({folder, index, step}: {folder: Folder; index: number; ste
 function Photo({file, close, folder, index = 0, step}: {
   file: MediaFile; close: Close; folder?: Folder; index?: number; step?: Step;
 }) {
-  const wheel = useRef({distance: 0, last: 0, turned: false});
-  const frame = folder && file.kind !== 'sketch' ? (file.portrait ? 'portrait' : 'landscape') : undefined;
+  const wheel = useRef({x: 0, y: 0, last: 0, turned: false});
+  // Keep the last painted photo and its frame mounted until the new selection
+  // can paint. Rapid steps replace only the pending request.
+  const [painted, setPainted] = useState<Artwork | null>(null);
+  const retained = file.kind === 'picture' && painted?.id !== file.id ? painted : null;
+  const inAlbum = !!folder && file.kind !== 'sketch';
+  const frame = inAlbum ? ((retained ?? file).portrait ? 'portrait' : 'landscape') : undefined;
   const previous = folder?.files[index - 1];
   const next = folder?.files[index + 1];
 
+  useLayoutEffect(() => {
+    if (file.kind !== 'picture') setPainted(null);
+  }, [file.kind]);
+
   useEffect(() => {
-    if (!frame || !canPrefetch()) return;
+    if (!inAlbum || !canPrefetch()) return;
     const cancel: Array<() => void> = [];
     const timeout = window.setTimeout(() => {
       for (const neighbor of [next, previous]) {
         if (neighbor) cancel.push(warmPreview(neighbor.kind === 'clip' ? neighbor.poster : neighbor.src));
       }
-    }, 170);
+    }, 100);
     return () => {
       window.clearTimeout(timeout);
       cancel.forEach(stop => stop());
     };
-  }, [frame, next, previous]);
+  }, [inAlbum, next, previous]);
 
   return <div className="file-photo" onWheel={event => {
     if (!step || event.ctrlKey || !frame) return;
-    const now = performance.now();
+    const now = event.timeStamp;
     const gesture = wheel.current;
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (!delta) return;
-    if (now - gesture.last > 140 || gesture.distance * delta < 0) {
-      gesture.distance = 0;
+    // A diagonal trackpad flick can change its dominant axis or sign many
+    // times during momentum. Rearm only after the gesture has gone quiet.
+    if (now - gesture.last > 190) {
+      gesture.x = gesture.y = 0;
       gesture.turned = false;
     }
     gesture.last = now;
-    gesture.distance += delta * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 100 : 1);
-    if (!gesture.turned && Math.abs(gesture.distance) >= 38) {
+    if (gesture.turned) return;
+    const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 100 : 1;
+    gesture.x += event.deltaX * unit;
+    gesture.y += event.deltaY * unit;
+    const delta = Math.abs(gesture.x) > Math.abs(gesture.y) ? gesture.x : gesture.y;
+    if (Math.abs(delta) >= 38) {
       gesture.turned = true;
-      step(Math.sign(gesture.distance));
+      step(Math.sign(delta));
     }
   }}>
     <figure className="network-preview">
@@ -65,7 +78,10 @@ function Photo({file, close, folder, index = 0, step}: {
         {file.kind === 'clip'
           ? <video key={file.id} autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback
               preload="auto" src={file.src} poster={networkImage(file.poster).src} aria-label={file.alt}/>
-          : file.kind === 'picture' ? <NetworkPhoto key={file.id} file={file}/>
+          : file.kind === 'picture' ? <>
+              <NetworkPhoto key={file.id} file={file} onDisplay={folder ? setPainted : undefined}/>
+              {retained && <NetworkPhoto key={retained.id} file={retained} active={false} retained/>}
+            </>
           : <img data-file={file.id} {...networkImage(file.src)} alt={file.alt} draggable={false}/>}
         <CloseButton label={frame ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
       </div>
