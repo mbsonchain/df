@@ -606,6 +606,7 @@
   font: 14px/1.45 var(--mono);
 }
 .project-copy p { margin: 5px auto 0; max-width: 60ch; }
+.network-image-film + .project-copy p { white-space: pre-line; }
 @container (height >= 345px) {
   .is-open .project-copy {
     max-height: calc(100% + min(9cqh, 60px));

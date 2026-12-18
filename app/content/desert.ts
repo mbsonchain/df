@@ -21,7 +21,7 @@ const ghostTownPoster = '/network-files/ghost-town-driving.webp';
 export const archiveWorks: readonly ArchiveWork[] = [
   {
     id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'GHOST TOWN',
-    description: 'A short film and reminder to live in the present. Directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.',
+    description: 'A reminder to live in the present.\nShort film directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.',
     cover: ghostTownPoster,
     href: 'https://www.strikeout.us/ghosts', linkLabel: 'Watch GHOST TOWN on Strikeout',
   },
