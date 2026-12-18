@@ -92,6 +92,7 @@ function measure(source) {
       close.focus({preventScroll: true});
       check(doc.activeElement === close && style(close).outlineStyle === 'none' &&
         style(close).boxShadow === 'none' && style(close).borderTopWidth === '0px', 'boxed close button');
+      check(style(close).textDecorationLine === 'none', 'underlined close button');
       check(win.getComputedStyle(dialog, '::backdrop').display === 'none', 'modal obscures Safari wallpaper');
       check(style(dialog).position === 'absolute' && near(rect(dialog).top, 0) &&
         near(rect(dialog).bottom, height), 'outside tap area shifted');
