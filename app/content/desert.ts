@@ -24,14 +24,14 @@ const ghostTownPoster = 'https://www.strikeout.us/assets/ghost-town-poster.jpg';
 export const archiveWorks: readonly ArchiveWork[] = [
   {
     id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'ghost town',
-    description: 'A short film by Matteo Alessandro Salvadei.', cover: ghostTownPoster,
+    description: 'A short film by Matteo Alessandro Salvadei. Shot on location in Palos Verdes and Malibu, California.', cover: ghostTownPoster,
     video: {src: 'https://media.strikeout.us/films/ghost-town-1080p-20261015.mp4', poster: ghostTownPoster},
-    href: 'https://www.strikeout.us/ghosts', linkLabel: 'watch through strikeout',
+    href: 'https://www.strikeout.us/ghosts', linkLabel: 'watch on STRIKEOUT ↗',
   },
   {
-    id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'conamore',
-    description: 'the project, the myth, and all it contains.',
-    href: 'https://www.visitconamore.com/', linkLabel: 'visit conamore',
+    id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'visit CONAMORE',
+    description: 'In Sunset Cliffs, everybody faces the water to watch the sunset. The sun goes down behind them. Explore CONAMORE by road, rail and ferry.',
+    href: 'https://www.visitconamore.com/', linkLabel: 'open the map ↗',
   },
 ];
 

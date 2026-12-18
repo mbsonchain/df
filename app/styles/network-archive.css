@@ -105,7 +105,16 @@
   background: #fff;
 }
 .desk-picture { border: .03em solid white; border-radius: .025em; }
-.desk-picture:has([data-file="vegetato"]) { width: 88%; aspect-ratio: 1; }
+.desk-picture:has([data-file="anarchy"]) { width: 88%; aspect-ratio: 1; }
+.desk-pdf {
+  display: block;
+  width: 73%;
+  height: 96%;
+  background: white;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.desk-pdf img { object-position: top; }
 .desk-film { position: relative; }
 .desk-film::after {
   content: '';
@@ -213,6 +222,10 @@
     min-height: 0;
     font-size: clamp(10px, 2.85vw, 12px);
   }
+  /* Center a final pair while keeping the three-column grid. */
+  .network-archive-page .network-desktop:has(> :nth-child(8):last-child) > .desk-file:nth-child(n+7) {
+    transform: translateX(calc(50% + 6px));
+  }
   .network-desktop .desk-name { align-self: start; padding-block: 0; }
   @container (max-height: 310px) {
     .network-desktop {
@@ -231,9 +244,13 @@
       width: min(100%, 620px);
       grid-template-columns: repeat(10, minmax(0, 1fr));
     }
-    /* Center the four remaining files under the first five in landscape. */
+    /* Center the last row under the first five in landscape. */
     .network-archive-page .network-desktop > .desk-file { grid-column: span 2; }
     .network-archive-page .network-desktop > .desk-file:nth-child(6) { grid-column: 2 / span 2; }
+    .network-archive-page .network-desktop:has(> :nth-child(8):last-child) > .desk-file:nth-child(n+6) {
+      transform: none;
+    }
+    .network-archive-page .network-desktop > .desk-file:nth-child(6):nth-last-child(3) { grid-column: 3 / span 2; }
   }
 }
 
@@ -265,6 +282,9 @@
 }
 .desk-window::backdrop { background: transparent; }
 .desk-window header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: 44px 1fr 44px;
   place-items: center;
@@ -288,6 +308,7 @@
   padding: 28px 8px 36px;
   row-gap: 20px;
 }
+.desk-contents:empty { min-height: min(174px, 42dvh); }
 .desk-contents .desk-file {
   width: min(110px, 33.333%);
   color: var(--ink);
@@ -335,6 +356,12 @@
   aspect-ratio: 16/9;
 }
 .network-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.network-image-pdf {
+  width: min(100%, 47cqh, 340px);
+  height: min(61cqh, 460px);
+}
+.network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
+.network-image-picture:has([data-file^="roma-"]) { aspect-ratio: 4/3; width: min(100%, 86cqh, 720px); }
 .network-image-film { background: black; }
 .network-image-film span {
   position: absolute;
@@ -348,15 +375,15 @@
   background: #0009;
 }
 .network-image-film:has([data-file="trailer"]) span { bottom: 6%; width: 32px; height: 32px; font-size: 15px; }
-.network-image-app, .network-image-sketch, .network-image:has([data-file="vegetato"]) {
+.network-image-app, .network-image-sketch, .network-image:has([data-file="anarchy"]) {
   width: min(100%, 56cqh, 440px);
   aspect-ratio: 1;
   background: #fff;
   padding: min(7cqh, 8vw);
   box-shadow: 0 2px 6px #331e0a25;
 }
-.network-image:has([data-file="vegetato"]) { padding: 2%; }
-.network-image:has([data-file="vegetato"]) img { object-fit: cover; }
+.network-image:has([data-file="anarchy"]) { padding: min(2%, 10px); }
+.network-image:has([data-file="anarchy"]) img { object-fit: cover; }
 .network-image-app { container-type: inline-size; border-radius: 22%; padding: 0; }
 .network-image-app img { width: 88%; height: 88%; }
 .network-image-app b { font-size: 15cqw; }
@@ -389,4 +416,21 @@
   .network-action { align-self: start; }
   .network-page-copy { width: min(100%, 665px); padding: 9px 14px; }
   .network-page-copy p { margin-top: .4em; font-size: 10px; line-height: 1.3; }
+}
+
+
+/* Put the subpage text on the same paper as the field notes. */
+.network-work {
+  background: #fffefa;
+  width: min(calc(100% - 36px), 780px);
+  box-shadow: 0 2px 6px #331e0a25;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.network-work .read-link { text-decoration: underline; text-underline-offset: .3em; }
+@container (height < 310px) {
+  .network-work .desert-description { font-size: 11px; line-height: 1.35; }
+  .network-work .desert-meta { display: none; }
+  .network-work .desert-back, .network-work .read-link { font-size: 12px; min-height: 30px; }
 }

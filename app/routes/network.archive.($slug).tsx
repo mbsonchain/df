@@ -1,4 +1,4 @@
-import {isRouteErrorResponse, Link, redirect, useLoaderData, useRouteError} from 'react-router';
+import {isRouteErrorResponse, Link, redirect, useLoaderData, useLocation, useRouteError} from 'react-router';
 import type {Route} from './+types/network.archive.($slug)';
 import {NetworkDesktop} from '~/components/NetworkDesktop';
 import {DesertFeed} from '~/components/DesertFeed';
@@ -27,12 +27,13 @@ export function loader({params, request}: Route.LoaderArgs) {
 
 export default function Archive() {
   const {work, all} = useLoaderData<typeof loader>();
+  const {state} = useLocation();
   if (!work) return <section className="network-page network-archive-page" aria-label="Archive">
     {all ? <NetworkDesktop/> : <DesertFeed/>}
   </section>;
 
   return <article className="desert-detail network-work" aria-labelledby="work-title">
-    <Link className="desert-back" to={archiveReturnHref(work.id)}>← back to archive</Link>
+    <Link className="desert-back" to={state?.fromDesktop ? archiveViewLinks[1] : archiveReturnHref(work.id)}>← back to archive</Link>
     <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
     <div className="network-work-media">
       {work.video

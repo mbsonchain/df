@@ -12,11 +12,11 @@ const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archiv
   .map(name => readFileSync(new URL('../app/styles/' + name + '.css', import.meta.url), 'utf8'))
   .join('\n');
 const icons = [
-  'ghost town.mp4', 'field notes', 'carlos.webp',
-  'interview.txt', 'visit CONAMORE', 'vegetato.webp',
-  'CONAMORE trailer.mp4', 'sketches', 'heart.svg',
+  'ghost town.mp4', 'field notes', 'anarchy',
+  'Rebirth.pdf', 'visit CONAMORE', 'Passmore.pdf',
+  'roma 9.23', 'sketches',
 ].map((label, index) => {
-  const tag = [1, 7].includes(index) ? 'button' : 'a';
+  const tag = [1, 6, 7].includes(index) ? 'button' : 'a';
   return `<${tag} class="desk-file"><span class="desk-art"></span><span class="desk-name">${label}</span></${tag}>`;
 }).join('');
 const fixture = `<!doctype html>

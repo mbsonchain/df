@@ -9,7 +9,7 @@ function Icon({item}: {item: NetworkFile | Folder}) {
     <strong>{item.title}</strong>{item.text}
   </span>;
   return <span className={'desk-' + item.kind}>
-    <img data-file={item.id} src={item.src} alt="" draggable={false}/>
+    <img data-file={item.id} src={'thumb' in item && item.thumb ? item.thumb : item.src} alt="" draggable={false}/>
     {item.kind === 'app' && <b>CONAMORE</b>}
   </span>;
 }
@@ -20,7 +20,10 @@ function FileIcon({file}: {file: NetworkFile}) {
     <span className="desk-name">{file.name}</span>
   </>;
   if (file.kind === 'app' || file.kind === 'film') {
-    return <a className="desk-file" href={file.href} aria-label={file.name + ' — ' + file.action}>{icon}</a>;
+    return <Link className="desk-file" to={file.href} state={{fromDesktop: true}}>{icon}</Link>;
+  }
+  if (file.kind === 'pdf') {
+    return <a className="desk-file" href={file.href}>{icon}</a>;
   }
   return <Link className="desk-file" to={archiveViewLinks[0] + '?work=' + encodeURIComponent(file.id)}>{icon}</Link>;
 }

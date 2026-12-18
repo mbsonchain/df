@@ -19,9 +19,11 @@ function turnPage(feed: HTMLDivElement, direction: number) {
 
 function FilePreview({file}: {file: NetworkFile}) {
   const source = 'href' in file ? file.href : file.src;
-  return <a className="network-preview" href={source} onClick={() => {
+  const internal = file.kind === 'film' || file.kind === 'app';
+  function remember() {
     try {sessionStorage.setItem(returnKey, file.id);} catch { /* Optional scroll restoration. */ }
-  }}>
+  }
+  const preview = <>
     {file.kind === 'paper' ? <div className="network-page-copy">
       <h2 id={'title-' + file.id}>{file.title}</h2>
       <p>{file.text}</p>
@@ -33,8 +35,11 @@ function FilePreview({file}: {file: NetworkFile}) {
       </div>
       <h2 id={'title-' + file.id}>{file.title}</h2>
     </>}
-    {'action' in file && <span className="network-action">{file.action} ↗</span>}
-  </a>;
+    {'action' in file && <span className="network-action">{file.action} {internal ? '→' : '↗'}</span>}
+  </>;
+  return internal
+    ? <Link className="network-preview" to={source} onClick={remember}>{preview}</Link>
+    : <a className="network-preview" href={source} onClick={remember}>{preview}</a>;
 }
 
 export function DesertFeed() {
