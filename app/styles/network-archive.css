@@ -254,6 +254,9 @@
 .network-window::backdrop { background: transparent; }
 .network-window:is([data-view="picture"], [data-view="inside"], [data-view="film"], [data-view="app"]) {
   top: var(--stage-top, 0px);
+  left: var(--stage-left, 0px);
+  right: auto;
+  width: var(--stage-width, 100%);
   bottom: auto;
   height: var(--stage-height, 100dvh);
   container-type: size;
@@ -293,6 +296,7 @@
   background: #fff;
 }
 
+.file-folder { scroll-padding-top: 45px; }
 .desk-window header {
   position: sticky;
   top: 0;
@@ -443,7 +447,7 @@
   place-items: center;
   font: 19px/1 var(--mono);
 }
-.photo-controls button:disabled, .page-controls button:disabled { cursor: default; opacity: .32; }
+.photo-controls button[aria-disabled="true"], .page-controls button:disabled { cursor: default; opacity: .32; }
 .photo-controls span { min-width: 7ch; text-align: center; }
 @container (height < 415px) {
   .network-image-pdf { max-height: calc(100cqh - 118px); }

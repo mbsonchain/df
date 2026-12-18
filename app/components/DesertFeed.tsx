@@ -19,7 +19,7 @@ function turnPage(feed: HTMLDivElement, direction: number) {
 }
 
 function FilePreview({file, onOpen}: {file: NetworkItem; onOpen: OpenFile}) {
-  if (file.kind === 'app' || file.kind === 'film') {
+  if ('action' in file) {
     return <NetworkProject file={file} expanded={false} onToggle={() => onOpen(file)}/>;
   }
   if (file.kind === 'folder') {
@@ -175,6 +175,6 @@ export function DesertFeed({onOpen, focusId}: {onOpen: OpenFile; focusId?: strin
         </div>}
       </article>;
     })}
-    <span className="sr-only" role="status">{active.title}, {index + 1} of {networkFiles.length}</span>
+    <span className="sr-only" role="status">{active.kind === 'folder' ? active.name : active.title}, {index + 1} of {networkFiles.length}</span>
   </div>;
 }

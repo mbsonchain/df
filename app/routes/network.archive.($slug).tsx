@@ -49,6 +49,9 @@ export default function Archive() {
       if (state?.fromArchive) void navigate(-1);
       else void navigate(archiveReturnHref(work.id), {replace: true, preventScrollReset: true});
     } else {
+      if (deepLink && opened?.kind === 'folder') {
+        void navigate({search: '?work=' + encodeURIComponent(opened.id)}, {replace: true, preventScrollReset: true});
+      }
       setOpened(undefined);
       setDeepLink(false);
     }

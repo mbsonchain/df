@@ -43,9 +43,9 @@ function Photo({file, close, folder, index = 0, select}: {
       <figcaption className="preview-title" aria-live="polite">{file.title}</figcaption>
     </figure>
     {folder && select && <div className="photo-controls">
-      <button type="button" aria-label="Previous file" disabled={!previous} onClick={() => select(index - 1)}>←</button>
+      <button type="button" aria-label="Previous file" aria-disabled={!previous} onClick={() => select(index - 1)}>←</button>
       <span>{index + 1} / {total}</span>
-      <button type="button" aria-label="Next file" disabled={!next} onClick={() => select(index + 1)}>→</button>
+      <button type="button" aria-label="Next file" aria-disabled={!next} onClick={() => select(index + 1)}>→</button>
     </div>}
   </div>;
 }
@@ -84,7 +84,8 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       const second = viewport.children[1];
       if (second instanceof HTMLElement && second.offsetTop > 0) {
         const position = viewport.scrollTop + Math.min(viewport.clientHeight / 2, second.offsetTop / 2);
-        setPage(Math.min(file.pages, Math.floor(position / second.offsetTop) + 1));
+        const atEnd = viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+        setPage(atEnd ? file.pages : Math.min(file.pages, Math.floor(position / second.offsetTop) + 1));
       }
     }}>
       {Array.from({length: file.pages}, (_, i) =>
@@ -100,7 +101,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const lastThumb = useRef<number>();
+  const lastThumb = useRef<number | undefined>(initialIndex);
   const [index, setIndex] = useState(initialIndex ?? -1);
   const folder = item.kind === 'folder' ? item : undefined;
   const selected = folder?.files[index];
@@ -122,6 +123,8 @@ export function NetworkWindow({item, onClose, initialIndex}: {
     function align() {
       const box = main.getBoundingClientRect();
       el.style.setProperty('--stage-top', box.top + 'px');
+      el.style.setProperty('--stage-left', box.left + 'px');
+      el.style.setProperty('--stage-width', box.width + 'px');
       el.style.setProperty('--stage-height', box.height + 'px');
     }
     align();
