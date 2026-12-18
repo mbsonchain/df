@@ -76,8 +76,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <meta name="google-site-verification" content="TdONHvGmMINRGcPfgjFHcx-5knmHEm8ysDIRjQBfUmQ" />
         <meta name="viewport" content={`width=device-width,initial-scale=1${desert ? ',viewport-fit=cover' : ''}`} />
         {desert && <>
-          <style nonce={nonce}>{`html.network-canvas{--network-print:url(${desertGoldPrint})}html.network-canvas,html.network-canvas body{background-color:#c8985d}`}</style>
           <DesertBackdropPreload/>
+          <style nonce={nonce}>{`html.network-canvas,html.network-canvas .network-scenery{background:#c8985d url(${desertGoldPrint}) repeat}`}</style>
         </>}
         <link rel="icon" type="image/png" sizes="64x64" href="/formal-paper-flower-64.png" />
         <link rel="icon" type="image/svg+xml" sizes="any" href={primaryFlower} />

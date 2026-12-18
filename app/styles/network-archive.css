@@ -1,7 +1,3 @@
-/* The preview and public storefront carry the same print on their own host. */
-.network-sheet:has(.network-archive-page) .network-scenery {
-  background-image: url('/formal-street-vegetato-repeat.svg');
-}
 .network-archive-page {
   height: 100%;
   min-height: 0;
@@ -82,10 +78,8 @@
   overflow: hidden;
 }
 .desk-picture { width: 88%; aspect-ratio: 1; border-radius: .025em; }
-.desk-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
 .desk-picture img[data-file="facce"], .network-image-picture img[data-file="facce"] { object-position: 79% center; }
-/* Lift only the on-screen exposure of this very dark frame. */
-.network-archive-page img[data-file="speranza"] { filter: brightness(2.4); }
 .desk-picture img[data-file="camporella-boardwalk"],
 .network-image-picture img[data-file="camporella-boardwalk"] { object-position: 76% center; }
 .desk-pdf {
@@ -165,15 +159,17 @@
   .network-desktop > :nth-child(21) { grid-area: 4/8; }
   .network-desktop > :nth-child(22) { grid-area: 5/4; }
   .network-desktop > :nth-child(23) { grid-area: 3/3; }
+  .network-desktop > :nth-child(24) { grid-area: 5/7; }
+  .network-desktop > :nth-child(25) { grid-area: 1/3; }
 }
 
 /* Reserve two lines beneath every icon so even long dates stay aligned.
    Wrapping centers the short last row in portrait and landscape alike. */
 @container (width <= 760px) or (height < 465px) {
   .network-desktop {
-    --cols: 4;
-    --rows: 6;
-    --label-size: clamp(10px, 2.85vw, 12px);
+    --cols: 5;
+    --rows: 5;
+    --label-size: clamp(9px, 2.85cqw, 12px);
     --desk-height: min(100cqh - var(--desk-inset, 0px), var(--rows) * 112px);
     --icon: clamp(18px, var(--desk-height) / var(--rows) - 2.4 * var(--label-size) - 10px, 62px);
     display: flex;
@@ -206,20 +202,21 @@
   .network-desktop .desk-name { align-self: start; max-width: 100%; padding: 0 1px; text-wrap: balance; }
 }
 @container (width >= 520px) and (height > 310px) and ((width <= 760px) or (height < 465px)) {
-  .network-desktop { --cols: 6; --rows: 4; }
-}
-@container (width < 390px) and (height < 260px) {
-  .network-desktop { --cols: 5; --rows: 5; padding-inline: 1px; }
-}
-@container (390px <= width < 520px) and (height < 260px) {
-  .network-desktop { --cols: 6; --rows: 4; }
+  .network-desktop { --cols: 7; --rows: 4; --label-size: min(12px, 2.1cqw); }
 }
 @container (width >= 520px) and (height <= 310px) {
-  .network-desktop { --cols: 8; --rows: 3; --label-size: clamp(10px, 1.6vw, 12px); padding-inline: 4px; }
+  .network-desktop { --cols: 9; --rows: 3; --label-size: clamp(9px, 1.7cqw, 12px); padding-inline: 4px; }
+}
+@container (390px <= width < 520px) and (height < 260px) {
+  .network-desktop { --cols: 7; --rows: 4; --label-size: clamp(8.5px, 2.15cqw, 10px); padding-inline: 1px; }
 }
 @container (height <= 160px) or ((width < 520px) and (height <= 310px)) {
-  .network-desktop { --label-size: 10px; }
-  .network-desktop > .desk-file { grid-template-rows: var(--icon) 2.2em; gap: 2px; line-height: 1.1; }
+  .network-desktop > .desk-file {
+    font-size: min(var(--label-size), 10px);
+    grid-template-rows: var(--icon) 2.2em;
+    gap: 2px;
+    line-height: 1.1;
+  }
 }
 
 /* Keep the same optical lift on portrait phones as the previous desktop. */
@@ -235,8 +232,10 @@
 
 /* One native dialog floats above the current view. The scenery stays in place. */
 .network-window {
-  position: fixed;
-  inset: 0;
+  /* The top layer uses document coordinates when positioned absolutely.
+     Leave Safari's edges attached to the scrolling print beneath the dialog. */
+  position: absolute;
+  inset: var(--window-y, var(--network-bleed, 0px)) 0 auto;
   margin: 0;
   padding: 0;
   border: 0;
@@ -251,7 +250,9 @@
   touch-action: pan-y pinch-zoom;
 }
 .network-window[open] { display: grid; place-items: center; }
-.network-window::backdrop { background: transparent; }
+/* Even a transparent backdrop can make Safari paint solid browser bars.
+   The dialog itself handles outside taps. Keep native modal focus and Escape. */
+.network-window::backdrop { display: none; background: transparent; }
 /* Safari may focus the dialog itself after tapping its photo or a page edge.
    Keep the focus marker on the controls instead of framing the whole stage. */
 .is-desert-archive #main,
@@ -260,18 +261,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 .network-archive-page .desert-feed:focus-visible .desert-steps a:not([aria-disabled="true"]),
-.network-window:focus-visible .file-close,
 .file-reader:has(.reader-pages:focus-visible) .page-controls select {
   text-decoration: underline;
   text-underline-offset: .25em;
 }
 .network-window:is([data-view="picture"], [data-view="inside"], [data-view="film"], [data-view="app"]) {
-  top: var(--stage-top, 0px);
-  left: var(--stage-left, 0px);
-  right: auto;
-  width: var(--stage-width, 100%);
-  bottom: auto;
-  height: var(--stage-height, 100dvh);
+  padding: var(--stage-top, 0px)
+    max(0px, 100% - var(--stage-left, 0px) - var(--stage-width, 100%))
+    max(0px, 100dvh - var(--stage-top, 0px) - var(--stage-height, 100dvh))
+    var(--stage-left, 0px);
   /* Keep the media centered on the same track as its View One preview.
      The description must never enlarge the dialog's implicit row. */
   grid-template: 100% / 100%;
@@ -294,7 +292,17 @@
   flex: none;
 }
 .file-close:hover { color: #000; }
-.file-close:focus-visible { outline-offset: -6px; }
+.network-window .file-close {
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+.network-window .file-close:focus-visible {
+  background: radial-gradient(circle, #f2a4c4 9px, transparent 10px 11px, #853254 12px 13px, transparent 14px);
+}
 
 /* A folder opens on top of the desktop and returns focus on close. */
 .desk-window {
@@ -366,11 +374,6 @@
 }
 .network-preview:hover { color: var(--ink); }
 .preview-title, .project-copy h2 { font: 700 clamp(13px, 2.4cqh, 16px)/1.35 var(--mono); }
-.network-action {
-  font: 400 clamp(11px, 2cqh, 14px)/1.4 var(--mono);
-  text-decoration: underline;
-  text-underline-offset: .3em;
-}
 .network-image {
   position: relative;
   min-height: 0;
@@ -386,22 +389,11 @@
   height: min(61cqh, 460px);
 }
 .network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
-.network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   aspect-ratio: 4/3;
   width: min(100%, 86cqh, 720px);
 }
-.network-image-film { background: black; }
-.network-image-film > span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  font: 22px/1 var(--mono);
-  border-radius: 50%;
-  color: #fff;
-  background: #0009;
-}
+.network-image-film img { object-fit: cover; }
 
 .network-image-picture, .network-image-app, .network-image-sketch {
   width: min(100%, 56cqh, 440px);
@@ -413,7 +405,7 @@
   -webkit-touch-callout: none;
 }
 .network-image-picture img { object-fit: cover; }
-.network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"]) img { object-fit: contain; }
+.network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
   background: #fff;
@@ -485,11 +477,10 @@
     max-height: calc(100cqh - 57px);
     max-width: 100%;
   }
-  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"])) {
+  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"])) {
     width: min(100%, 56cqh, calc(100cqh - 57px));
   }
   .network-preview .preview-title { align-self: end; }
-  .network-action { align-self: start; }
   .file-photo { padding-block: 4px 44px; }
   .file-photo .file-close { top: 0; left: max(-36px, -5vw); }
 }
@@ -510,7 +501,7 @@
   width: min(100%, 56cqh, 440px, 100cqh - 62px);
   max-height: none;
 }
-.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="birth"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   width: min(100%, 86cqh, 720px, (100cqh - 62px) * 4 / 3);
 }
 
@@ -531,6 +522,16 @@
   min-height: 0;
   object-fit: contain;
 }
+/* The cliff shots have different native proportions. Fill the same 3:4
+   frame and hold the figure at the same horizontal point across the cut. */
+.network-image[data-frame] img[data-file="the-leap-of-faith-CIMG1343"] {
+  object-fit: cover;
+  object-position: 94% center;
+}
+.network-image[data-frame] img[data-file="the-leap-of-faith-CIMG1346"] {
+  object-fit: cover;
+  object-position: 8% center;
+}
 /* This camera stored some vertical exposures flat with no rotation tag. */
 .network-image[data-frame] img.frame-clockwise {
   width: 133.33333%;
@@ -538,7 +539,12 @@
   max-width: none;
   transform: rotate(90deg);
 }
-.network-image-clip { touch-action: manipulation; }
+/* Let swipes across silent loops reach the same controls as stills. */
+.network-image-clip video {
+  pointer-events: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 @container (height < 415px) {
   .network-window .network-image[data-frame="portrait"] {
     width: min(100%, 48.375cqh, (100cqh - 110px) * .75);
@@ -550,102 +556,6 @@
 @container (height < 290px) {
   .network-window .network-image[data-frame="portrait"] { width: min(100%, (100cqh - 57px) * .75); }
   .network-window .network-image[data-frame="landscape"] { width: min(100%, (100cqh - 57px) * 4 / 3); }
-}
-
-/* The portrait and the four clippings share one strip of file controls. */
-.clipping-links { display: flex; gap: 16px; }
-.clipping-links button { width: auto; font-size: 13px; white-space: nowrap; }
-.clipping-links button:is(:hover, [aria-current]) {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: #b94a7b;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
-}
-.clipping-links button[aria-current] { font-weight: bold; }
-.clipping-menu {
-  display: none;
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  width: min(23ch, 96vw - 104px);
-  text-align: center;
-  font: bold 12px/1.3 var(--mono);
-  height: 40px;
-}
-@media (max-width: 570px) {
-  .clipping-links { display: none; }
-  .clipping-menu { display: block; }
-}
-.network-window[data-view="article"] .file-photo {
-  width: min(96vw, 683px);
-  height: min(92dvh, 1050px);
-  display: grid;
-  grid-template: minmax(0, 1fr) 46px / 100%;
-  padding: 0;
-  touch-action: pan-y pinch-zoom;
-  user-select: text;
-  color: var(--ink);
-  background: #fffefb;
-  box-shadow: 0 3px 14px #50271136;
-}
-.network-window[data-view="article"] .photo-controls {
-  position: static;
-  border-top: 1px solid #16161622;
-}
-.network-clipping {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  font: 15px/1.55 var(--mono);
-}
-.clipping-bar {
-  display: flex;
-  align-items: center;
-  font: bold 12px/1.25 var(--mono);
-  flex: none;
-}
-.clipping-bar .zoom-controls { margin-left: auto; }
-.file-photo .clipping-bar .file-close { position: static; }
-.clipping-paper {
-  flex: 1;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
-  scrollbar-width: thin;
-  scrollbar-color: #efa2c4 transparent;
-  padding: 10px clamp(22px, 5vw, 56px) 48px;
-}
-.clipping-paper:focus-visible { outline: 1px solid var(--pink); outline-offset: -2px; }
-.clipping-source, .clipping-paper footer {
-  border-top: 1px solid;
-  padding-top: 8px;
-  font: 12px/1.4 var(--mono);
-}
-.clipping-source { display: flex; justify-content: space-between; }
-.clipping-source a:hover { color: #aa3267; }
-.clipping-paper h2 {
-  margin: 1.15em 0 .85em;
-  font: bold 1.62em/1.16 var(--mono);
-  letter-spacing: -.035em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.clipping-paper .clipping-author { font-weight: bold; font-size: .9em; margin: -.4em 0 2em; }
-.clipping-paper p { margin: 0 0 1.2em; overflow-wrap: anywhere; }
-.clipping-paper mark {
-  color: inherit;
-  background: #f5b5d3;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.clipping-paper h2 mark { background: var(--pink); }
-.clipping-paper footer { margin-top: 3em; font-size: 11px; }
-@media (max-width: 520px) {
-  .network-clipping { font-size: 14px; }
-  .clipping-paper h2 { font-size: 1.42em; }
-  .clipping-paper { padding-top: 5px; }
 }
 
 /* The same grid fixes the center of the film or map in both states. */
@@ -666,7 +576,6 @@
   width: min(100%, 105cqh, max(170px, calc((100cqh - 210px) * 16 / 9)));
   aspect-ratio: 16/9;
 }
-.network-image-film .formal-video-wrap { min-width: 0; min-height: 0; align-self: start; }
 .network-project .network-image-app { width: min(100%, 54cqh, 400px, max(115px, calc(100cqh - 220px))); }
 .project-heading {
   grid-area: 1 / 1;
@@ -690,19 +599,12 @@
     touch-action: pan-y;
   }
 }
-.project-copy .network-action {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-}
 .network-project.is-open .project-copy, .network-project.is-open .project-heading {
   animation: open-project .18s ease-out both;
 }
 @keyframes open-project { from {opacity:0; transform:translateY(3px)} to {opacity:1; transform:none} }
 @container (max-width: 550px) or (height < 460px) {
   .project-copy { font-size: 12px; line-height: 1.35; }
-  .project-copy .network-action { min-height: 32px; }
 }
 @container (height < 345px) and (min-width: 485px) {
   .network-project {
@@ -724,18 +626,18 @@
     overflow-y: auto;
     touch-action: pan-y;
   }
-  .project-heading { position: absolute; top: 0; right: 0; padding: 0; z-index: 1; }
-  .project-heading span { display: none; }
-  .network-project.is-open .project-copy { padding-right: 20px; }
-  .network-project.is-open { padding-bottom: 0; }
-  .network-project.is-open .network-image { transform: translateY(-16px); }
+  .network-project.is-open {
+    grid-template-rows: 40px minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .project-heading { grid-area: 1/2; align-self: center; padding: 0; font-size: 10px; }
+  .network-project.is-open .project-copy { grid-area: 2/2; padding-bottom: 4px; }
+  .network-project.is-open .network-image { grid-area: 1/1/3/2; transform: translateY(-16px); }
 }
 @container (height < 345px) and (max-width: 484px) {
   .network-project { padding-bottom: 22px; }
-  .project-heading { position: absolute; top: 0; left: 0; z-index: 1; padding: 0; }
-  .project-heading span { display: none; }
+  .project-heading { font-size: 10px; padding-right: 22px; }
   .project-copy { font: 11px/1.25 var(--mono); max-height: calc(100% + 21px); overflow: auto; touch-action: pan-y; }
-  .project-copy .network-action { min-height: 28px; }
   .network-project .network-image-film { width: min(100%, 78cqh); }
   .network-project .network-image-app { width: min(100%, 43cqh); }
 }
@@ -750,7 +652,7 @@
   overflow: hidden;
   touch-action: auto;
 }
-.file-reader[data-document="rebirth"] {
+.file-reader:is([data-document="rebirth"], [data-document="hollywood-is-dead"]) {
   width: min(96vw, 460px);
   height: min(88dvh, 650px, calc(126vw + 90px));
 }

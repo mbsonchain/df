@@ -1,4 +1,5 @@
 import {desktopItems, type NetworkItem, type OpenFile} from '~/content/network-files';
+import {prepareFile} from '~/lib/network-images';
 
 function Icon({item}: {item: NetworkItem}) {
   if (item.kind === 'folder') return <span className="desk-folder"/>;
@@ -9,7 +10,8 @@ function Icon({item}: {item: NetworkItem}) {
 }
 
 export function FileButton({item, open}: {item: NetworkItem; open: () => void}) {
-  return <button className="desk-file" type="button" onClick={open} aria-haspopup="dialog">
+  return <button className="desk-file" type="button" onClick={open} aria-haspopup="dialog"
+    onPointerEnter={() => prepareFile(item)} onFocus={() => prepareFile(item)}>
     <span className="desk-art" aria-hidden="true"><Icon item={item}/></span>
     <span className="desk-name">{item.name}</span>
   </button>;

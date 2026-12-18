@@ -11,17 +11,20 @@ import {pathToFileURL} from 'node:url';
 const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archive']
   .map(name => readFileSync(new URL('../app/styles/' + name + '.css', import.meta.url), 'utf8'))
   .join('\n');
+const root = readFileSync(new URL('../app/root.tsx', import.meta.url), 'utf8');
+const printStyle = root.match(/<style nonce=\{nonce\}>\{`(html\.network-canvas[^`]+)`\}<\/style>/)?.[1];
+assert.ok(printStyle?.includes('${desertGoldPrint}'), 'missing document wallpaper');
 const icons = [
   'ghost town.mp4', 'field notes', 'anarchia',
   'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
   'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
-  'open city 19.10.25', 'greenpoint 13.06.26',
+  'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood is dead.pdf',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
-<head><style>${styles}</style></head>
+<head><style>${printStyle.replace('${desertGoldPrint}', '/formal-street-vegetato-repeat.svg')}</style><style>${styles}</style></head>
 <body>
   <div class="network-sheet">
     <div class="network-scenery"></div>
@@ -46,7 +49,7 @@ function measure(source) {
   const near = (a, b) => Math.abs(a - b) < 1.1;
   for (const [width, height, instagram] of [
     [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
-    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936], [768,1024], [1024,768], [1440,900],
+    [393,852], [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936], [768,1024], [1024,768], [1440,900],
   ]) {
     const key = width + 'x' + height + (instagram ? '-ig' : '');
     function check(ok, label) {
@@ -68,22 +71,36 @@ function measure(source) {
     const print = doc.querySelector('.network-scenery');
     const grid = doc.querySelector('.network-desktop');
 
-    function backdrop() {
+    function backdrop(align = true) {
       // Mirror NetworkSheet.alignSheet on load and on each view switch.
-      win.scrollTo(0, sheet.offsetTop);
+      if (align) win.scrollTo(0, sheet.offsetTop);
       const page = rect(sheet);
       const paper = rect(print);
       check(near(page.top, 0) && near(page.bottom, height), 'sheet alignment');
       check(sheet.offsetTop >= 130 && paper.top <= -129 && paper.bottom >= height + 129,
         'wallpaper clipped behind browser bars');
       check(style(print).backgroundImage !== 'none', 'missing wallpaper');
+      check(style(doc.documentElement).backgroundImage === style(print).backgroundImage &&
+        style(doc.body).backgroundColor === 'rgba(0, 0, 0, 0)', 'solid color behind sheet');
       check(style(print).imageRendering === 'pixelated', 'smoothed mobile print');
+      check(style(main).imageRendering === 'auto', 'pixelated photo rendering');
       return [sheet.offsetTop, paper.top, paper.bottom, style(print).backgroundPosition].join('/');
+    }
+
+    function checkOpen(dialog) {
+      const close = dialog.querySelector('.file-close');
+      close.focus({preventScroll: true});
+      check(doc.activeElement === close && style(close).outlineStyle === 'none' &&
+        style(close).boxShadow === 'none' && style(close).borderTopWidth === '0px', 'boxed close button');
+      check(win.getComputedStyle(dialog, '::backdrop').display === 'none', 'modal obscures Safari wallpaper');
+      check(style(dialog).position === 'absolute' && near(rect(dialog).top, 0) &&
+        near(rect(dialog).bottom, height), 'outside tap area shifted');
+      if (width <= 760) backdrop(false);
     }
 
     function checkIcons() {
       const tiles = Array.from(grid.children, rect);
-      check(tiles.length === 23, 'missing file');
+      check(tiles.length === 25, 'missing file');
       for (let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const label = rect(grid.children[i].lastElementChild);
@@ -96,7 +113,7 @@ function measure(source) {
       }
     }
     // Measure both sides of the transition. A longer caption used to enlarge
-    // the dialog's grid row and push the player away from the original poster.
+    // the dialog's grid row and move the cover when opening a project.
     function checkProjects() {
       const feed = doc.createElement('div');
       feed.className = 'desert-feed';
@@ -105,9 +122,7 @@ function measure(source) {
       for (const kind of ['film', 'app']) {
         const media = 'network-image network-image-' + kind;
         const preview = '<button class="' + media + '"></button>';
-        const expanded = kind === 'film'
-          ? '<div class="' + media + '"><div class="formal-video-wrap"><video class="formal-video" controls></video></div></div>'
-          : '<a class="' + media + '" href="#"></a>';
+        const expanded = '<a class="' + media + '" href="#"><img alt=""></a>';
         feed.innerHTML = '<article class="desert-entry" data-kind="' + kind + '">' +
           '<div class="network-project">' + preview + '<div class="project-copy"><h2>project</h2></div></div></article>';
         feed.focus({preventScroll: true});
@@ -121,20 +136,26 @@ function measure(source) {
           dialog.style.setProperty('--stage-' + key, box[key] + 'px');
         }
         dialog.innerHTML = '<div class="network-project is-open"><div class="project-heading">' +
-          '<button class="file-close">×</button><span>project</span></div>' + expanded +
-          '<div class="project-copy"><h2>project</h2><p>' + 'Explore CONAMORE by road, rail and ferry. '.repeat(3) +
-          '</p><a class="network-action" href="#">open</a></div></div>';
+          '<button class="file-close">×</button><span>from strikeout studios</span></div>' + expanded +
+          '<div class="project-copy"><h2>project</h2><p>' + 'Explore the Free Territory of CONAMORE by road, rail and ferry. ' +
+          'Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.</p></div></div>';
         feed.after(dialog);
+        dialog.style.setProperty('--window-y', win.scrollY + 'px');
         dialog.showModal();
+        checkOpen(dialog);
         dialog.focus({preventScroll: true});
         check(style(dialog).outlineStyle === 'none', 'full-width dialog focus outline');
-        const after = rect(dialog.querySelector(kind === 'film' ? 'video' : '.network-image'));
+        const after = rect(dialog.querySelector('a.network-image'));
+        const heading = rect(dialog.querySelector('.project-heading span'));
+        check(heading.width > 0 && heading.top >= box.top - 1 && heading.right <= box.right + 1,
+          'hidden or cropped studio credit');
         for (const key of ['top', 'left', 'width', 'height']) {
           check(before[key] > 0 && near(before[key], after[key]),
             kind + ' ' + key + ' shifted from ' + before[key] + ' to ' + after[key]);
         }
         dialog.close();
         dialog.remove();
+        if (width <= 760) backdrop(false);
         check(style(feed).outlineStyle === 'none', 'restored focus outline');
       }
       feed.replaceWith(grid);
@@ -151,10 +172,13 @@ function measure(source) {
         '<div class="network-image network-image-picture"><img alt=""><button class="file-close">×</button></div>' +
         '<figcaption class="preview-title">camporella boardwalk</figcaption></figure></div>';
       grid.after(dialog);
+      dialog.style.setProperty('--window-y', win.scrollY + 'px');
       dialog.showModal();
-      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'birth', 'freetown-sunset']) {
-        const landscape = ['facce', 'waimea', 'birth', 'freetown-sunset'].includes(name);
+      checkOpen(dialog);
+      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset']) {
+        const landscape = ['facce', 'waimea', 'new-hollywood', 'freetown-sunset'].includes(name);
         dialog.querySelector('img').dataset.file = name;
+        if (name === 'speranza') check(style(dialog.querySelector('img')).filter === 'none', 'Speranza brightness');
         const photo = rect(dialog.querySelector('.network-image'));
         const close = rect(dialog.querySelector('button'));
         const caption = rect(dialog.querySelector('figcaption'));
@@ -171,13 +195,15 @@ function measure(source) {
         ['picture', 'landscape'], ['picture', 'portrait'], ['picture', 'portrait', true],
         ['clip', 'landscape'], ['clip', 'portrait'],
       ]) {
-        const media = kind === 'clip' ? '<video controls></video>' : '<img class="' + (clockwise ? 'frame-clockwise' : '') + '" alt="">';
+        const media = kind === 'clip' ? '<video autoplay muted loop playsinline></video>' : '<img class="' + (clockwise ? 'frame-clockwise' : '') + '" alt="">';
         dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
           '<div class="network-image network-image-' + kind + '" data-frame="' + shape + '">' + media +
           '<button class="file-close">×</button></div><figcaption class="preview-title">camporella centrale / P1000180</figcaption></figure>' +
-          '<div class="photo-controls"><button>←</button><span>6 / 89</span><button>→</button></div></div>';
+          '<div class="photo-controls"><button>←</button><span>6 / 88</span><button>→</button></div></div>';
+        checkOpen(dialog);
         const bounds = rect(dialog.querySelector('.network-image'));
         const visual = rect(dialog.querySelector('img, video'));
+        if (kind === 'clip') check(style(dialog.querySelector('video')).pointerEvents === 'none', 'clip steals swipes');
         const close = rect(dialog.querySelector('.file-close'));
         const controls = rect(dialog.querySelector('.photo-controls'));
         const caption = rect(dialog.querySelector('figcaption'));
@@ -188,22 +214,20 @@ function measure(source) {
           Math.max(visual.bottom, caption.bottom) <= controls.top + 1, kind + ' overlaps controls');
       }
 
-      dialog.dataset.view = 'article';
-      dialog.innerHTML = '<div class="file-photo"><div class="network-clipping">' +
-        '<div class="clipping-bar"><button class="file-close">×</button><span>new hollywood</span>' +
-        '<div class="page-controls zoom-controls"><button>−</button><button>100%</button><button>+</button></div></div>' +
-        '<article class="clipping-paper"><div style="font-size:180%"><h2><mark>HOLLYWOOD IS CRUMBLING RIGHT BEFORE OUR EYES</mark></h2>' +
-        '<p>' + 'This is a longer sample paragraph. '.repeat(100) + '</p></div></article></div>' +
-        '<div class="photo-controls"><button>←</button><div class="clipping-links">' +
-        ['portrait', 'TIME ’60', 'TIME ’81', 'Telegraph', 'Fast Company'].map(name => '<button>' + name + '</button>').join('') +
-        '</div><select class="clipping-menu"><option>portrait + 4 articles</option></select><button>→</button></div></div>';
-      const paper = dialog.querySelector('.clipping-paper');
-      paper.scrollTop = 100;
-      check(paper.scrollTop > 0 && paper.scrollWidth <= paper.clientWidth + 1, 'article overflow at large type');
-      const nav = rect(dialog.querySelector('.photo-controls'));
-      check(rect(paper).bottom <= nav.top + 1 && nav.bottom <= height && nav.left >= 0 && nav.right <= width, 'article navigation clipped');
+      dialog.innerHTML = '<div class="file-photo"><figure class="network-preview"><div class="network-image network-image-picture" data-frame="portrait"><img alt=""><button class="file-close">×</button></div></figure></div>';
+      for (const name of ['CIMG1343', 'CIMG1346']) {
+        const image = dialog.querySelector('img');
+        image.dataset.file = 'the-leap-of-faith-' + name;
+        check(style(image).objectFit === 'cover' && near(rect(image).width, rect(image).height * .75), 'cliff photo crop');
+      }
+      for (const kind of ['pdf', 'folder']) {
+        dialog.dataset.view = kind;
+        dialog.innerHTML = '<div class="desk-window"><header><button class="file-close">×</button></header></div>';
+        checkOpen(dialog);
+      }
       dialog.close();
       dialog.remove();
+      if (width <= 760) backdrop(false);
     }
     checkIcons();
     if (width > 760) {
@@ -221,9 +245,8 @@ function measure(source) {
       const art = entries.map(item => rect(item.firstElementChild));
       const labels = entries.map(item => rect(item.lastElementChild));
       // On a 568×256 screen the remaining 130px fit three 43⅓px rows.
-      const rowLengths = width >= 520 && area.height <= 310 ? [8, 8, 7]
-        : width < 390 && area.height < 260 ? [5, 5, 5, 5, 3]
-        : width >= 520 || area.height < 260 ? [6, 6, 6, 5] : [4, 4, 4, 4, 4, 3];
+      const rowLengths = width >= 520 && area.height <= 310 ? [9, 9, 7]
+        : width >= 520 || (width >= 390 && area.height < 260) ? [7, 7, 7, 4] : [5, 5, 5, 5, 5];
       main.focus({preventScroll:true});
       check(style(main).outlineStyle === 'none', 'full-width outline');
       grid.scrollTop = 100;

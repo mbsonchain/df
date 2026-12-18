@@ -158,14 +158,8 @@
   ],
   "freetown-01-03-25": [
     {
-      "file": "CIMG1343.webp",
-      "alt": "A rocky headland against blue sky above the ocean.",
-      "portrait": true
-    },
-    {
-      "file": "CIMG1346.webp",
-      "alt": "White surf breaking beyond the tip of a rugged cliff.",
-      "portrait": true
+      "file": "P1030567.webp",
+      "alt": "A palm above a fence overlooking the ocean under a band of late light."
     },
     {
       "file": "P1030568.webp",
@@ -228,14 +222,6 @@
     }
   ],
   "hollywood": [
-    {
-      "file": "1.webp",
-      "alt": "Two slender palms above a fence overlooking the ocean."
-    },
-    {
-      "file": "2.webp",
-      "alt": "A cluster of palm crowns seen from below against white clouds."
-    },
     {
       "file": "P1030549.webp",
       "alt": "The beach and a coastal road framed by bare branches."
@@ -332,12 +318,6 @@
     }
   ],
   "rebirth-photos": [
-    {
-      "file": "P1000003.webp",
-      "alt": "A person in a green sweatshirt standing between racks of clothing.",
-      "portrait": true,
-      "clockwise": true
-    },
     {
       "file": "P1000004.webp",
       "alt": "Colorful bottled drinks on display behind a shop window."
@@ -691,6 +671,28 @@
     {
       "file": "P1000110.webp",
       "alt": "Ducks swimming beside a stone-lined grassy bank in the sunshine."
+    }
+  ],
+  "the-leap-of-faith": [
+    {
+      "file": "CIMG1343.webp",
+      "alt": "A figure crouches at the lip of a cliff high above the ocean.",
+      "portrait": true
+    },
+    {
+      "file": "CIMG1346.webp",
+      "alt": "The figure leans out over the ledge as a wave breaks below.",
+      "portrait": true
+    }
+  ],
+  "birth": [
+    {
+      "file": "01.webp",
+      "alt": "A break in the white clouds reveals a patch of blue sky."
+    },
+    {
+      "file": "02.webp",
+      "alt": "A cluster of palm crowns seen from below against white clouds."
     }
   ]
 }

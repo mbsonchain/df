@@ -1,5 +1,3 @@
-import type {HostedVideo} from './media';
-
 export type Offering = {
   id: string;
   kind: 'text' | 'video' | 'website' | 'collage';
@@ -16,21 +14,20 @@ export const retiredOfferingIds = new Set(['note', 'conamore-launch', 'amore-poi
 type ArchiveWork = Offering & {
   href: string;
   linkLabel: string;
-  video?: HostedVideo;
 };
 
-const ghostTownPoster = 'https://www.strikeout.us/assets/ghost-town-poster.jpg';
+const ghostTownPoster = '/network-files/ghost-town-driving.webp';
 
 export const archiveWorks: readonly ArchiveWork[] = [
   {
     id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'ghost town',
-    description: 'A short film by Matteo Alessandro Salvadei. Shot on location in Palos Verdes and Malibu, California.', cover: ghostTownPoster,
-    video: {src: 'https://media.strikeout.us/films/ghost-town-1080p-20261015.mp4', poster: ghostTownPoster},
-    href: 'https://www.strikeout.us/ghosts', linkLabel: 'watch on STRIKEOUT ↗',
+    description: 'A reminder to live in the present. Directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.',
+    cover: ghostTownPoster,
+    href: 'https://www.strikeout.us/ghosts', linkLabel: 'Watch Ghost Town on Strikeout',
   },
   {
     id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'visit CONAMORE',
-    description: 'In Sunset Cliffs, everybody faces the water to watch the sunset. The sun goes down behind them. Explore CONAMORE by road, rail and ferry.',
+    description: 'Explore the Free Territory of CONAMORE by road, rail and ferry. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.',
     href: 'https://www.visitconamore.com/', linkLabel: 'open the map ↗',
   },
 ];

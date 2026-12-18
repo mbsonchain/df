@@ -1,4 +1,3 @@
-import clippings from './new-hollywood.json';
 import albums from './network-albums.json';
 import roma from './roma-9-23.json';
 import {archiveWorks} from './desert';
@@ -8,8 +7,7 @@ export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string};
 export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string; portrait?: boolean; clockwise?: boolean};
 export type Reading = Entry & {kind: 'pdf'; src: string; pageFolder: string; pages: number; width: number; height: number};
 type Clip = Entry & {kind: 'clip'; src: string; alt: string; poster: string; portrait: boolean};
-export type Clipping = (typeof clippings)[number] & {kind: 'article'};
-export type MediaFile = Artwork | Clip | Clipping;
+export type MediaFile = Artwork | Clip;
 export type Folder = {kind: 'folder'; id: string; name: string; files: MediaFile[]};
 export type NetworkItem = Project | Reading | Artwork | Folder;
 export type OpenFile = (file: NetworkItem) => void;
@@ -46,19 +44,8 @@ function clip(name: string, alt: string, portrait = false): Clip {
 }
 greenpoint.files.push(
   clip('freetown', 'The camera pans from the sea across a sandy beach to palms and green mountains.'),
-  clip('if', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
+  clip('countryside', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
 );
-
-const newHollywood: Folder = {
-  id: 'new-hollywood', name: 'new hollywood', kind: 'folder',
-  files: [
-    {
-      kind: 'picture', id: 'new-hollywood-portrait', name: 'portrait', title: 'new hollywood',
-      src: files + 'new-hollywood/portrait.webp', alt: 'Two men under the trees on a rooftop at dusk.',
-    },
-    ...clippings.map((article): Clipping => ({...article, kind: 'article'})),
-  ],
-};
 
 export const desktopItems: NetworkItem[] = [
   {
@@ -108,11 +95,11 @@ export const desktopItems: NetworkItem[] = [
     id: 'waimea', kind: 'picture', name: 'waimea', title: 'waimea',
     src: files + 'waimea.webp', alt: 'A red dirt path through trees overlooking Waimea under a lavender sky.',
   },
-  newHollywood,
   {
-    id: 'birth', kind: 'picture', name: 'birth', title: 'birth',
-    src: files + 'birth.webp', alt: 'A break in the white clouds reveals a patch of blue sky.',
+    id: 'new-hollywood', kind: 'picture', name: 'new hollywood', title: 'new hollywood',
+    src: files + 'new-hollywood/portrait.webp', alt: 'Two men under the trees on a rooftop at dusk.',
   },
+  album('birth', 'birth'),
   album('rebirth-photos', 'rebirth'),
   album('hollywood', 'hollywood'),
   album('freetown-01-03-25', 'freetown 01.03.25'),
@@ -124,14 +111,19 @@ export const desktopItems: NetworkItem[] = [
   album('camporella-centrale', 'camporella centrale'),
   album('open-city-19-10-25', 'open city 19.10.25'),
   greenpoint,
+  album('the-leap-of-faith', 'the leap of faith'),
+  {
+    id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood is dead.pdf', title: 'hollywood is dead',
+    src: files + 'pages/hollywood-is-dead/1.svg', pageFolder: 'hollywood-is-dead', pages: 21, width: 1344, height: 1764,
+  },
 ];
 
 // Folders occupy one stop each. Their contents stay in their own window.
 const sequence = [
-  'ghost-town', 'anarchia', 'roma-9-23', 'birth', 'new-hollywood', 'rebirth',
+  'ghost-town', 'anarchia', 'roma-9-23', 'birth', 'new-hollywood', 'hollywood-is-dead', 'rebirth',
   'birds', 'speranza', 'sketches', 'rebirth-photos', 'conamore', 'camporella-boardwalk',
   'camporella-centrale', 'passmore', 'open-city-19-10-25', 'facce', 'notes',
-  'hollywood', 'freetown-sunset', 'freetown-01-03-25', 'waimea', 'greenpoint-13-06-26', 'throwaways',
+  'hollywood', 'freetown-sunset', 'freetown-01-03-25', 'the-leap-of-faith', 'waimea', 'greenpoint-13-06-26', 'throwaways',
 ];
 const position = new Map(sequence.map((id, i) => [id, i]));
 export const networkFiles = [...desktopItems]
@@ -139,5 +131,10 @@ export const networkFiles = [...desktopItems]
 
 export function topLevelId(id: string) {
   if (id === 'anarchy') return 'anarchia';
+  if (id === 'new-hollywood-portrait') return 'new-hollywood';
+  if (id === 'new-hollywood-2024-fast-company') return 'hollywood-is-dead';
+  if (id === 'hollywood-1') return 'freetown-01-03-25';
+  if (id === 'hollywood-2') return 'birth';
+  if (id === 'freetown-01-03-25-CIMG1343' || id === 'freetown-01-03-25-CIMG1346') return 'the-leap-of-faith';
   return networkFiles.find(item => item.kind === 'folder' && item.files.some(file => file.id === id))?.id ?? id;
 }
