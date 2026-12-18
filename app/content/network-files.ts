@@ -35,16 +35,16 @@ function album(path: keyof typeof albums | 'roma-9-23', name: string): Folder {
 }
 
 const greenpoint = album('greenpoint-13-06-26', 'greenpoint 13.06.26');
-function clip(name: string, alt: string, portrait = false): Clip {
-  const path = files + greenpoint.id + '/' + name;
+function clip(file: string, name: string, alt: string, portrait = false): Clip {
+  const path = files + greenpoint.id + '/' + file;
   return {
-    kind: 'clip', id: greenpoint.id + '-' + name, name, alt, portrait,
+    kind: 'clip', id: greenpoint.id + '-' + file, name, alt, portrait,
     title: greenpoint.name + ' / ' + name, src: path + '.mp4', poster: path + '.webp',
   };
 }
 greenpoint.files.push(
-  clip('freetown', 'The camera pans from the sea across a sandy beach to palms and green mountains.'),
-  clip('countryside', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
+  clip('freetown', 'beachside', 'The camera pans from the sea across a sandy beach to palms and green mountains.'),
+  clip('countryside', 'countryside', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
 );
 
 export const desktopItems: NetworkItem[] = [
@@ -117,7 +117,7 @@ export const desktopItems: NetworkItem[] = [
   },
   {
     id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood.pdf', title: 'hollywood.pdf',
-    src: files + 'pages/hollywood-is-dead-f96e5097/1.svg', pageFolder: 'hollywood-is-dead-f96e5097', pages: 11, width: 1344, height: 1764,
+    src: files + 'pages/hollywood-ef7791a0/1.svg', pageFolder: 'hollywood-ef7791a0', pages: 11, width: 1344, height: 1764,
   },
 ];
 
