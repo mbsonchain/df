@@ -145,7 +145,7 @@ function Reader({file, close}: {file: Reading; close: Close}) {
       }
     }}>
       {Array.from({length: file.pages}, (_, i) =>
-        <img key={i} {...{fetchpriority: i + 1 === page ? 'high' : 'auto'}} src={pageImage(file, i + 1)}
+        <img key={i} {...{fetchpriority: i + 1 === page ? 'high' : 'auto'}} {...networkImage(pageImage(file, i + 1))}
           alt={file.title + ', page ' + (i + 1)} width={file.width} height={file.height} style={{width: zoom + '%'}}
           draggable={false} loading={Math.abs(i + 1 - page) <= 1 ? 'eager' : 'lazy'}/>)}
     </div>

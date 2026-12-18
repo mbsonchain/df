@@ -8,7 +8,11 @@ const cdn = flower.startsWith('https://cdn.shopify.com/oxygen-v2/')
   ? new URL('../', flower).href : '';
 
 function imageUrl(src: string, size: 'icon' | 'preview' | 'full') {
-  if (!cdn || !src.startsWith('/network-files/') || !src.endsWith('.webp')) return src;
+  if (!cdn || !src.startsWith('/network-files/')) return src;
+  // The storefront may briefly serve a cached 404 for a newly published
+  // reader page. Pin these vectors to the same deployment as the viewer.
+  if (src.startsWith('/network-files/pages/') && src.endsWith('.svg')) return cdn + src.slice(1);
+  if (!src.endsWith('.webp')) return src;
   const query = size === 'icon' ? '?width=360&quality=90' :
     size === 'preview' ? '?width=720&quality=85' : '?quality=100';
   return cdn + src.slice(1) + query;
@@ -20,7 +24,9 @@ export function networkImage(src: string, icon = false) {
   return {
     src: url,
     onError({currentTarget}: SyntheticEvent<HTMLImageElement>) {
-      if (currentTarget.getAttribute('src') === url) currentTarget.src = src;
+      if (currentTarget.getAttribute('src') === url) {
+        currentTarget.src = src.endsWith('.svg') ? src + '?fallback=1' : src;
+      }
     },
   };
 }
