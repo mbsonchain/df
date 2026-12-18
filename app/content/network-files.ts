@@ -44,7 +44,7 @@ function clip(name: string, alt: string, portrait = false): Clip {
 }
 greenpoint.files.push(
   clip('freetown', 'The camera pans from the sea across a sandy beach to palms and green mountains.'),
-  clip('if', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
+  clip('countryside', 'A roadside lookout above a green valley, then a winding road over the red hood of a car.', true),
 );
 
 export const desktopItems: NetworkItem[] = [

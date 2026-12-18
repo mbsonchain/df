@@ -60,8 +60,7 @@ function Photo({file, close, folder, index = 0, select}: {
   }, [previous, next, waiting]);
 
   return <div className="file-photo" onWheel={event => {
-    if (!select || event.ctrlKey || event.target instanceof HTMLVideoElement) return;
-    if (!photos) return;
+    if (!select || event.ctrlKey || !photos) return;
     const now = performance.now();
     const gesture = wheel.current;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -78,7 +77,7 @@ function Photo({file, close, folder, index = 0, select}: {
     }
   }} onTouchStart={event => {
     const touch = event.touches[0];
-    swipe.current = event.touches.length === 1 && !(event.target instanceof HTMLVideoElement) ? {x: touch.clientX, y: touch.clientY} : null;
+    swipe.current = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
   }} onTouchCancel={() => {swipe.current = null;}} onTouchEnd={event => {
     const start = swipe.current;
     swipe.current = null;
@@ -91,7 +90,8 @@ function Photo({file, close, folder, index = 0, select}: {
     <figure className="network-preview" aria-busy={waiting}>
       <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
         {shown.kind === 'clip'
-          ? <video key={shown.id} controls playsInline preload="metadata" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
+          ? <video key={shown.id} autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback
+              preload="auto" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
           : <img {...{fetchpriority: 'high'}} data-file={shown.id} src={shown.src} alt={shown.alt} draggable={false}
               className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
         <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>

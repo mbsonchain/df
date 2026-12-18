@@ -113,7 +113,7 @@ function measure(source) {
       }
     }
     // Measure both sides of the transition. A longer caption used to enlarge
-    // the dialog's grid row and push the player away from the original poster.
+    // the dialog's grid row and move the cover when opening a project.
     function checkProjects() {
       const feed = doc.createElement('div');
       feed.className = 'desert-feed';
@@ -122,9 +122,7 @@ function measure(source) {
       for (const kind of ['film', 'app']) {
         const media = 'network-image network-image-' + kind;
         const preview = '<button class="' + media + '"></button>';
-        const expanded = kind === 'film'
-          ? '<div class="' + media + '"><div class="formal-video-wrap"><video class="formal-video" controls></video></div></div>'
-          : '<a class="' + media + '" href="#"></a>';
+        const expanded = '<a class="' + media + '" href="#"><img alt=""></a>';
         feed.innerHTML = '<article class="desert-entry" data-kind="' + kind + '">' +
           '<div class="network-project">' + preview + '<div class="project-copy"><h2>project</h2></div></div></article>';
         feed.focus({preventScroll: true});
@@ -138,16 +136,19 @@ function measure(source) {
           dialog.style.setProperty('--stage-' + key, box[key] + 'px');
         }
         dialog.innerHTML = '<div class="network-project is-open"><div class="project-heading">' +
-          '<button class="file-close">×</button><span>project</span></div>' + expanded +
-          '<div class="project-copy"><h2>project</h2><p>' + 'Explore CONAMORE by road, rail and ferry. '.repeat(3) +
-          '</p><a class="network-action" href="#">open</a></div></div>';
+          '<button class="file-close">×</button><span>from strikeout studios</span></div>' + expanded +
+          '<div class="project-copy"><h2>project</h2><p>' + 'Explore the Free Territory of CONAMORE by road, rail and ferry. ' +
+          'Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.</p></div></div>';
         feed.after(dialog);
         dialog.style.setProperty('--window-y', win.scrollY + 'px');
         dialog.showModal();
         checkOpen(dialog);
         dialog.focus({preventScroll: true});
         check(style(dialog).outlineStyle === 'none', 'full-width dialog focus outline');
-        const after = rect(dialog.querySelector(kind === 'film' ? 'video' : '.network-image'));
+        const after = rect(dialog.querySelector('a.network-image'));
+        const heading = rect(dialog.querySelector('.project-heading span'));
+        check(heading.width > 0 && heading.top >= box.top - 1 && heading.right <= box.right + 1,
+          'hidden or cropped studio credit');
         for (const key of ['top', 'left', 'width', 'height']) {
           check(before[key] > 0 && near(before[key], after[key]),
             kind + ' ' + key + ' shifted from ' + before[key] + ' to ' + after[key]);
@@ -194,7 +195,7 @@ function measure(source) {
         ['picture', 'landscape'], ['picture', 'portrait'], ['picture', 'portrait', true],
         ['clip', 'landscape'], ['clip', 'portrait'],
       ]) {
-        const media = kind === 'clip' ? '<video controls></video>' : '<img class="' + (clockwise ? 'frame-clockwise' : '') + '" alt="">';
+        const media = kind === 'clip' ? '<video autoplay muted loop playsinline></video>' : '<img class="' + (clockwise ? 'frame-clockwise' : '') + '" alt="">';
         dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
           '<div class="network-image network-image-' + kind + '" data-frame="' + shape + '">' + media +
           '<button class="file-close">×</button></div><figcaption class="preview-title">camporella centrale / P1000180</figcaption></figure>' +
@@ -202,6 +203,7 @@ function measure(source) {
         checkOpen(dialog);
         const bounds = rect(dialog.querySelector('.network-image'));
         const visual = rect(dialog.querySelector('img, video'));
+        if (kind === 'clip') check(style(dialog.querySelector('video')).pointerEvents === 'none', 'clip steals swipes');
         const close = rect(dialog.querySelector('.file-close'));
         const controls = rect(dialog.querySelector('.photo-controls'));
         const caption = rect(dialog.querySelector('figcaption'));
