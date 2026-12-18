@@ -7,15 +7,15 @@ import flower from '~/assets/formal-primary-paper-flower.svg?url';
 const cdn = flower.startsWith('https://cdn.shopify.com/oxygen-v2/')
   ? new URL('../', flower).href : '';
 
-function imageUrl(src: string, icon = false) {
+function imageUrl(src: string, size: 'icon' | 'preview' | 'full') {
   if (!cdn || !src.startsWith('/network-files/') || !src.endsWith('.webp')) return src;
-  // The desk icons are at most 84 CSS pixels wide. All other views request
-  // the source pixels, including the photos prepared ahead of a swipe.
-  return cdn + src.slice(1) + (icon ? '?width=360&quality=90' : '?quality=100');
+  const query = size === 'icon' ? '?width=360&quality=90' :
+    size === 'preview' ? '?width=720&quality=85' : '?quality=100';
+  return cdn + src.slice(1) + query;
 }
 
 export function networkImage(src: string, icon = false) {
-  const url = imageUrl(src, icon);
+  const url = imageUrl(src, icon ? 'icon' : 'full');
   if (url === src) return {src};
   return {
     src: url,
@@ -29,28 +29,30 @@ export function pageImage(file: Reading, page: number) {
   return '/network-files/pages/' + file.pageFolder + '/' + page + '.svg';
 }
 
-// Warm the same URL the viewer will display. Let the browser reclaim the
-// decoded frame rather than keeping a gallery of large bitmaps alive in JS.
-export function prepareImage(src: string, priority: 'high' | 'low' = 'low') {
-  const image = new Image();
-  image.fetchPriority = priority;
-  image.src = imageUrl(src);
-  return image.decode().catch(() => {
-    // A speculative request may have been discarded. The visible img retries.
-  });
+export function previewUrl(src: string) {
+  return imageUrl(src, 'preview');
+}
+
+// Give Safari small, discardable hints. Never hold a full camera frame in
+// memory for a photo the visitor might not open.
+export function warmPreview(src: string) {
+  const hint = new Image();
+  hint.fetchPriority = 'low';
+  hint.src = previewUrl(src);
+  return () => {if (!hint.complete) hint.removeAttribute('src');};
 }
 
 export function canPrefetch() {
-  const connection = (navigator as Navigator & {connection?: {saveData?: boolean}}).connection;
-  return !connection?.saveData;
+  const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+  return !connection?.saveData && !connection?.effectiveType?.includes('2g');
 }
 
 export function prepareFile(file: NetworkItem) {
   if (!canPrefetch()) return;
-  if (file.kind === 'picture' || file.kind === 'film') void prepareImage(file.src);
-  if (file.kind === 'pdf') void prepareImage(pageImage(file, 1));
+  if (file.kind === 'picture' || file.kind === 'film') warmPreview(file.src);
+  if (file.kind === 'pdf') warmPreview(pageImage(file, 1));
   if (file.kind === 'folder') {
     const first = file.files[0];
-    if (first?.kind === 'picture') void prepareImage(first.src);
+    if (first?.kind === 'picture') warmPreview(first.src);
   }
 }

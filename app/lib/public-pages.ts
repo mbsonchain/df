@@ -26,7 +26,7 @@ export const publicPages = new Map<string, string>([
 ]);
 for (const item of products) publicPages.set('/products/' + item.slug, item.name + ' - FORMAL');
 const workNames = new Map([
-  ['ghost-town', 'Ghost Town'],
+  ['ghost-town', 'GHOST TOWN'],
   ['conamore', 'CONAMORE'],
   ['carlos', 'Carlos'],
 ]);

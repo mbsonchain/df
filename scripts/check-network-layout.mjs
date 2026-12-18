@@ -15,8 +15,8 @@ const root = readFileSync(new URL('../app/root.tsx', import.meta.url), 'utf8');
 const printStyle = root.match(/<style nonce=\{nonce\}>\{`(html\.network-canvas[^`]+)`\}<\/style>/)?.[1];
 assert.ok(printStyle?.includes('${desertGoldPrint}'), 'missing document wallpaper');
 const icons = [
-  'ghost town.mp4', 'field notes', 'anarchia',
-  'Rebirth.pdf', 'visit CONAMORE', 'passmore - fascism',
+  'GHOST TOWN', 'field notes', 'anarchia',
+  'Rebirth.pdf', 'CONAMORE', 'fascism.pdf',
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
   'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
@@ -137,8 +137,10 @@ function measure(source) {
         }
         dialog.innerHTML = '<div class="network-project is-open"><div class="project-heading">' +
           '<button class="file-close">×</button><span>from strikeout studios</span></div>' + expanded +
-          '<div class="project-copy"><h2>project</h2><p>' + 'Explore the Free Territory of CONAMORE by road, rail and ferry. ' +
-          'Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.</p></div></div>';
+          '<div class="project-copy">' + (kind === 'app'
+            ? '<h2>visit CONAMORE</h2><p>Explore the Free Territory of CONAMORE. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.'
+            : '<h2>GHOST TOWN</h2><p>A short film and reminder to live in the present. Directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.') +
+          '</p></div></div>';
         feed.after(dialog);
         dialog.style.setProperty('--window-y', win.scrollY + 'px');
         dialog.showModal();

@@ -11,7 +11,8 @@ function Icon({item}: {item: NetworkItem}) {
 
 export function FileButton({item, open}: {item: NetworkItem; open: () => void}) {
   return <button className="desk-file" type="button" onClick={open} aria-haspopup="dialog"
-    onPointerEnter={() => prepareFile(item)} onFocus={() => prepareFile(item)}>
+    onPointerEnter={event => {if (event.pointerType === 'mouse') prepareFile(item);}}
+    onFocus={event => {if (event.currentTarget.matches(':focus-visible')) prepareFile(item);}}>
     <span className="desk-art" aria-hidden="true"><Icon item={item}/></span>
     <span className="desk-name">{item.name}</span>
   </button>;

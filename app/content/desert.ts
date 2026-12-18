@@ -20,14 +20,14 @@ const ghostTownPoster = '/network-files/ghost-town-driving.webp';
 
 export const archiveWorks: readonly ArchiveWork[] = [
   {
-    id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'ghost town',
-    description: 'A reminder to live in the present. Directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.',
+    id: 'ghost-town', kind: 'video', location: 'strikeout', detail: 'film', title: 'GHOST TOWN',
+    description: 'A short film and reminder to live in the present. Directed, edited, and mixed by Matteo Alessandro Salvadei. Runtime 13:41. Watch now on Strikeout.',
     cover: ghostTownPoster,
-    href: 'https://www.strikeout.us/ghosts', linkLabel: 'Watch Ghost Town on Strikeout',
+    href: 'https://www.strikeout.us/ghosts', linkLabel: 'Watch GHOST TOWN on Strikeout',
   },
   {
     id: 'conamore', kind: 'website', location: 'conamore', detail: 'website', title: 'visit CONAMORE',
-    description: 'Explore the Free Territory of CONAMORE by road, rail and ferry. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.',
+    description: 'Explore the Free Territory of CONAMORE. Brought to you by the CONAMORE Board of Tourism and sponsored by the US Company.',
     href: 'https://www.visitconamore.com/', linkLabel: 'open the map ↗',
   },
 ];

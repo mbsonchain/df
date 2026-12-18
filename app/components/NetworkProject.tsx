@@ -22,7 +22,7 @@ export function NetworkProject({file, expanded, active = expanded, onToggle}: {
       ? <button type="button" className={style} aria-label={'Open ' + file.title} aria-haspopup="dialog" onClick={onToggle}>{image}</button>
       : <a className={style} href={work.href} aria-label={work.linkLabel}>{image}</a>}
     <div className="project-copy">
-      <h2 id={(expanded ? 'open-' : 'title-') + file.id}>{file.title}</h2>
+      <h2 id={(expanded ? 'open-' : 'title-') + file.id}>{expanded ? work.title : file.title}</h2>
       {expanded && <p>{work.description}</p>}
     </div>
   </div>;

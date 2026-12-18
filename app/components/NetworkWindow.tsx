@@ -2,7 +2,8 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
 import {FileButton} from './NetworkDesktop';
 import {NetworkProject} from './NetworkProject';
-import {canPrefetch, networkImage, pageImage, prepareImage} from '~/lib/network-images';
+import {NetworkPhoto} from './NetworkPhoto';
+import {canPrefetch, networkImage, pageImage, warmPreview} from '~/lib/network-images';
 
 type Close = () => void;
 
@@ -10,57 +11,40 @@ function CloseButton({label, close}: {label: string; close: Close}) {
   return <button type="button" className="file-close" aria-label={label} onClick={close}>×</button>;
 }
 
-function FileControls({folder, index, displayed, select}: {
-  folder: Folder; index: number; displayed: number; select: (n: number) => void;
-}) {
-  const current = displayed + 1 + ' / ' + folder.files.length;
+type Step = (delta: number) => void;
+
+function FileControls({folder, index, step}: {folder: Folder; index: number; step: Step}) {
   return <div className="photo-controls">
-    <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => select(index - 1)}>←</button>
-    <span>{current}</span>
-    <button type="button" aria-label="Next file" aria-disabled={index === folder.files.length - 1} onClick={() => select(index + 1)}>→</button>
+    <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => step(-1)}>←</button>
+    <span>{index + 1} / {folder.files.length}</span>
+    <button type="button" aria-label="Next file" aria-disabled={index === folder.files.length - 1} onClick={() => step(1)}>→</button>
   </div>;
 }
 
-function Photo({file, close, folder, index = 0, select}: {
-  file: MediaFile; close: Close; folder?: Folder; index?: number; select?: (index: number) => void;
+function Photo({file, close, folder, index = 0, step}: {
+  file: MediaFile; close: Close; folder?: Folder; index?: number; step?: Step;
 }) {
-  const swipe = useRef<{x: number; y: number} | null>(null);
   const wheel = useRef({distance: 0, last: 0, turned: false});
-  // Keep the previous exposure, orientation and caption together until the
-  // requested photo is decoded. Ignore late responses after another swipe.
-  const [ready, setReady] = useState({file, index});
-  const waiting = file.kind === 'picture' && ready.file.kind === 'picture' && ready.file !== file;
-  const shown = waiting ? ready.file : file;
-  useEffect(() => {
-    if (ready.file === file) return;
-    if (!waiting || file.kind !== 'picture') {
-      setReady({file, index});
-      return;
-    }
-    let current = true;
-    void prepareImage(file.src, 'high').then(() => {
-      if (current) setReady({file, index});
-    });
-    return () => {current = false;};
-  }, [file, index, ready.file, waiting]);
-
-  const frame = folder && (shown.kind === 'picture' || shown.kind === 'clip') ? (shown.portrait ? 'portrait' : 'landscape') : undefined;
-  const photos = !!frame;
+  const frame = folder && file.kind !== 'sketch' ? (file.portrait ? 'portrait' : 'landscape') : undefined;
   const previous = folder?.files[index - 1];
   const next = folder?.files[index + 1];
 
   useEffect(() => {
-    // Decode the neighbors while this exposure is on screen.
-    if (waiting || !canPrefetch()) return;
-    for (const neighbor of [previous, next]) {
-      if (neighbor) {
-        void prepareImage(neighbor.kind === 'clip' ? neighbor.poster : neighbor.src);
+    if (!frame || !canPrefetch()) return;
+    const cancel: Array<() => void> = [];
+    const timeout = window.setTimeout(() => {
+      for (const neighbor of [next, previous]) {
+        if (neighbor) cancel.push(warmPreview(neighbor.kind === 'clip' ? neighbor.poster : neighbor.src));
       }
-    }
-  }, [previous, next, waiting]);
+    }, 170);
+    return () => {
+      window.clearTimeout(timeout);
+      cancel.forEach(stop => stop());
+    };
+  }, [frame, next, previous]);
 
   return <div className="file-photo" onWheel={event => {
-    if (!select || event.ctrlKey || !photos) return;
+    if (!step || event.ctrlKey || !frame) return;
     const now = performance.now();
     const gesture = wheel.current;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -73,32 +57,21 @@ function Photo({file, close, folder, index = 0, select}: {
     gesture.distance += delta * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 100 : 1);
     if (!gesture.turned && Math.abs(gesture.distance) >= 38) {
       gesture.turned = true;
-      select(index + Math.sign(gesture.distance));
+      step(Math.sign(gesture.distance));
     }
-  }} onTouchStart={event => {
-    const touch = event.touches[0];
-    swipe.current = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
-  }} onTouchCancel={() => {swipe.current = null;}} onTouchEnd={event => {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start || !select || event.touches.length) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
-    if (photos && Math.abs(dy) > Math.max(42, Math.abs(dx))) select(index + (dy < 0 ? 1 : -1));
-    else if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.3)) select(index + (dx < 0 ? 1 : -1));
   }}>
-    <figure className="network-preview" aria-busy={waiting}>
-      <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
-        {shown.kind === 'clip'
-          ? <video key={shown.id} autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback
-              preload="auto" src={shown.src} poster={networkImage(shown.poster).src} aria-label={shown.alt}/>
-          : <img {...{fetchpriority: 'high'}} data-file={shown.id} {...networkImage(shown.src)} alt={shown.alt} draggable={false}
-              className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
-        <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
+    <figure className="network-preview">
+      <div className={'network-image network-image-' + file.kind} data-frame={frame}>
+        {file.kind === 'clip'
+          ? <video key={file.id} autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback
+              preload="auto" src={file.src} poster={networkImage(file.poster).src} aria-label={file.alt}/>
+          : file.kind === 'picture' ? <NetworkPhoto key={file.id} file={file}/>
+          : <img data-file={file.id} {...networkImage(file.src)} alt={file.alt} draggable={false}/>}
+        <CloseButton label={frame ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
       </div>
-      <figcaption className="preview-title" aria-live="polite">{shown.title}</figcaption>
+      <figcaption className="preview-title" aria-live="polite">{file.title}</figcaption>
     </figure>
-    {folder && select && <FileControls folder={folder} index={index} displayed={waiting ? ready.index : index} select={select}/>}
+    {folder && step && <FileControls folder={folder} index={index} step={step}/>}
   </div>;
 }
 
@@ -189,11 +162,10 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   const direct = !!folder?.files.length && folder.files.every(file => file.kind !== 'sketch');
   const [index, setIndex] = useState(initialIndex ?? (direct ? 0 : -1));
   const selected = folder?.files[index];
-  function select(n: number) {
-    if (folder?.files[n]) {
-      lastThumb.current = n;
-      setIndex(n);
-    }
+  const swipe = useRef<{x: number; y: number} | null>(null);
+  const swiped = useRef(false);
+  function step(delta: number) {
+    setIndex(current => folder?.files[current + delta] ? current + delta : current);
   }
   function close() {
     if (selected && !direct) setIndex(-1);
@@ -229,6 +201,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   const inPhoto = !!selected;
   useLayoutEffect(() => {
     if (inPhoto) {
+      lastThumb.current = index;
       const current = dialog.current;
       if (!current?.contains(document.activeElement) || document.activeElement === current) {
         current?.querySelector<HTMLButtonElement>('.file-photo .file-close')?.focus({preventScroll: true});
@@ -243,23 +216,53 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   }, [inPhoto, index]);
 
   return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={selected ? 'inside' : item.kind}
+    onPointerDown={() => {swiped.current = false;}}
+    onTouchStart={event => {
+      swiped.current = false;
+      const touch = event.touches[0];
+      swipe.current = selected && event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
+    }}
+    onTouchCancel={() => {swipe.current = null;}}
+    onTouchEnd={event => {
+      const start = swipe.current;
+      swipe.current = null;
+      if (!start || !selected || event.touches.length || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - start.x;
+      const dy = event.changedTouches[0].clientY - start.y;
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      const delta = vertical ? dy : dx;
+      if (Math.abs(delta) < 26 || (vertical && !direct)) return;
+      swiped.current = true;
+      step(delta < 0 ? 1 : -1);
+    }}
+    onClickCapture={event => {
+      if (swiped.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
+      swiped.current = false;
+    }}
     onCancel={event => {event.preventDefault(); close();}}
-    onClick={event => {if (event.target === event.currentTarget) close();}}
+    onClick={event => {
+      // The centering wrappers cover much more than the visible artwork.
+      // Only the file itself, its text and its controls count as inside.
+      const target = event.target;
+      if (target instanceof Element && !target.closest(
+        '.desk-window, .network-image, .preview-title, .photo-controls, .project-heading, .project-copy h2, .project-copy p',
+      )) close();
+    }}
     onKeyDown={event => {
       if (!selected || event.ctrlKey || event.metaKey || event.altKey ||
           event.target instanceof HTMLVideoElement || event.target instanceof HTMLSelectElement) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' ||
           (direct && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) {
         event.preventDefault();
-        select(index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1));
+        step(event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1);
       }
     }}>
     {folder && !direct && <div className="desk-window file-folder" hidden={!!selected}>
       <header><CloseButton label="Close folder" close={onClose}/><h2>{folder.name}</h2></header>
       <div className="desk-contents" ref={grid}>{folder.files.map((file, i) =>
-        file.kind === 'sketch' && <FileButton key={file.id} item={file} open={() => select(i)}/>)}</div>
+        file.kind === 'sketch' && <FileButton key={file.id} item={file} open={() => setIndex(i)}/>)}</div>
     </div>}
-    {selected && <Photo file={selected} folder={folder} index={index} select={select} close={close}/>}
+    {selected && <Photo file={selected} folder={folder} index={index} step={step} close={close}/>}
     {(item.kind === 'picture' || item.kind === 'sketch') && <Photo file={item} close={close}/>}
     {item.kind === 'pdf' && <Reader file={item} close={onClose}/>}
     {(item.kind === 'film' || item.kind === 'app') &&
