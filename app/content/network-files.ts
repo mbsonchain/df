@@ -116,7 +116,7 @@ export const desktopItems: NetworkItem[] = [
     src: files + 'the-leap-of-faith/CIMG1346.webp', alt: 'A figure leans out over a cliff as a wave breaks below.',
   },
   {
-    id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood is dead.pdf', title: 'hollywood is dead',
+    id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood.pdf', title: 'hollywood.pdf',
     src: files + 'pages/hollywood-is-dead-f96e5097/1.svg', pageFolder: 'hollywood-is-dead-f96e5097', pages: 11, width: 1344, height: 1764,
   },
 ];

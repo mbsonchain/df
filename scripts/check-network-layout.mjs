@@ -20,7 +20,7 @@ const icons = [
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
   'facce', 'waimea', 'the new hollywood', 'birth', 'rebirth', 'hollywood beach',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
-  'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood is dead.pdf',
+  'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood.pdf',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
