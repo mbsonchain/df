@@ -16,7 +16,7 @@ function imageUrl(src: string, size: 'icon' | 'preview' | 'full') {
   const dark = src === '/network-files/speranza.webp';
   if (size === 'icon') {
     // The grid tops out at 84 CSS pixels. Allow for 3x screens and wide crops.
-    const width = src.endsWith('/facce.webp') || src.endsWith('/camporella-boardwalk.webp') ? 360 : 256;
+    const width = src.endsWith('/facce.webp') ? 360 : 256;
     return cdn + src.slice(1) + '?width=' + width + '&quality=' + (dark ? 100 : 90);
   }
   // Keep the original shadow detail in Speranza, even during preview.

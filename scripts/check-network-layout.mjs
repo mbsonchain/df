@@ -21,7 +21,7 @@ const icons = [
   'facce', 'waimea', 'the new hollywood', 'birth', 'rebirth', 'hollywood beach',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
   'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood.pdf',
-].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
+].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label === 'hollywood.pdf' ? 'hollywood<span class="desk-extension">.pdf</span>' : label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
 <head><style>${printStyle.replace('${desertGoldPrint}', '/formal-street-vegetato-repeat.svg')}</style><style>${styles}</style></head>
@@ -104,6 +104,11 @@ function measure(source) {
       for (let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const label = rect(grid.children[i].lastElementChild);
+        if (grid.children[i].querySelector('.desk-extension')) {
+          const name = grid.children[i].lastElementChild;
+          check(name.scrollWidth <= tile.width + 1, 'Hollywood filename too wide');
+          if (width <= 760) check(style(name.lastElementChild).display === 'block', 'mobile PDF suffix');
+        }
         check(label.top >= tile.top - 1 && label.bottom <= tile.bottom + 1, 'filename too tall ' + i);
         check(label.left >= tile.left - 1 && label.right <= tile.right + 1, 'filename outside tile');
         for (const other of tiles.slice(i + 1)) {
@@ -178,10 +183,11 @@ function measure(source) {
       dialog.showModal();
       checkOpen(dialog);
       for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset', 'the-leap-of-faith']) {
-        const landscape = ['facce', 'waimea', 'new-hollywood', 'freetown-sunset', 'speranza'].includes(name);
+        const landscape = ['camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset', 'speranza'].includes(name);
         const ratio = name === 'the-leap-of-faith' ? 3/4 : landscape ? 4/3 : 1;
         dialog.querySelector('img').dataset.file = name;
         const image = style(dialog.querySelector('img'));
+        if (name === 'camporella-boardwalk') check(image.objectFit === 'contain', 'boardwalk crop');
         if (name === 'speranza') check(image.filter === 'none' && image.objectFit === 'contain', 'Speranza framing and brightness');
         if (name === 'the-leap-of-faith') check(image.objectFit === 'cover' && image.objectPosition === '8% 50%', 'cliff photo crop');
         const photo = rect(dialog.querySelector('.network-image'));
@@ -208,6 +214,7 @@ function measure(source) {
         checkOpen(dialog);
         const bounds = rect(dialog.querySelector('.network-image'));
         const visual = rect(dialog.querySelector('img, video'));
+        check(style(dialog.querySelector('img, video')).objectFit === 'contain', kind + ' cropped in folder');
         if (kind === 'clip') check(style(dialog.querySelector('video')).pointerEvents === 'none', 'clip steals swipes');
         const close = rect(dialog.querySelector('.file-close'));
         const controls = rect(dialog.querySelector('.photo-controls'));

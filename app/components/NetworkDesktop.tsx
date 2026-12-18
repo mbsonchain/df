@@ -10,11 +10,14 @@ function Icon({item}: {item: NetworkItem}) {
 }
 
 export function FileButton({item, open}: {item: NetworkItem; open: () => void}) {
-  return <button className="desk-file" type="button" onClick={open} aria-haspopup="dialog"
+  const extension = item.name === 'hollywood.pdf' ? '.pdf' : '';
+  return <button className="desk-file" type="button" onClick={open} aria-haspopup="dialog" aria-label={item.name}
     onPointerEnter={event => {if (event.pointerType === 'mouse') prepareFile(item);}}
     onFocus={event => {if (event.currentTarget.matches(':focus-visible')) prepareFile(item);}}>
     <span className="desk-art" aria-hidden="true"><Icon item={item}/></span>
-    <span className="desk-name">{item.name}</span>
+    <span className="desk-name">{extension
+      ? <>{item.name.slice(0, -extension.length)}<span className="desk-extension">{extension}</span></>
+      : item.name}</span>
   </button>;
 }
 

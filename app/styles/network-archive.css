@@ -4,6 +4,20 @@
   padding: 0;
 }
 
+/* Let the print show through taps and selections. Keep keyboard navigation legible. */
+.network-archive-page, .network-archive-page *, .view-toggle-network * {
+  -webkit-tap-highlight-color: transparent;
+}
+.network-archive-page ::selection, .view-toggle-network ::selection {
+  color: inherit;
+  background: transparent;
+}
+.network-archive-page :is(button, a, select):focus-visible, .view-toggle-network a:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
 /* Familiar files on the actual desert print. Keep their labels upright. */
 .network-desktop {
   --icon: clamp(52px, min(6.4vw, 13cqh), 84px);
@@ -32,10 +46,10 @@
 }
 .desk-file:is(:hover, :focus-visible) { color: white; outline: none; }
 .desk-name { padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
-.desk-file:is(:hover, :focus-visible) .desk-name {
-  background: #bc477d;
-  color: white;
-  text-shadow: none;
+.desk-file:focus-visible .desk-name { text-decoration: underline; }
+.desk-name:has(.desk-extension) { white-space: nowrap; }
+@container (width <= 920px) or (height < 465px) {
+  .desk-extension { display: block; }
 }
 .desk-art {
   grid-template: 100% / 100%;
@@ -48,7 +62,6 @@
   text-shadow: none;
 }
 .desk-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.desk-file:active .desk-art { filter: brightness(.86); }
 .desk-folder {
   position: relative;
   width: 100%;
@@ -78,14 +91,13 @@
   overflow: hidden;
 }
 .desk-picture { width: 88%; aspect-ratio: 1; border-radius: .025em; }
-.desk-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture:has([data-file="camporella-boardwalk"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
 .desk-picture:has([data-file="the-leap-of-faith"]) { width: 75%; aspect-ratio: 3/4; }
 .desk-picture img[data-file="the-leap-of-faith"], .network-image-picture img[data-file="the-leap-of-faith"] {
   object-position: 8% center;
 }
 .desk-picture img[data-file="facce"], .network-image-picture img[data-file="facce"] { object-position: 79% center; }
-.desk-picture img[data-file="camporella-boardwalk"],
-.network-image-picture img[data-file="camporella-boardwalk"] { object-position: 76% center; }
+.desk-picture img[data-file="camporella-boardwalk"] { object-fit: contain; }
 .desk-pdf {
   display: block;
   width: 73%;
@@ -304,9 +316,6 @@
   box-shadow: none;
   outline: none;
 }
-.network-window .file-close:focus-visible {
-  background: radial-gradient(circle, #f2a4c4 9px, transparent 10px 11px, #853254 12px 13px, transparent 14px);
-}
 
 /* A folder opens on top of the desktop and returns focus on close. */
 .desk-window {
@@ -351,6 +360,7 @@
   text-shadow: none;
   font: 12px/1.25 var(--mono);
 }
+.desk-contents .desk-file:hover { color: var(--ink); }
 .desk-contents .desk-art { filter: drop-shadow(0 1px 2px #14100e40); }
 .desk-contents .desk-picture { width: 100%; height: 100%; aspect-ratio: auto; }
 .desk-contents .desk-picture img { object-fit: contain; }
@@ -393,7 +403,7 @@
   height: min(61cqh, 460px);
 }
 .network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
-.network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-image-picture:has([data-file="camporella-boardwalk"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   aspect-ratio: 4/3;
   width: min(100%, 86cqh, 720px);
 }
@@ -412,9 +422,10 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.network-image-picture img { grid-area: 1 / 1; object-fit: cover; }
+.network-image-picture img { grid-area: 1 / 1; }
+.network-image-picture:not([data-frame]) img { object-fit: cover; }
 .photo-retry { grid-area: 1 / 1; z-index: 1; padding: 12px; font: 700 13px var(--mono); text-decoration: underline; }
-.network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
+.network-image-picture:has([data-file="camporella-boardwalk"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
   background: #fff;
@@ -486,7 +497,7 @@
     max-height: calc(100cqh - 57px);
     max-width: 100%;
   }
-  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="the-leap-of-faith"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"])) {
+  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="the-leap-of-faith"],[data-file="camporella-boardwalk"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"])) {
     width: min(100%, 56cqh, calc(100cqh - 57px));
   }
   .network-preview .preview-title { align-self: end; }
@@ -510,7 +521,7 @@
   width: min(100%, 56cqh, 440px, 100cqh - 62px);
   max-height: none;
 }
-.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-window[data-view="picture"] .network-image-picture:has([data-file="camporella-boardwalk"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   width: min(100%, 86cqh, 720px, (100cqh - 62px) * 4 / 3);
 }
 
