@@ -13,6 +13,8 @@ function imageUrl(src: string, size: 'icon' | 'preview' | 'full') {
   // reader page. Pin these vectors to the same deployment as the viewer.
   if (src.startsWith('/network-files/pages/') && src.endsWith('.svg')) return cdn + src.slice(1);
   if (!src.endsWith('.webp')) return src;
+  // Speranza is just 30 KB. Skip the lossy thumbnail pass to preserve its shadows.
+  if (src === '/network-files/speranza.webp') return cdn + src.slice(1) + '?quality=100';
   const query = size === 'icon' ? '?width=360&quality=90' :
     size === 'preview' ? '?width=720&quality=85' : '?quality=100';
   return cdn + src.slice(1) + query;

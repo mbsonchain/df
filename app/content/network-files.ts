@@ -96,7 +96,7 @@ export const desktopItems: NetworkItem[] = [
     src: files + 'waimea.webp', alt: 'A red dirt path through trees overlooking Waimea under a lavender sky.',
   },
   {
-    id: 'new-hollywood', kind: 'picture', name: 'new hollywood', title: 'new hollywood',
+    id: 'new-hollywood', kind: 'picture', name: 'the new hollywood', title: 'the new hollywood',
     src: files + 'new-hollywood/portrait.webp', alt: 'Two men under the trees on a rooftop at dusk.',
   },
   album('birth', 'birth'),
@@ -111,7 +111,10 @@ export const desktopItems: NetworkItem[] = [
   album('camporella-centrale', 'camporella centrale'),
   album('open-city-19-10-25', 'open city 19.10.25'),
   greenpoint,
-  album('the-leap-of-faith', 'the leap of faith'),
+  {
+    id: 'the-leap-of-faith', kind: 'picture', name: 'the leap of faith', title: 'the leap of faith',
+    src: files + 'the-leap-of-faith/CIMG1346.webp', alt: 'A figure leans out over a cliff as a wave breaks below.',
+  },
   {
     id: 'hollywood-is-dead', kind: 'pdf', name: 'hollywood is dead.pdf', title: 'hollywood is dead',
     src: files + 'pages/hollywood-is-dead-f96e5097/1.svg', pageFolder: 'hollywood-is-dead-f96e5097', pages: 11, width: 1344, height: 1764,
@@ -138,6 +141,6 @@ export function topLevelId(id: string) {
   if (id === 'new-hollywood-2024-fast-company') return 'hollywood-is-dead';
   if (id === 'hollywood-1') return 'freetown-01-03-25';
   if (id === 'hollywood-2') return 'birth';
-  if (id === 'freetown-01-03-25-CIMG1343' || id === 'freetown-01-03-25-CIMG1346') return 'the-leap-of-faith';
+  if (/^(?:freetown-01-03-25|the-leap-of-faith)-CIMG134[36]$/.test(id)) return 'the-leap-of-faith';
   return networkFiles.find(item => item.kind === 'folder' && item.files.some(file => file.id === id))?.id ?? id;
 }

@@ -18,7 +18,7 @@ const icons = [
   'GHOST TOWN', 'field notes', 'anarchia',
   'Rebirth.pdf', 'CONAMORE', 'fascism.pdf',
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
-  'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
+  'facce', 'waimea', 'the new hollywood', 'birth', 'rebirth', 'hollywood',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
   'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood is dead.pdf',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
@@ -177,14 +177,17 @@ function measure(source) {
       dialog.style.setProperty('--window-y', win.scrollY + 'px');
       dialog.showModal();
       checkOpen(dialog);
-      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset']) {
-        const landscape = ['facce', 'waimea', 'new-hollywood', 'freetown-sunset'].includes(name);
+      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset', 'the-leap-of-faith']) {
+        const landscape = ['facce', 'waimea', 'new-hollywood', 'freetown-sunset', 'speranza'].includes(name);
+        const ratio = name === 'the-leap-of-faith' ? 3/4 : landscape ? 4/3 : 1;
         dialog.querySelector('img').dataset.file = name;
-        if (name === 'speranza') check(style(dialog.querySelector('img')).filter === 'none', 'Speranza brightness');
+        const image = style(dialog.querySelector('img'));
+        if (name === 'speranza') check(image.filter === 'none' && image.objectFit === 'contain', 'Speranza framing and brightness');
+        if (name === 'the-leap-of-faith') check(image.objectFit === 'cover' && image.objectPosition === '8% 50%', 'cliff photo crop');
         const photo = rect(dialog.querySelector('.network-image'));
         const close = rect(dialog.querySelector('button'));
         const caption = rect(dialog.querySelector('figcaption'));
-        check(near(photo.width, photo.height * (landscape ? 4/3 : 1)) && photo.width > 0, name + ' proportions');
+        check(near(photo.width, photo.height * ratio) && photo.width > 0, name + ' proportions');
         check(close.top >= box.top && close.left >= box.left && caption.bottom <= box.bottom &&
           photo.right <= box.right, 'photo or controls clipped');
         check(near(photo.left + photo.width / 2, box.left + box.width / 2) &&
@@ -216,12 +219,6 @@ function measure(source) {
           Math.max(visual.bottom, caption.bottom) <= controls.top + 1, kind + ' overlaps controls');
       }
 
-      dialog.innerHTML = '<div class="file-photo"><figure class="network-preview"><div class="network-image network-image-picture" data-frame="portrait"><img alt=""><button class="file-close">×</button></div></figure></div>';
-      for (const name of ['CIMG1343', 'CIMG1346']) {
-        const image = dialog.querySelector('img');
-        image.dataset.file = 'the-leap-of-faith-' + name;
-        check(style(image).objectFit === 'cover' && near(rect(image).width, rect(image).height * .75), 'cliff photo crop');
-      }
       for (const kind of ['pdf', 'folder']) {
         dialog.dataset.view = kind;
         dialog.innerHTML = '<div class="desk-window"><header><button class="file-close">×</button></header></div>';

@@ -78,7 +78,11 @@
   overflow: hidden;
 }
 .desk-picture { width: 88%; aspect-ratio: 1; border-radius: .025em; }
-.desk-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) { width: 100%; aspect-ratio: 4/3; }
+.desk-picture:has([data-file="the-leap-of-faith"]) { width: 75%; aspect-ratio: 3/4; }
+.desk-picture img[data-file="the-leap-of-faith"], .network-image-picture img[data-file="the-leap-of-faith"] {
+  object-position: 8% center;
+}
 .desk-picture img[data-file="facce"], .network-image-picture img[data-file="facce"] { object-position: 79% center; }
 .desk-picture img[data-file="camporella-boardwalk"],
 .network-image-picture img[data-file="camporella-boardwalk"] { object-position: 76% center; }
@@ -389,9 +393,13 @@
   height: min(61cqh, 460px);
 }
 .network-image-pdf img { width: auto; max-width: 100%; filter: drop-shadow(0 2px 3px #331e0a40); }
-.network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   aspect-ratio: 4/3;
   width: min(100%, 86cqh, 720px);
+}
+.network-image-picture:has([data-file="the-leap-of-faith"]) {
+  aspect-ratio: 3/4;
+  width: min(100%, 48.375cqh, 405px);
 }
 .network-image-film img { object-fit: cover; }
 
@@ -406,7 +414,7 @@
 }
 .network-image-picture img { grid-area: 1 / 1; object-fit: cover; }
 .photo-retry { grid-area: 1 / 1; z-index: 1; padding: 12px; font: 700 13px var(--mono); text-decoration: underline; }
-.network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
+.network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"]) img { object-fit: contain; }
 .network-image-sketch { background: white; padding: min(7cqh, 8vw); }
 .network-image-app {
   background: #fff;
@@ -478,7 +486,7 @@
     max-height: calc(100cqh - 57px);
     max-width: 100%;
   }
-  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"])) {
+  .network-preview .network-image-picture:not([data-frame]):not(:has([data-file="the-leap-of-faith"],[data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"])) {
     width: min(100%, 56cqh, calc(100cqh - 57px));
   }
   .network-preview .preview-title { align-self: end; }
@@ -502,8 +510,12 @@
   width: min(100%, 56cqh, 440px, 100cqh - 62px);
   max-height: none;
 }
-.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
+.network-window[data-view="picture"] .network-image-picture:has([data-file="waimea"],[data-file="speranza"],[data-file="new-hollywood"],[data-file="freetown-sunset"],[data-file="facce"]) {
   width: min(100%, 86cqh, 720px, (100cqh - 62px) * 4 / 3);
+}
+
+.network-window[data-view="picture"] .network-image-picture:has([data-file="the-leap-of-faith"]) {
+  width: min(100%, 48.375cqh, 405px, (100cqh - 62px) * .75);
 }
 
 /* One frame per exposure, sized like Roma. Preserve nonstandard camera ratios. */
@@ -522,16 +534,6 @@
   min-width: 0;
   min-height: 0;
   object-fit: contain;
-}
-/* The cliff shots have different native proportions. Fill the same 3:4
-   frame and hold the figure at the same horizontal point across the cut. */
-.network-image[data-frame] img[data-file="the-leap-of-faith-CIMG1343"] {
-  object-fit: cover;
-  object-position: 94% center;
-}
-.network-image[data-frame] img[data-file="the-leap-of-faith-CIMG1346"] {
-  object-fit: cover;
-  object-position: 8% center;
 }
 /* This camera stored some vertical exposures flat with no rotation tag. */
 .network-image[data-frame] img.frame-clockwise {
