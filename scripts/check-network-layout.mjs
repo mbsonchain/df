@@ -130,12 +130,46 @@ function measure(source) {
       }
       feed.replaceWith(grid);
     }
+    function checkPhoto() {
+      const box = rect(main);
+      if (box.height < 290) return; // Landscape phones use the side-by-side layout.
+      const dialog = doc.createElement('dialog');
+      dialog.className = 'network-window';
+      dialog.dataset.view = 'picture';
+      for (const key of ['top', 'left', 'width', 'height']) {
+        dialog.style.setProperty('--stage-' + key, box[key] + 'px');
+      }
+      dialog.innerHTML = '<div class="file-photo"><figure class="network-preview">' +
+        '<div class="network-image network-image-picture"><button class="file-close">×</button></div>' +
+        '<figcaption class="preview-title">camporella boardwalk</figcaption></figure></div>';
+      grid.after(dialog);
+      dialog.showModal();
+      for (const i of [2, 8, 10]) {
+        const thumb = rect(grid.children[i].firstElementChild);
+        const x = thumb.left + thumb.width / 2;
+        const y = thumb.top + thumb.height / 2;
+        dialog.style.setProperty('--file-x', x - box.left + 'px');
+        dialog.style.setProperty('--file-y', y - box.top + 'px');
+        const photo = rect(dialog.querySelector('.network-image'));
+        const close = rect(dialog.querySelector('button'));
+        const caption = rect(dialog.querySelector('figcaption'));
+        check(near(photo.width, photo.height) && photo.width > 0, 'photo must be square');
+        check(close.top >= box.top && close.left >= box.left && caption.bottom <= box.bottom &&
+          photo.right <= box.right, 'photo or controls clipped');
+        check(near(photo.left, Math.max(box.left + 24, Math.min(x - photo.width / 2, box.right - 24 - photo.width))) &&
+          near(photo.top, Math.max(box.top + 36, Math.min(y - photo.height / 2, box.bottom - 48 - photo.height))),
+          'photo moved away from its desktop icon');
+      }
+      dialog.close();
+      dialog.remove();
+    }
     checkIcons();
     if (width > 760) {
       check(style(print).imageRendering === 'auto', 'desktop print changed');
       const [first, second] = [...grid.children].map(rect);
       check(style(grid).gridTemplateColumns.split(' ').length === 9 &&
         first.top < second.top && second.left < first.left, 'desktop scatter');
+      checkPhoto();
       checkProjects();
     } else {
       const original = backdrop();
@@ -181,6 +215,7 @@ function measure(source) {
       feed.replaceWith(grid);
       check(backdrop() === original && near(rect(grid.firstElementChild).top, boxes[0].top),
         'wallpaper or icons shift on return');
+      checkPhoto();
       checkProjects();
 
       main.parentElement.classList.remove('is-desert-archive');

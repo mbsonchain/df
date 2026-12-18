@@ -119,6 +119,9 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   useLayoutEffect(() => {
     const el = dialog.current!;
     const main = el.closest('main')!;
+    const icon = item.kind === 'picture'
+      ? main.querySelector('.network-desktop img[data-file="' + CSS.escape(item.id) + '"]')
+      : null;
     // Match the exact viewport occupied by View One, including Safari's browser insets.
     function align() {
       const box = main.getBoundingClientRect();
@@ -126,6 +129,11 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       el.style.setProperty('--stage-left', box.left + 'px');
       el.style.setProperty('--stage-width', box.width + 'px');
       el.style.setProperty('--stage-height', box.height + 'px');
+      if (icon) {
+        const thumb = icon.getBoundingClientRect();
+        el.style.setProperty('--file-x', thumb.left + thumb.width / 2 - box.left + 'px');
+        el.style.setProperty('--file-y', thumb.top + thumb.height / 2 - box.top + 'px');
+      }
     }
     align();
     el.showModal();
@@ -137,7 +145,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       window.removeEventListener('scroll', align);
       el.close();
     };
-  }, []);
+  }, [item.id, item.kind]);
 
   const inPhoto = !!selected;
   useLayoutEffect(() => {

@@ -434,6 +434,16 @@
   left: -12px;
   z-index: 1;
 }
+/* Open a solo photo over its own icon, with room for the close button and title. */
+@container (height >= 290px) {
+  .network-window[data-view="picture"] .file-photo .network-preview {
+    --side: min(56cqh, 440px, 100cqw - 48px);
+    width: var(--side);
+    position: absolute;
+    left: clamp(24px, var(--file-x, 50cqw) - var(--side) / 2, 100cqw - var(--side) - 24px);
+    top: clamp(36px, var(--file-y, 50cqh) - var(--side) / 2, 100cqh - var(--side) - 48px);
+  }
+}
 .photo-controls, .page-controls {
   display: flex;
   align-items: center;
