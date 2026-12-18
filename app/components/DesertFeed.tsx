@@ -38,7 +38,7 @@ function FilePreview({file}: {file: NetworkFile}) {
 }
 
 export function DesertFeed() {
-  const {hash} = useLocation();
+  const {hash, state} = useLocation();
   const navigationType = useNavigationType();
   const [params, setParams] = useSearchParams();
   const [returnId, setReturnId] = useState('');
@@ -49,13 +49,14 @@ export function DesertFeed() {
   const settleTimer = useRef<number>();
 
   useLayoutEffect(() => {
-    let id = hash.startsWith('#offering-') ? hash.slice('#offering-'.length) : '';
+    // The view switch carries the current file in history so both URLs stay clean.
+    let id = hash.startsWith('#offering-') ? hash.slice('#offering-'.length) : state?.archiveWork ?? '';
     if (!id && navigationType === 'POP') {
       try {id = sessionStorage.getItem(returnKey) || '';} catch { /* Use the first work. */ }
     }
     setReturnId(id);
     setHydrated(true);
-  }, [hash, navigationType]);
+  }, [hash, navigationType, state]);
 
   const selected = params.get('work') || returnId;
   const index = Math.max(0, networkFiles.findIndex(work => work.id === selected));

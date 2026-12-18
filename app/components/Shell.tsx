@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Link, NavLink, useLocation, useRouteLoaderData, useSearchParams} from 'react-router';
 import type {loader as productLoader} from '~/routes/products.$slug';
 import {locations, clockLocations, clockLocationsByTime, type ClockLocation, type RegionalSite, type SiteId} from '~/content/site';
-import {galleryViews, galleryViewLinks, viewIndex} from '~/content/views';
+import {archiveViewLinks, galleryViews, galleryViewLinks, viewAtPath} from '~/content/views';
 import {homeOnly} from '~/lib/launch';
 import {FormalText} from './FormalText';
 import {ViewToggle} from './ViewToggle';
@@ -68,16 +68,13 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
   }, [accessSiteId]);
   const activeId = accessSiteId ?? browserSiteId;
   const site = locations.find(place => place.id === activeId);
-  const {pathname} = useLocation();
+  const {pathname, state} = useLocation();
   const productData = useRouteLoaderData<typeof productLoader>('routes/products.$slug');
   const [params] = useSearchParams();
-  const galleryPage = /^\/gallery\/?$/.test(pathname);
-  const archiveIndex = /^\/network\/archive\/?$/.test(pathname);
-  function archiveView(view: 'single' | 'all') {
-    const search = new URLSearchParams(params);
-    search.set('view', view);
-    return pathname + '?' + search;
-  }
+  const galleryView = viewAtPath(pathname, galleryViewLinks);
+  const galleryPage = galleryView !== null;
+  const archiveView = viewAtPath(pathname, archiveViewLinks);
+  const archiveWork = params.get('work') ?? state?.archiveWork;
   const desert = hasDesertBackdrop(pathname);
   const networkArchive = pathname === '/network/archive' || pathname.startsWith('/network/archive/');
   const home = pathname === '/' || /^\/home\/?$/.test(pathname);
@@ -120,10 +117,9 @@ export function Shell({children, accessSiteId}: {children: React.ReactNode; acce
         </Link>
       )}
       {(aboutPage || /^\/cart\/?$/.test(pathname)) && <p className="about-footer-copyright">© {new Date().getUTCFullYear()} <FormalText>FORMAL</FormalText></p>}
-      {archiveIndex && <ViewToggle section="network" labels={galleryViews}
-        links={[archiveView('single'), archiveView('all')]}
-        active={params.get('view') === 'all' ? 1 : 0}/>}
-      {galleryPage && <ViewToggle section="gallery" labels={galleryViews} links={galleryViewLinks} active={viewIndex('gallery', params.get('view'))}/>}
+      {archiveView !== null && <ViewToggle section="network" labels={galleryViews} links={archiveViewLinks}
+        active={archiveView} state={archiveWork ? {archiveWork} : undefined}/>}
+      {galleryPage && <ViewToggle section="gallery" labels={galleryViews} links={galleryViewLinks} active={galleryView}/>}
     </footer>
   </div>;
 }

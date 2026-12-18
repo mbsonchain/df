@@ -14,9 +14,11 @@ export const shareLogo = siteOrigin + '/share-flower.png';
 export const publicPages = new Map<string, string>([
   ['/', 'FORMAL'],
   ['/gallery', 'Gallery - FORMAL'],
+  ['/gallery/all', 'Gallery - FORMAL'],
   ['/about', 'About - FORMAL'],
   ['/network', 'Network - FORMAL'],
   ['/network/archive', 'Archive - FORMAL'],
+  ['/network/archive/all', 'Archive - FORMAL'],
   ['/join', 'Join - FORMAL'],
   ['/sms-privacy', 'SMS Privacy Policy - FORMAL'],
   ['/sms-terms', 'SMS Terms - FORMAL'],

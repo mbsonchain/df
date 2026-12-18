@@ -92,7 +92,7 @@ body { position: relative; height: 100dvh; }
 .formal-name{text-transform:uppercase}
 .about-section h2{text-transform:uppercase}
 @media(max-width:760px){.site-footer .view-toggle{gap:4px}.site-footer .view-toggle-switch{width:40px}.view-toggle-track{width:40px;height:22px;padding:3px}.view-toggle-track>span{width:14px;height:14px}.view-toggle-switch.is-second .view-toggle-track>span{transform:translateX(18px)}}
-@media(max-width:370px){.site-footer{padding-left:12px;padding-right:12px;gap:6px}.site-footer .view-toggle-switch{width:36px}.view-toggle-track{width:36px}.view-toggle-switch.is-second .view-toggle-track>span{transform:translateX(14px)}.site-footer .view-toggle-gallery .view-toggle-label{width:4ch;white-space:normal;text-align:center;line-height:11px}.local-clock>div{gap:4px}}
+@media(max-width:370px){.site-footer{padding-left:12px;padding-right:12px;gap:6px}.site-footer .view-toggle-switch{width:36px}.view-toggle-track{width:36px}.view-toggle-switch.is-second .view-toggle-track>span{transform:translateX(14px)}.site-footer .view-toggle .view-toggle-label{width:4ch;white-space:normal;text-align:center;line-height:11px}.local-clock>div{gap:4px}}
 
 /* Match the homepage header position on every route and screen size. */
 .site-shell>.site-header{width:100%;height:clamp(80px,15svh,132px)}

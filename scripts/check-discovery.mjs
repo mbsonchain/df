@@ -23,8 +23,20 @@ assert.equal(map.status, 200);
 assert.match(map.headers.get('Content-Type'), /xml/);
 const urls = [...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
 assert.equal(urls.length, new Set(urls).size);
-for (const path of ['/', '/gallery', '/network', '/network/archive/ghost-town', '/products/formal-jacket']) {
+for (const path of ['/', '/gallery', '/gallery/all', '/network', '/network/archive', '/network/archive/all', '/network/archive/ghost-town', '/products/formal-jacket']) {
   assert.ok(urls.includes(origin + path), path);
+}
+for (const base of ['/gallery', '/network/archive']) {
+  for (const [view, target] of [['single', base], ['all', base + '/all']]) {
+    const old = await get(origin + base + '?view=' + view + '&ref=bookmark');
+    assert.equal(old.status, 302);
+    assert.equal(old.headers.get('Location'), target + '?ref=bookmark');
+    const html = await (await get(origin + target)).text();
+    const toggle = html.match(/<nav class="view-toggle [^>]+>(.*?)<\/nav>/s)?.[1];
+    assert.ok(toggle, target);
+    const links = [...toggle.matchAll(/<a [^>]*href="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(links, [base, view === 'all' ? base : base + '/all', base + '/all'], target);
+  }
 }
 for (const path of ['/home', '/cart', '/network/landing', '/network/quick-entry', '/embed/network', '/network/formal/ghost-town']) {
   assert.ok(!urls.includes(origin + path), path);

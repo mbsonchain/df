@@ -1,10 +1,11 @@
-import {isRouteErrorResponse, Link, useLoaderData, useRouteError, useSearchParams} from 'react-router';
+import {isRouteErrorResponse, Link, redirect, useLoaderData, useRouteError} from 'react-router';
 import type {Route} from './+types/network.archive.($slug)';
 import {NetworkDesktop} from '~/components/NetworkDesktop';
 import {DesertFeed} from '~/components/DesertFeed';
 import {DesertMedia} from '~/components/DesertMedia';
 import {FormalVideo} from '~/components/FormalVideo';
 import {archiveReturnHref, archiveWorks} from '~/content/desert';
+import {archiveViewLinks, legacyViewPath} from '~/content/views';
 import networkStyles from '~/styles/network-entrance.css?url';
 import archiveStyles from '~/styles/network-archive.css?url';
 
@@ -13,18 +14,21 @@ export function links() {
 }
 export {pageMeta as meta} from '~/lib/public-pages';
 
-export function loader({params}: Route.LoaderArgs) {
-  if (!params.slug) return {work: null};
+export function loader({params, request}: Route.LoaderArgs) {
+  if (!params.slug || params.slug === 'all') {
+    const target = legacyViewPath(request.url, archiveViewLinks);
+    if (target) throw redirect(target);
+    return {work: null, all: params.slug === 'all'};
+  }
   const work = archiveWorks.find(item => item.id === params.slug);
   if (!work) throw new Response('Work not found', {status: 404});
-  return {work};
+  return {work, all: false};
 }
 
 export default function Archive() {
-  const {work} = useLoaderData<typeof loader>();
-  const [params] = useSearchParams();
+  const {work, all} = useLoaderData<typeof loader>();
   if (!work) return <section className="network-page network-archive-page" aria-label="Archive">
-    {params.get('view') === 'all' ? <NetworkDesktop/> : <DesertFeed/>}
+    {all ? <NetworkDesktop/> : <DesertFeed/>}
   </section>;
 
   return <article className="desert-detail network-work" aria-labelledby="work-title">

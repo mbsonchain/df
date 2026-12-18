@@ -1,12 +1,18 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useSearchParams} from 'react-router';
+import {Link, redirect, useLocation, useSearchParams, type LoaderFunctionArgs} from 'react-router';
 import {currentProductSlug, products} from '~/content/products';
 import {Artwork} from '~/components/Artwork';
-import {viewIndex} from '~/content/views';
+import {galleryViewLinks, legacyViewPath, viewAtPath} from '~/content/views';
 export {pageMeta as meta} from '~/lib/public-pages';
+
+export function loader({request}: LoaderFunctionArgs) {
+  const target = legacyViewPath(request.url, galleryViewLinks);
+  return target ? redirect(target) : null;
+}
+
 export default function Gallery() {
   const [params] = useSearchParams();
-  const view = viewIndex('gallery', params.get('view'));
+  const view = viewAtPath(useLocation().pathname, galleryViewLinks);
   const [center,setCenter] = useState(() => {
     const slug = currentProductSlug(params.get('item') ?? '');
     return Math.max(0, products.findIndex(product => product.slug === slug));

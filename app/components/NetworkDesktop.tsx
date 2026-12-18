@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router';
 import {desktopItems, type Folder, type NetworkFile} from '~/content/network-files';
+import {archiveViewLinks} from '~/content/views';
 
 function Icon({item}: {item: NetworkFile | Folder}) {
   if (item.kind === 'folder') return <span className="desk-folder"/>;
@@ -21,7 +22,7 @@ function FileIcon({file}: {file: NetworkFile}) {
   if (file.kind === 'app' || file.kind === 'film') {
     return <a className="desk-file" href={file.href} aria-label={file.name + ' — ' + file.action}>{icon}</a>;
   }
-  return <Link className="desk-file" to={'?view=single&work=' + encodeURIComponent(file.id)}>{icon}</Link>;
+  return <Link className="desk-file" to={archiveViewLinks[0] + '?work=' + encodeURIComponent(file.id)}>{icon}</Link>;
 }
 
 export function NetworkDesktop() {
