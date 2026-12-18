@@ -1,9 +1,10 @@
-import {isRouteErrorResponse, Link, redirect, useLoaderData, useLocation, useRouteError} from 'react-router';
+import {useState} from 'react';
+import {isRouteErrorResponse, Link, redirect, useLoaderData, useLocation, useNavigate, useRouteError} from 'react-router';
 import type {Route} from './+types/network.archive.($slug)';
 import {NetworkDesktop} from '~/components/NetworkDesktop';
 import {DesertFeed} from '~/components/DesertFeed';
-import {DesertMedia} from '~/components/DesertMedia';
-import {FormalVideo} from '~/components/FormalVideo';
+import {NetworkWindow} from '~/components/NetworkWindow';
+import {desktopItems, type NetworkItem} from '~/content/network-files';
 import {archiveReturnHref, archiveWorks} from '~/content/desert';
 import {archiveViewLinks, legacyViewPath} from '~/content/views';
 import networkStyles from '~/styles/network-entrance.css?url';
@@ -27,25 +28,37 @@ export function loader({params, request}: Route.LoaderArgs) {
 
 export default function Archive() {
   const {work, all} = useLoaderData<typeof loader>();
-  const {state} = useLocation();
-  if (!work) return <section className="network-page network-archive-page" aria-label="Archive">
-    {all ? <NetworkDesktop/> : <DesertFeed/>}
-  </section>;
+  const {state, search} = useLocation();
+  const navigate = useNavigate();
+  const legacy = new URLSearchParams(search).get('work');
+  const [opened, setOpened] = useState<NetworkItem | undefined>(() => desktopItems.find(item =>
+    item.kind === 'folder' && item.files.some(file => file.id === legacy)));
+  const [deepLink, setDeepLink] = useState(!!opened);
+  const desktop = all || (work && state?.fromDesktop);
+  const active = work ? desktopItems.find(file => file.id === work.id) : opened;
 
-  return <article className="desert-detail network-work" aria-labelledby="work-title">
-    <Link className="desert-back" to={state?.fromDesktop ? archiveViewLinks[1] : archiveReturnHref(work.id)}>← back to archive</Link>
-    <div className="desert-meta"><span>{work.location}</span><span>{work.detail}</span></div>
-    <div className="network-work-media">
-      {work.video
-        ? <FormalVideo video={work.video} title={work.title}/>
-        : <a className="network-destination-cover" href={work.href} aria-label={work.linkLabel}><DesertMedia item={work}/></a>}
-    </div>
-    <div className="network-work-copy">
-      <h1 id="work-title">{work.title}</h1>
-      <p className="desert-description">{work.description}</p>
-      <a className="read-link" href={work.href}>{work.linkLabel}</a>
-    </div>
-  </article>;
+  function open(item: NetworkItem) {
+    if (item.kind === 'film' || item.kind === 'app') {
+      void navigate(item.href, {state: {fromDesktop: all, fromArchive: true}, preventScrollReset: true});
+    } else {
+      setOpened(item);
+    }
+  }
+  function close() {
+    if (work) {
+      if (state?.fromArchive) void navigate(-1);
+      else void navigate(archiveReturnHref(work.id), {replace: true, preventScrollReset: true});
+    } else {
+      setOpened(undefined);
+      setDeepLink(false);
+    }
+  }
+
+  return <section className="network-page network-archive-page" aria-label="Archive">
+    {desktop ? <NetworkDesktop onOpen={open}/> : <DesertFeed onOpen={open} focusId={work?.id}/>}
+    {active && <NetworkWindow key={active.id} item={active} onClose={close}
+      initialIndex={deepLink && active.kind === 'folder' ? active.files.findIndex(file => file.id === legacy) : undefined}/>}
+  </section>;
 }
 
 export function ErrorBoundary() {

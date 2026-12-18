@@ -1,13 +1,13 @@
 import roma from './roma-9-23.json';
 import {archiveWorks} from './desert';
 
-type FileInfo = {id: string; title: string; name: string};
-export type NetworkFile = FileInfo & (
-  | {kind: 'film' | 'app' | 'pdf'; src: string; href: string; action: string}
-  | {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string}
-  | {kind: 'paper'; text: string; href: string; action: string}
-);
-export type Folder = {kind: 'folder'; id: string; name: string; files: NetworkFile[]};
+type Entry = {id: string; name: string; title: string};
+export type Project = Entry & {kind: 'film' | 'app'; src: string; href: string; action: string};
+export type Artwork = Entry & {kind: 'picture' | 'sketch'; src: string; alt: string; thumb?: string};
+export type Reading = Entry & {kind: 'pdf'; src: string; pages: number; width: number; height: number};
+export type Folder = {kind: 'folder'; id: string; name: string; files: Artwork[]};
+export type NetworkItem = Project | Reading | Artwork | Folder;
+export type OpenFile = (file: NetworkItem) => void;
 
 const film = archiveWorks.find(work => work.id === 'ghost-town')!;
 const atlas = archiveWorks.find(work => work.id === 'conamore')!;
@@ -15,23 +15,19 @@ const art = atlas.href + 'assets/';
 const files = '/network-files/';
 const rome = files + 'roma-9-23/';
 
-// Both views use this list. Each loose file or folder appears once on the desktop.
-export const desktopItems: (NetworkFile | Folder)[] = [
+export const desktopItems: NetworkItem[] = [
   {
     id: film.id, kind: 'film', name: 'ghost town.mp4', title: film.title,
     src: film.cover!, href: '/network/archive/' + film.id, action: 'about the film',
   },
+  {id: 'notes', kind: 'folder', name: 'field notes', files: []},
   {
-    id: 'notes', kind: 'folder', name: 'field notes',
-    files: [],
-  },
-  {
-    id: 'anarchy', kind: 'picture', name: 'anarchy', title: 'anarchy',
+    id: 'anarchia', kind: 'picture', name: 'anarchia', title: 'anarchia',
     src: files + 'anarchy.webp', alt: 'Italian graffiti and a circled A on a low wall beneath an iron fence.',
   },
   {
     id: 'rebirth', kind: 'pdf', name: 'Rebirth.pdf', title: 'Rebirth',
-    src: files + 'rebirth.webp', href: files + 'rebirth.pdf', action: 'read PDF',
+    src: files + 'rebirth.webp', pages: 21, width: 1344, height: 1764,
   },
   {
     id: atlas.id, kind: 'app', name: 'visit CONAMORE', title: 'visit CONAMORE',
@@ -39,7 +35,7 @@ export const desktopItems: (NetworkFile | Folder)[] = [
   },
   {
     id: 'passmore', kind: 'pdf', name: 'Passmore.pdf', title: 'Fascism — Kevin Passmore',
-    src: files + 'passmore.webp', href: files + 'passmore.pdf', action: 'read PDF',
+    src: files + 'passmore.webp', pages: 87, width: 1720, height: 2710,
   },
   {
     id: 'roma-9-23', kind: 'folder', name: 'roma 9.23',
@@ -58,15 +54,27 @@ export const desktopItems: (NetworkFile | Folder)[] = [
       src: art + 'conamore-flower-sketch-' + n + '.svg', alt: 'Pink CONAMORE flower study ' + n,
     })),
   },
+  {
+    id: 'speranza', kind: 'picture', name: 'speranza', title: 'speranza',
+    src: files + 'speranza.webp', alt: 'A dog barely visible in the dark.',
+  },
+  {id: 'throwaways', kind: 'folder', name: 'throwaways', files: []},
+  {
+    id: 'camporella-boardwalk', kind: 'picture', name: 'camporella boardwalk', title: 'camporella boardwalk',
+    src: files + 'camporella-boardwalk.webp', alt: 'A line of lamps and winding trails of light along the boardwalk at night.',
+  },
 ];
 
-// Keep the sketches interspersed, then run the roll in camera order.
+// Folders occupy one stop each. Their contents stay in their own window.
 const sequence = [
-  'ghost-town', 'anarchy', 'flower-1', 'rebirth',
-  'flower-2', 'passmore', 'flower-3', 'conamore',
-  'flower-4', 'flower-5',
+  'ghost-town', 'anarchia', 'roma-9-23', 'rebirth', 'speranza', 'sketches',
+  'conamore', 'camporella-boardwalk', 'passmore', 'notes', 'throwaways',
 ];
 const position = new Map(sequence.map((id, i) => [id, i]));
-export const networkFiles = desktopItems
-  .flatMap(item => item.kind === 'folder' ? item.files : [item])
+export const networkFiles = [...desktopItems]
   .sort((a, b) => (position.get(a.id) ?? sequence.length) - (position.get(b.id) ?? sequence.length));
+
+export function topLevelId(id: string) {
+  if (id === 'anarchy') return 'anarchia';
+  return networkFiles.find(item => item.kind === 'folder' && item.files.some(file => file.id === id))?.id ?? id;
+}

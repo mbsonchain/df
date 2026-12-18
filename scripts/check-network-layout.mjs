@@ -12,13 +12,10 @@ const styles = ['skeleton', 'paged-content', 'network-entrance', 'network-archiv
   .map(name => readFileSync(new URL('../app/styles/' + name + '.css', import.meta.url), 'utf8'))
   .join('\n');
 const icons = [
-  'ghost town.mp4', 'field notes', 'anarchy',
+  'ghost town.mp4', 'field notes', 'anarchia',
   'Rebirth.pdf', 'visit CONAMORE', 'Passmore.pdf',
-  'roma 9.23', 'sketches',
-].map((label, index) => {
-  const tag = [1, 6, 7].includes(index) ? 'button' : 'a';
-  return `<${tag} class="desk-file"><span class="desk-art"></span><span class="desk-name">${label}</span></${tag}>`;
-}).join('');
+  'roma 9.23', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
+].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
 <head><style>${styles}</style></head>
@@ -46,7 +43,7 @@ function measure(source) {
   const near = (a, b) => Math.abs(a - b) < 1.1;
   for (const [width, height, instagram] of [
     [320,480], [320,568], [375,667], [390,664], [393,695], [393,695,true],
-    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [1363,936],
+    [402,740], [430,932], [430,932,true], [568,256], [667,375], [760,415], [320,440], [520,320], [760,520], [900,729], [1363,936],
   ]) {
     const key = width + 'x' + height + (instagram ? '-ig' : '');
     function check(ok, label) {
@@ -81,6 +78,20 @@ function measure(source) {
       return [sheet.offsetTop, paper.top, paper.bottom, style(print).backgroundPosition].join('/');
     }
 
+    function checkIcons() {
+      const tiles = Array.from(grid.children, rect);
+      check(tiles.length === 11, 'missing file');
+      for (let i = 0; i < tiles.length; i++) {
+        const tile = tiles[i];
+        const label = rect(grid.children[i].lastElementChild);
+        check(label.left >= tile.left - 1 && label.right <= tile.right + 1, 'filename outside tile');
+        for (const other of tiles.slice(i + 1)) {
+          check(tile.right <= other.left + 1 || other.right <= tile.left + 1 ||
+            tile.bottom <= other.top + 1 || other.bottom <= tile.top + 1, 'overlapping icons');
+        }
+      }
+    }
+    checkIcons();
     if (width > 760) {
       check(style(print).imageRendering === 'auto', 'desktop print changed');
       const [first, second] = [...grid.children].map(rect);
@@ -93,7 +104,7 @@ function measure(source) {
       const boxes = entries.map(rect);
       const art = entries.map(item => rect(item.firstElementChild));
       const labels = entries.map(item => rect(item.lastElementChild));
-      const columns = area.height <= 210 && width >= 520 ? 5 : 3;
+      const columns = area.height <= 310 && width >= 520 ? 6 : 3;
       main.focus({preventScroll:true});
       check(style(main).outlineStyle === 'none', 'full-width outline');
       grid.scrollTop = 100;
