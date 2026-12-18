@@ -101,7 +101,7 @@ export const desktopItems: NetworkItem[] = [
   },
   album('birth', 'birth'),
   album('rebirth-photos', 'rebirth'),
-  album('hollywood', 'hollywood'),
+  album('hollywood', 'hollywood beach'),
   album('freetown-01-03-25', 'freetown 01.03.25'),
   album('birds', 'birds'),
   {
