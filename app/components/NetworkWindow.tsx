@@ -239,7 +239,14 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       swiped.current = false;
     }}
     onCancel={event => {event.preventDefault(); close();}}
-    onClick={event => {if (event.target === event.currentTarget) close();}}
+    onClick={event => {
+      // The centering wrappers cover much more than the visible artwork.
+      // Only the file itself, its text and its controls count as inside.
+      const target = event.target;
+      if (target instanceof Element && !target.closest(
+        '.desk-window, .network-image, .preview-title, .photo-controls, .project-heading, .project-copy h2, .project-copy p',
+      )) close();
+    }}
     onKeyDown={event => {
       if (!selected || event.ctrlKey || event.metaKey || event.altKey ||
           event.target instanceof HTMLVideoElement || event.target instanceof HTMLSelectElement) return;
