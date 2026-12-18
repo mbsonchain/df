@@ -20,7 +20,7 @@ const icons = [
   'roma 23.09.26', 'sketches', 'speranza', 'throwaways', 'camporella boardwalk',
   'facce', 'waimea', 'new hollywood', 'birth', 'rebirth', 'hollywood',
   'freetown 01.03.25', 'birds', 'freetown sunset', 'camporella centrale',
-  'open city 19.10.25', 'greenpoint 13.06.26',
+  'open city 19.10.25', 'greenpoint 13.06.26', 'the leap of faith', 'hollywood is dead.pdf',
 ].map(label => `<button class="desk-file" type="button"><span class="desk-art"></span><span class="desk-name">${label}</span></button>`).join('');
 const fixture = `<!doctype html>
 <html class="network-canvas" data-network-sheet>
@@ -100,7 +100,7 @@ function measure(source) {
 
     function checkIcons() {
       const tiles = Array.from(grid.children, rect);
-      check(tiles.length === 23, 'missing file');
+      check(tiles.length === 25, 'missing file');
       for (let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const label = rect(grid.children[i].lastElementChild);
@@ -174,9 +174,10 @@ function measure(source) {
       dialog.style.setProperty('--window-y', win.scrollY + 'px');
       dialog.showModal();
       checkOpen(dialog);
-      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'birth', 'freetown-sunset']) {
-        const landscape = ['facce', 'waimea', 'birth', 'freetown-sunset'].includes(name);
+      for (const name of ['anarchia', 'speranza', 'camporella-boardwalk', 'facce', 'waimea', 'new-hollywood', 'freetown-sunset']) {
+        const landscape = ['facce', 'waimea', 'new-hollywood', 'freetown-sunset'].includes(name);
         dialog.querySelector('img').dataset.file = name;
+        if (name === 'speranza') check(style(dialog.querySelector('img')).filter === 'none', 'Speranza brightness');
         const photo = rect(dialog.querySelector('.network-image'));
         const close = rect(dialog.querySelector('button'));
         const caption = rect(dialog.querySelector('figcaption'));
@@ -211,21 +212,12 @@ function measure(source) {
           Math.max(visual.bottom, caption.bottom) <= controls.top + 1, kind + ' overlaps controls');
       }
 
-      dialog.dataset.view = 'article';
-      dialog.innerHTML = '<div class="file-photo"><div class="network-clipping">' +
-        '<div class="clipping-bar"><button class="file-close">×</button><span>new hollywood</span>' +
-        '<div class="page-controls zoom-controls"><button>−</button><button>100%</button><button>+</button></div></div>' +
-        '<article class="clipping-paper"><div style="font-size:180%"><h2><mark>HOLLYWOOD IS CRUMBLING RIGHT BEFORE OUR EYES</mark></h2>' +
-        '<p>' + 'This is a longer sample paragraph. '.repeat(100) + '</p></div></article></div>' +
-        '<div class="photo-controls"><button>←</button><div class="clipping-links">' +
-        ['portrait', 'TIME ’60', 'TIME ’81', 'Telegraph', 'Fast Company'].map(name => '<button>' + name + '</button>').join('') +
-        '</div><select class="clipping-menu"><option>portrait + 4 articles</option></select><button>→</button></div></div>';
-      checkOpen(dialog);
-      const paper = dialog.querySelector('.clipping-paper');
-      paper.scrollTop = 100;
-      check(paper.scrollTop > 0 && paper.scrollWidth <= paper.clientWidth + 1, 'article overflow at large type');
-      const nav = rect(dialog.querySelector('.photo-controls'));
-      check(rect(paper).bottom <= nav.top + 1 && nav.bottom <= height && nav.left >= 0 && nav.right <= width, 'article navigation clipped');
+      dialog.innerHTML = '<div class="file-photo"><figure class="network-preview"><div class="network-image network-image-picture" data-frame="portrait"><img alt=""><button class="file-close">×</button></div></figure></div>';
+      for (const name of ['CIMG1343', 'CIMG1346']) {
+        const image = dialog.querySelector('img');
+        image.dataset.file = 'the-leap-of-faith-' + name;
+        check(style(image).objectFit === 'cover' && near(rect(image).width, rect(image).height * .75), 'cliff photo crop');
+      }
       for (const kind of ['pdf', 'folder']) {
         dialog.dataset.view = kind;
         dialog.innerHTML = '<div class="desk-window"><header><button class="file-close">×</button></header></div>';
@@ -251,9 +243,8 @@ function measure(source) {
       const art = entries.map(item => rect(item.firstElementChild));
       const labels = entries.map(item => rect(item.lastElementChild));
       // On a 568×256 screen the remaining 130px fit three 43⅓px rows.
-      const rowLengths = width >= 520 && area.height <= 310 ? [8, 8, 7]
-        : width < 390 && area.height < 260 ? [5, 5, 5, 5, 3]
-        : width >= 520 || area.height < 260 ? [6, 6, 6, 5] : [4, 4, 4, 4, 4, 3];
+      const rowLengths = width >= 520 && area.height <= 310 ? [9, 9, 7]
+        : width >= 520 || (width >= 390 && area.height < 260) ? [7, 7, 7, 4] : [5, 5, 5, 5, 5];
       main.focus({preventScroll:true});
       check(style(main).outlineStyle === 'none', 'full-width outline');
       grid.scrollTop = 100;

@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import type {Clipping, Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
+import type {Folder, MediaFile, NetworkItem, Reading} from '~/content/network-files';
 import {FileButton} from './NetworkDesktop';
 import {NetworkProject} from './NetworkProject';
 import {canPrefetch, pageImage, prepareImage} from '~/lib/network-images';
@@ -10,56 +10,13 @@ function CloseButton({label, close}: {label: string; close: Close}) {
   return <button type="button" className="file-close" aria-label={label} onClick={close}>×</button>;
 }
 
-// Only the saved alternating text and highlighted spans enter the reader.
-// Keep the type live so it wraps at the visitor's screen width.
-function Newsprint({article, close}: {article: Clipping; close: Close}) {
-  const [size, setSize] = useState(100);
-  return <div className="network-clipping">
-    <div className="clipping-bar">
-      <CloseButton label="Close folder" close={close}/>
-      <span>new hollywood</span>
-      <div className="page-controls zoom-controls">
-        <button type="button" aria-label="Zoom out" disabled={size === 80} onClick={() => setSize(size - 10)}>−</button>
-        <button type="button" aria-label="Reset zoom" onClick={() => setSize(100)}>{size}%</button>
-        <button type="button" aria-label="Zoom in" disabled={size === 180} onClick={() => setSize(size + 10)}>+</button>
-      </div>
-    </div>
-    <article key={article.id} tabIndex={0} aria-labelledby="clipping-title" className="clipping-paper">
-      <div className="clipping-source">
-        <a href={article.url} target="_blank" rel="noopener noreferrer">{article.publisher} ↗</a>
-        <span>{article.date}</span>
-      </div>
-      <div style={{fontSize: size + '%'}}>
-        <h2 id="clipping-title">{article.highlighted ? <mark>{article.title}</mark> : article.title}</h2>
-        {article.author && <p className="clipping-author">{article.author}</p>}
-        {article.paragraphs.map((parts, i) => <p key={i}>
-          {parts.map((part, j) => j % 2 ? <mark key={j}>{part}</mark> : part)}
-        </p>)}
-      </div>
-      <footer>excerpt from {article.publisher} / all rights reserved</footer>
-    </article>
-  </div>;
-}
-
 function FileControls({folder, index, displayed, select}: {
   folder: Folder; index: number; displayed: number; select: (n: number) => void;
 }) {
-  const hasArticles = folder.files.some(entry => entry.kind === 'article');
   const current = displayed + 1 + ' / ' + folder.files.length;
   return <div className="photo-controls">
     <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => select(index - 1)}>←</button>
-    {hasArticles ? <>
-      <div className="clipping-links">
-        {folder.files.map((entry, n) =>
-          <button type="button" key={entry.id} aria-current={index === n ? 'page' : undefined}
-            title={entry.title} onClick={() => select(n)}>{entry.name}</button>)}
-      </div>
-      <select className="clipping-menu" aria-label="Photo and articles" value={index} onChange={event => select(Number(event.target.value))}>
-        {folder.files.map((entry, n) => <option key={entry.id} value={n}>
-          {entry.kind === 'article' ? entry.name + ' / ' + entry.date : 'portrait + ' + (folder.files.length - 1) + ' articles'}
-        </option>)}
-      </select>
-    </> : <span>{current}</span>}
+    <span>{current}</span>
     <button type="button" aria-label="Next file" aria-disabled={index === folder.files.length - 1} onClick={() => select(index + 1)}>→</button>
   </div>;
 }
@@ -96,7 +53,7 @@ function Photo({file, close, folder, index = 0, select}: {
     // Decode the neighbors while this exposure is on screen.
     if (waiting || !canPrefetch()) return;
     for (const neighbor of [previous, next]) {
-      if (neighbor && neighbor.kind !== 'article') {
+      if (neighbor) {
         void prepareImage(neighbor.kind === 'clip' ? neighbor.poster : neighbor.src);
       }
     }
@@ -104,7 +61,7 @@ function Photo({file, close, folder, index = 0, select}: {
 
   return <div className="file-photo" onWheel={event => {
     if (!select || event.ctrlKey || event.target instanceof HTMLVideoElement) return;
-    if (!photos && (file.kind !== 'article' || Math.abs(event.deltaX) <= Math.abs(event.deltaY))) return;
+    if (!photos) return;
     const now = performance.now();
     const gesture = wheel.current;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -131,18 +88,16 @@ function Photo({file, close, folder, index = 0, select}: {
     if (photos && Math.abs(dy) > Math.max(42, Math.abs(dx))) select(index + (dy < 0 ? 1 : -1));
     else if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.3)) select(index + (dx < 0 ? 1 : -1));
   }}>
-    {shown.kind === 'article'
-      ? <Newsprint article={shown} close={close}/>
-      : <figure className="network-preview" aria-busy={waiting}>
-        <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
-          {shown.kind === 'clip'
-            ? <video key={shown.id} controls playsInline preload="metadata" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
-            : <img {...{fetchpriority: 'high'}} data-file={shown.id} src={shown.src} alt={shown.alt} draggable={false}
-                className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
-          <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
-        </div>
-        <figcaption className="preview-title" aria-live="polite">{shown.title}</figcaption>
-      </figure>}
+    <figure className="network-preview" aria-busy={waiting}>
+      <div className={'network-image network-image-' + shown.kind} data-frame={frame}>
+        {shown.kind === 'clip'
+          ? <video key={shown.id} controls playsInline preload="metadata" src={shown.src} poster={shown.poster} aria-label={shown.alt}/>
+          : <img {...{fetchpriority: 'high'}} data-file={shown.id} src={shown.src} alt={shown.alt} draggable={false}
+              className={shown.clockwise ? 'frame-clockwise' : undefined}/>}
+        <CloseButton label={photos ? 'Close folder' : folder ? 'Back to ' + folder.name : 'Close photo'} close={close}/>
+      </div>
+      <figcaption className="preview-title" aria-live="polite">{shown.title}</figcaption>
+    </figure>
     {folder && select && <FileControls folder={folder} index={index} displayed={waiting ? ready.index : index} select={select}/>}
   </div>;
 }
@@ -272,7 +227,6 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   }, []);
 
   const inPhoto = !!selected;
-  const reading = selected?.kind === 'article';
   useLayoutEffect(() => {
     if (inPhoto) {
       const current = dialog.current;
@@ -288,14 +242,14 @@ export function NetworkWindow({item, onClose, initialIndex}: {
     }
   }, [inPhoto, index]);
 
-  return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={reading ? 'article' : selected ? 'inside' : item.kind}
+  return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={selected ? 'inside' : item.kind}
     onCancel={event => {event.preventDefault(); close();}}
     onClick={event => {if (event.target === event.currentTarget) close();}}
     onKeyDown={event => {
       if (!selected || event.ctrlKey || event.metaKey || event.altKey ||
           event.target instanceof HTMLVideoElement || event.target instanceof HTMLSelectElement) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' ||
-          (!reading && direct && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) {
+          (direct && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) {
         event.preventDefault();
         select(index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1));
       }
