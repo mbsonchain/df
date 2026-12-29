@@ -19,7 +19,7 @@ export function RegionalSites({activeId}: {activeId: SiteId | null}) {
       <PagedContent>
         <ul className="edition-options">
           {locations.map(site => <li key={site.id} aria-current={site.id === activeId ? 'location' : undefined}>
-            <span><FormalText>{site.brand}</FormalText>{site.id === activeId && ' (default)'}</span>
+            <span><FormalText>{site.brand}</FormalText></span>
             <small>{site.territory}</small>
           </li>)}
         </ul>
