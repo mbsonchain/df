@@ -13,6 +13,24 @@ function CloseButton({label, close}: {label: string; close: Close}) {
 
 type Step = (delta: number) => void;
 
+function withinPhotoHeight(frame: Element, y: number) {
+  const {top, width, height} = frame.getBoundingClientRect();
+  // Only the visible exposure counts. A pending image can share the frame
+  // with the previous one, and object-fit: contain can leave space above it.
+  const media = frame.querySelector('video') ??
+    Array.from(frame.querySelectorAll('img')).find(image => image.style.opacity !== '0');
+  let visibleHeight = height;
+  if (media) {
+    const w = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+    const h = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+    if (w && h) {
+      const ratio = media.classList.contains('frame-clockwise') ? h / w : w / h;
+      visibleHeight = Math.min(height, width / ratio);
+    }
+  }
+  return Math.abs(y - (top + height / 2)) <= visibleHeight / 2;
+}
+
 function FileControls({folder, index, step}: {folder: Folder; index: number; step: Step}) {
   return <div className="photo-controls" translate="no">
     <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => step(-1)}>←</button>
@@ -251,19 +269,27 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       const delta = vertical ? dy : dx;
       if (Math.abs(delta) < 10) {
         const target = event.target;
-        if (!(target instanceof Element) || target !== document.elementFromPoint(clientX, clientY)) return;
-        // Split the frame itself since landscape layouts can place it off center.
-        if (direct && target.matches('.network-image[data-frame]')) {
-          const {left, width} = target.getBoundingClientRect();
-          if (event.cancelable) event.preventDefault();
-          suppressClick.current = true;
-          step(clientX < left + width / 2 ? -1 : 1);
-        } else if (event.cancelable && target instanceof HTMLButtonElement &&
-                   target.matches('.photo-controls button, .photo-retry')) {
+        if (!(target instanceof Element)) return;
+        const end = document.elementFromPoint(clientX, clientY);
+        const button = target.closest('button');
+        if (button) {
           // Some mobile browsers omit the click on a quick tap after a swipe.
-          event.preventDefault();
-          target.click();
+          if (event.cancelable && button === end?.closest('button') &&
+              button.matches('.photo-controls button, .photo-retry')) {
+            event.preventDefault();
+            button.click();
+          }
+          return;
         }
+        if (!direct || !end || end.closest('button')) return;
+        const frame = event.currentTarget.querySelector('.network-image[data-frame]');
+        if (!frame) return;
+        if (event.cancelable) event.preventDefault();
+        suppressClick.current = true;
+        // Extend the photo's top and bottom edges across the whole screen.
+        if (!withinPhotoHeight(frame, clientY)) return close();
+        const {left, width} = event.currentTarget.getBoundingClientRect();
+        step(clientX < left + width / 2 ? -1 : 1);
         return;
       }
       if (Math.abs(delta) < 26 || (vertical && !direct)) return;
