@@ -180,7 +180,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   const [index, setIndex] = useState(initialIndex ?? (direct ? 0 : -1));
   const selected = folder?.files[index];
   const swipe = useRef<{x: number; y: number} | null>(null);
-  const swiped = useRef(false);
+  const suppressClick = useRef(false);
   function step(delta: number) {
     setIndex(current => folder?.files[current + delta] ? current + delta : current);
   }
@@ -233,9 +233,9 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   }, [inPhoto, index]);
 
   return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={selected ? 'inside' : item.kind}
-    onPointerDown={() => {swiped.current = false;}}
+    onPointerDown={() => {suppressClick.current = false;}}
     onTouchStart={event => {
-      swiped.current = false;
+      suppressClick.current = false;
       const touch = event.touches[0];
       swipe.current = selected && event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
     }}
@@ -249,22 +249,30 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       const dy = clientY - start.y;
       const vertical = Math.abs(dy) > Math.abs(dx);
       const delta = vertical ? dy : dx;
-      // Some mobile browsers omit the click on a quick tap after a swipe.
-      // Only handle a tap that starts and ends on the same photo control.
-      const target = event.target;
-      if (Math.abs(delta) < 10 && event.cancelable && target instanceof HTMLButtonElement &&
-          target.matches('.photo-controls button, .photo-retry') && target === document.elementFromPoint(clientX, clientY)) {
-        event.preventDefault();
-        target.click();
+      if (Math.abs(delta) < 10) {
+        const target = event.target;
+        if (!(target instanceof Element) || target !== document.elementFromPoint(clientX, clientY)) return;
+        // Split the frame itself since landscape layouts can place it off center.
+        if (direct && target.matches('.network-image[data-frame]')) {
+          const {left, width} = target.getBoundingClientRect();
+          if (event.cancelable) event.preventDefault();
+          suppressClick.current = true;
+          step(clientX < left + width / 2 ? -1 : 1);
+        } else if (event.cancelable && target instanceof HTMLButtonElement &&
+                   target.matches('.photo-controls button, .photo-retry')) {
+          // Some mobile browsers omit the click on a quick tap after a swipe.
+          event.preventDefault();
+          target.click();
+        }
         return;
       }
       if (Math.abs(delta) < 26 || (vertical && !direct)) return;
-      swiped.current = true;
+      suppressClick.current = true;
       step(delta < 0 ? 1 : -1);
     }}
     onClickCapture={event => {
-      if (swiped.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
-      swiped.current = false;
+      if (suppressClick.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
+      suppressClick.current = false;
     }}
     onCancel={event => {event.preventDefault(); close();}}
     onClick={event => {
