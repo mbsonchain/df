@@ -13,6 +13,24 @@ function CloseButton({label, close}: {label: string; close: Close}) {
 
 type Step = (delta: number) => void;
 
+function withinPhotoHeight(frame: Element, y: number) {
+  const {top, width, height} = frame.getBoundingClientRect();
+  // Only the visible exposure counts. A pending image can share the frame
+  // with the previous one, and object-fit: contain can leave space above it.
+  const media = frame.querySelector('video') ??
+    Array.from(frame.querySelectorAll('img')).find(image => image.style.opacity !== '0');
+  let visibleHeight = height;
+  if (media) {
+    const w = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+    const h = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+    if (w && h) {
+      const ratio = media.classList.contains('frame-clockwise') ? h / w : w / h;
+      visibleHeight = Math.min(height, width / ratio);
+    }
+  }
+  return Math.abs(y - (top + height / 2)) <= visibleHeight / 2;
+}
+
 function FileControls({folder, index, step}: {folder: Folder; index: number; step: Step}) {
   return <div className="photo-controls" translate="no">
     <button type="button" aria-label="Previous file" aria-disabled={index === 0} onClick={() => step(-1)}>←</button>
@@ -180,7 +198,7 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   const [index, setIndex] = useState(initialIndex ?? (direct ? 0 : -1));
   const selected = folder?.files[index];
   const swipe = useRef<{x: number; y: number} | null>(null);
-  const swiped = useRef(false);
+  const suppressClick = useRef(false);
   function step(delta: number) {
     setIndex(current => folder?.files[current + delta] ? current + delta : current);
   }
@@ -233,9 +251,9 @@ export function NetworkWindow({item, onClose, initialIndex}: {
   }, [inPhoto, index]);
 
   return <dialog ref={dialog} className="network-window" aria-label={item.name} data-view={selected ? 'inside' : item.kind}
-    onPointerDown={() => {swiped.current = false;}}
+    onPointerDown={() => {suppressClick.current = false;}}
     onTouchStart={event => {
-      swiped.current = false;
+      suppressClick.current = false;
       const touch = event.touches[0];
       swipe.current = selected && event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
     }}
@@ -249,22 +267,38 @@ export function NetworkWindow({item, onClose, initialIndex}: {
       const dy = clientY - start.y;
       const vertical = Math.abs(dy) > Math.abs(dx);
       const delta = vertical ? dy : dx;
-      // Some mobile browsers omit the click on a quick tap after a swipe.
-      // Only handle a tap that starts and ends on the same photo control.
-      const target = event.target;
-      if (Math.abs(delta) < 10 && event.cancelable && target instanceof HTMLButtonElement &&
-          target.matches('.photo-controls button, .photo-retry') && target === document.elementFromPoint(clientX, clientY)) {
-        event.preventDefault();
-        target.click();
+      if (Math.abs(delta) < 10) {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const end = document.elementFromPoint(clientX, clientY);
+        const button = target.closest('button');
+        if (button) {
+          // Some mobile browsers omit the click on a quick tap after a swipe.
+          if (event.cancelable && button === end?.closest('button') &&
+              button.matches('.photo-controls button, .photo-retry')) {
+            event.preventDefault();
+            button.click();
+          }
+          return;
+        }
+        if (!direct || !end || end.closest('button')) return;
+        const frame = event.currentTarget.querySelector('.network-image[data-frame]');
+        if (!frame) return;
+        if (event.cancelable) event.preventDefault();
+        suppressClick.current = true;
+        // Extend the photo's top and bottom edges across the whole screen.
+        if (!withinPhotoHeight(frame, clientY)) return close();
+        const {left, width} = event.currentTarget.getBoundingClientRect();
+        step(clientX < left + width / 2 ? -1 : 1);
         return;
       }
       if (Math.abs(delta) < 26 || (vertical && !direct)) return;
-      swiped.current = true;
+      suppressClick.current = true;
       step(delta < 0 ? 1 : -1);
     }}
     onClickCapture={event => {
-      if (swiped.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
-      swiped.current = false;
+      if (suppressClick.current && event.detail > 0) {event.preventDefault(); event.stopPropagation();}
+      suppressClick.current = false;
     }}
     onCancel={event => {event.preventDefault(); close();}}
     onClick={event => {

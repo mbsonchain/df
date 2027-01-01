@@ -243,6 +243,12 @@ html[data-network-sheet] .skip-link:not(:focus) { position: absolute; clip-path:
   }
 }
 
+/* Keep the five hoodies together in the first desktop row. */
+@media(min-width:761px){
+  .gallery-view-1 .product-grid{reading-flow:grid-rows}
+  .gallery-view-1 .product-grid>a[data-art="hoodie"]{order:-1}
+}
+
 /* On phones, view all is a fixed four-by-five collection within the screen. */
 @media(max-width:760px){
   html:has(.gallery-view-1),body:has(.gallery-view-1){overflow:hidden;overscroll-behavior:none}

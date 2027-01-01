@@ -59,7 +59,7 @@ export default function Gallery() {
         <span>{String(center + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}</span>
       </div>
     </div> : <div className="product-grid">
-      {products.map(product => <Link key={product.slug} to={`/products/${product.slug}?view=all`}>
+      {products.map(product => <Link key={product.slug} data-art={product.art} to={`/products/${product.slug}?view=all`}>
         <span className="grid-art"><Artwork kind={product.art}/></span>
         <span className="grid-product-name">{product.name}</span>
       </Link>)}
